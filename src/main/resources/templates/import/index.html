@@ -1,0 +1,16 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Import | Finance Tracker AI</title><script src="https://cdn.tailwindcss.com"></script><script>tailwind.config={theme:{extend:{colors:{brand:{50:'#fefce8',100:'#fef9c3',200:'#fef08a',300:'#fde047',400:'#facc15',500:'#eab308',600:'#ca8a04',700:'#a16207',800:'#854d0e',900:'#713f12',dark:'#0f172a'}}}}}</script></head>
+<body class="bg-[#FEFCE8] text-slate-900 min-h-screen"><div th:replace="~{fragments/navigation :: main-nav}"></div>
+<main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+<h1 class="text-2xl font-extrabold tracking-tight">Import Messages</h1>
+<div th:if="${result}" class="bg-brand-100 border border-brand-300 p-4 rounded-2xl text-sm font-semibold text-brand-900" th:text="'Batch ' + ${result.batchId} + ': total=' + ${result.total} + ' confirmed=' + ${result.confirmed} + ' review=' + ${result.review} + ' ignored=' + ${result.ignored} + ' dup=' + ${result.duplicates} + ' failed=' + ${result.failed}">result</div>
+<form action="/import/paste" method="post" class="bg-white p-6 rounded-2xl border border-brand-100 shadow-sm">
+<textarea name="messages" rows="8" class="w-full border border-brand-200 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" placeholder="Paste SMS messages, one per line"></textarea>
+<button class="bg-brand-500 hover:bg-brand-600 text-slate-950 font-bold px-4 py-2 rounded-lg mt-3 shadow-sm transition">Process Pasted Messages</button>
+</form>
+<form action="/import/upload" method="post" enctype="multipart/form-data" class="bg-white p-6 rounded-2xl border border-brand-100 shadow-sm text-sm">
+<input type="file" name="file" accept=".txt,.csv" class="text-sm"/>
+<button class="bg-brand-500 hover:bg-brand-600 text-slate-950 font-bold px-4 py-2 rounded-lg mt-2 shadow-sm transition">Upload File</button>
+</form>
+<div class="bg-white rounded-2xl border border-brand-100 shadow-sm overflow-hidden"><table class="w-full text-sm"><thead><tr class="text-left text-xs uppercase text-slate-400 border-b border-brand-100 bg-brand-50/50"><th class="p-3">Source</th><th class="p-3">Total</th><th class="p-3">OK</th><th class="p-3">Review</th><th class="p-3">Status</th></tr></thead>
+<tbody><tr th:each="b : ${rows}" class="border-b border-brand-50"><td class="p-3" th:text="${b.source}">-</td><td class="p-3" th:text="${b.totalMessages}">0</td><td class="p-3" th:text="${b.successfulMessages}">0</td><td class="p-3" th:text="${b.reviewMessages}">0</td><td class="p-3" th:text="${b.status}">-</td></tr></tbody></table></div>
+</main><div th:replace="~{fragments/floating-chat :: floating-chat-widget}"></div></body></html>
