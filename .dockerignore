@@ -1,0 +1,7 @@
+.gradle
+build
+.idea
+.git
+.opencode-backups
+*.log
+*.db

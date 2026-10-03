@@ -36,8 +36,8 @@ public class AssistantService {
             if (q.contains("summar") || q.contains("saving") || q.contains("income") || q.contains("expense") || q.contains("total")) {
                 Map<String, BigDecimal> s = engine.monthlySummary(yearMonth);
                 return "Summary for " + yearMonth + ": income=" + s.get("income")
-                    + ", expense=" + s.get("expense") + ", savings=" + s.get("savings")
-                    + ", savingsRate=" + s.get("savingsRate") + "%";
+                        + ", expense=" + s.get("expense") + ", savings=" + s.get("savings")
+                        + ", savingsRate=" + s.get("savingsRate") + "%";
             }
             if (q.contains("transaction") || q.contains("payment") || q.contains("zomato") || q.contains("swiggy") || q.contains("merchant")) {
                 Matcher merch = Pattern.compile("(?:on|at|to|from|for)\\s+([a-zA-Z ]{3,20})").matcher(question);

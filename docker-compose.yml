@@ -1,0 +1,96 @@
+services:
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: finance-tracker-ollama
+    restart: unless-stopped
+
+    ports:
+      - "11434:11434"
+
+    volumes:
+      - ollama_data:/root/.ollama
+
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: 10m
+
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: finance-tracker-ollama-init
+
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+
+    entrypoint: ["/bin/sh", "-c"]
+
+    command:
+      - |
+        ollama pull qwen2.5:0.5b
+
+    restart: "no"
+
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: finance-tracker-backend
+    restart: unless-stopped
+
+    depends_on:
+      ollama:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:3000
+
+      OLLAMA_BASE_URL: http://ollama:11434
+
+      SPRING_DATASOURCE_URL: jdbc:sqlite:/app/data/finance-tracker-ai.db
+
+    volumes:
+      - finance_data:/app/data
+
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+
+    container_name: finance-tracker-frontend
+    restart: unless-stopped
+
+    depends_on:
+      - backend
+
+    ports:
+      - "3000:80"
+
+
+networks:
+  finance-network:
+    driver: bridge
+
+volumes:
+  ollama_data:
+  finance_data:

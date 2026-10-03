@@ -3,9 +3,12 @@ package com.financetracker.ai.service;
 import com.financetracker.ai.dto.DtoMapper;
 import com.financetracker.ai.dto.GoalSummary;
 import com.financetracker.ai.dto.TransactionResponse;
+import com.financetracker.ai.domain.engine.FinanceEngine;
 import com.financetracker.ai.repository.jpa.GoalRepository;
 import com.financetracker.ai.repository.jpa.JpaTransactionRepository;
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -15,12 +18,31 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Service
 public class DashboardService {
+    private final FinanceEngine engine;
     private final JpaTransactionRepository transactions;
     private final GoalRepository goals;
 
-    public DashboardService(JpaTransactionRepository transactions, GoalRepository goals) {
+    public DashboardService(FinanceEngine engine, JpaTransactionRepository transactions, GoalRepository goals) {
+        this.engine = engine;
         this.transactions = transactions;
         this.goals = goals;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> monthlySummary(String yearMonth) {
+        Map<String, BigDecimal> result = engine.monthlySummary(yearMonth);
+        return Map.of(
+            "yearMonth", yearMonth,
+            "income", result.get("income"),
+            "expense", result.get("expense"),
+            "savings", result.get("savings"),
+            "savingsRate", result.get("savingsRate")
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> categoryBreakdown(String yearMonth) {
+        return engine.categoryBreakdown(yearMonth);
     }
 
     @Transactional(readOnly = true)

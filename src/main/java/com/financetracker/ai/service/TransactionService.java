@@ -121,4 +121,25 @@ public class TransactionService {
         if (categoryId != null) tx.setCategoryId(categoryId);
         jpa.save(tx);
     }
+
+    @Transactional
+    public void delete(String id) {
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("Transaction ID must not be blank");
+        }
+
+        if (!repo.exists(id)) {
+            throw new IllegalArgumentException(
+                    "Transaction not found: " + id
+            );
+        }
+
+        int deleted = repo.deleteById(id);
+
+        if (deleted != 1) {
+            throw new IllegalStateException(
+                    "Unable to delete transaction: " + id
+            );
+        }
+    }
 }

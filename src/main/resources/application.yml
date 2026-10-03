@@ -38,8 +38,12 @@ spring:
       base-url: http://localhost:11434
       chat:
         options:
-          model: llama3.2 # Or any model you have pulled in Ollama (e.g., qwen2.5, mistral)
+          model: qwen2.5:0.5b
           temperature: 0.2
+
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
 server:
   port: 8080
@@ -53,7 +57,3 @@ logging:
   level:
     root: INFO
     com.financetracker.ai: DEBUG
-    org.springframework.ai: DEBUG
-
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

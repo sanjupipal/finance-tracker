@@ -2,10 +2,13 @@ package com.financetracker.ai.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.financetracker.ai.domain.engine.FinanceEngine;
 import com.financetracker.ai.repository.jpa.GoalRepository;
 import com.financetracker.ai.repository.jpa.JpaTransactionRepository;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -21,12 +24,18 @@ class DashboardServiceTest {
 
     @Autowired private JpaTransactionRepository transactions;
     @Autowired private GoalRepository goals;
+    @Autowired private FinanceEngine engine;
 
     private DashboardService service;
 
     @BeforeEach
     void setUp() {
-        service = new DashboardService(transactions, goals);
+        FinanceEngine mockEngine = Mockito.mock(FinanceEngine.class);
+        Mockito.when(mockEngine.monthlySummary(Mockito.anyString()))
+            .thenReturn(Map.of("income", java.math.BigDecimal.ZERO, "expense", java.math.BigDecimal.ZERO, "savings", java.math.BigDecimal.ZERO, "savingsRate", java.math.BigDecimal.ZERO));
+        Mockito.when(mockEngine.categoryBreakdown(Mockito.anyString()))
+            .thenReturn(java.util.List.of());
+        service = new DashboardService(mockEngine, transactions, goals);
     }
 
     @Test

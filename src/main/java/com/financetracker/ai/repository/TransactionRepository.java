@@ -55,4 +55,10 @@ public class TransactionRepository {
             SELECT * FROM transactions WHERE amount=? AND merchant=? AND (account_id=? OR (account_id IS NULL AND ? IS NULL))
             AND datetime(tx_date) >= datetime('now','-2 hours')""", amount, merchant, accountId, accountId);
     }
+
+    public int deleteById(String id) {
+        return jdbc.update(
+                "DELETE FROM transactions WHERE id=?",
+                id);
+    }
 }

@@ -5,9 +5,12 @@ import com.financetracker.ai.service.ImportService;
 import com.financetracker.ai.service.InvestmentService;
 import com.financetracker.ai.service.ReferenceService;
 import com.financetracker.ai.service.TransactionService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 
 @Controller
 public class AppPageController {
@@ -33,6 +36,15 @@ public class AppPageController {
         model.addAttribute("persons", refs.persons());
         model.addAttribute("accounts", refs.accounts());
         return "transactions/index";
+    }
+
+    @PostMapping("/transactions/{id}/delete")
+    public ResponseEntity<Void> deleteTransaction(
+            @PathVariable String id) {
+
+        txService.delete(id);
+
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/import")

@@ -180,7 +180,7 @@
         const response = await fetch('/api/v1/chat/widget', {
           method: 'POST',
           headers: headers,
-          body: JSON.stringify({ message: text })
+          body: JSON.stringify({ message: text,conversationId: '71829fd3-a915-4ba0-ad57-16e0e7352444' })
         });
         removeFloatingMessage(typingId);
         if (!response.ok) throw new Error('Server returned HTTP ' + response.status);
