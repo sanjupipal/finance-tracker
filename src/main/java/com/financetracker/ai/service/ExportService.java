@@ -32,7 +32,12 @@ public class ExportService {
     }
 
     public String exportAll() throws Exception {
-        Map<String, Object> data = Map.of(
+        return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(exportAllMap());
+    }
+
+    /** Structured backup of all 7 tables, for both Thymeleaf and JSON endpoints. */
+    public Map<String, Object> exportAllMap() {
+        return Map.of(
             "persons", jdbc.queryForList("SELECT * FROM persons"),
             "accounts", jdbc.queryForList("SELECT * FROM accounts"),
             "categories", jdbc.queryForList("SELECT * FROM categories"),
@@ -40,14 +45,19 @@ public class ExportService {
             "goals", jdbc.queryForList("SELECT * FROM goals"),
             "investments", jdbc.queryForList("SELECT * FROM investments"),
             "merchant_rules", jdbc.queryForList("SELECT * FROM merchant_rules"));
-        return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(data);
     }
 
-    @SuppressWarnings("unchecked")
     @Transactional
     public ImportResult importAll(String json) throws Exception {
-        Map<String, List<Map<String, Object>>> data = mapper.readValue(json, Map.class);
-        List<Map<String, Object>> txs = data.getOrDefault("transactions", List.of());
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = mapper.readValue(json, Map.class);
+        return importAll(data);
+    }
+
+    @Transactional
+    @SuppressWarnings("unchecked")
+    public ImportResult importAll(Map<String, Object> data) {
+        List<Map<String, Object>> txs = (List<Map<String, Object>>) data.getOrDefault("transactions", List.of());
         int imported = 0, skipped = 0;
         for (Map<String, Object> t : txs) {
             if (!isValidRow(t)) {
