@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- FLOATING CHAT WIDGET FRAGMENT -->
+<div th:fragment="floating-chat-widget" id="global-chat-widget-root">
+
+  <style>
+    #global-chat-widget-root {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .chat-launcher-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #eab308, #ca8a04);
+      color: #0f172a;
+      border: none;
+      box-shadow: 0 10px 25px -5px rgba(234, 179, 8, 0.4), 0 8px 10px -6px rgba(234, 179, 8, 0.3);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .chat-launcher-btn:hover {
+      transform: scale(1.06);
+      box-shadow: 0 14px 28px -5px rgba(234, 179, 8, 0.5);
+    }
+    .chat-drawer {
+      display: none;
+      position: absolute;
+      bottom: 72px;
+      right: 0;
+      width: 380px;
+      height: 520px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-drawer.open { display: flex; }
+    .chat-drawer-header {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 14px 18px;
+      font-weight: 600;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .chat-drawer-messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background-color: #f8fafc;
+    }
+    .chat-msg {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .chat-msg.user {
+      align-self: flex-end;
+      background-color: #eab308;
+      color: #0f172a;
+      border-bottom-right-radius: 2px;
+    }
+    .chat-msg.assistant {
+      align-self: flex-start;
+      background-color: #ffffff;
+      color: #1e293b;
+      border: 1px solid #e2e8f0;
+      border-bottom-left-radius: 2px;
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+    .chat-msg.typing {
+      align-self: flex-start;
+      background-color: #e2e8f0;
+      color: #64748b;
+      font-style: italic;
+    }
+    .chat-drawer-footer {
+      padding: 12px;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      gap: 8px;
+    }
+    .chat-drawer-input {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .chat-drawer-input:focus {
+      border-color: #eab308;
+      box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.25);
+    }
+    .chat-drawer-send {
+      background-color: #eab308;
+      color: #0f172a;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .chat-drawer-send:hover { background-color: #ca8a04; }
+    @media (max-width: 480px) {
+      .chat-drawer { width: calc(100vw - 32px); right: -8px; height: 460px; }
+    }
+  </style>
+
+  <div class="chat-drawer" id="floatingChatDrawer">
+    <div class="chat-drawer-header">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="width: 8px; height: 8px; background-color: #22c55e; border-radius: 50%; display: inline-block;"></span>
+        <span>Finance AI Assistant</span>
+      </div>
+      <button onclick="toggleFloatingChat()" style="background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 18px; line-height: 1;">✕</button>
+    </div>
+    <div class="chat-drawer-messages" id="floatingChatMessages">
+      <div class="chat-msg assistant">
+        👋 Hi! I can answer questions about your household expenses, SIP investments, down-payment goal, or recent transactions.
+      </div>
+    </div>
+    <div class="chat-drawer-footer">
+      <input type="text" id="floatingChatInput" class="chat-drawer-input" placeholder="Ask about spend, goals, SIPs..." onkeydown="handleFloatingChatKey(event)" />
+      <button class="chat-drawer-send" onclick="sendFloatingChatMessage()">Send</button>
+    </div>
+  </div>
+
+  <button class="chat-launcher-btn" onclick="toggleFloatingChat()" aria-label="Open AI Assistant Chat">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+    </svg>
+  </button>
+
+  <script>
+    function toggleFloatingChat() {
+      const drawer = document.getElementById('floatingChatDrawer');
+      drawer.classList.toggle('open');
+      if (drawer.classList.contains('open')) {
+        document.getElementById('floatingChatInput').focus();
+        scrollChatToBottom();
+      }
+    }
+    function handleFloatingChatKey(e) {
+      if (e.key === 'Enter') sendFloatingChatMessage();
+    }
+    async function sendFloatingChatMessage() {
+      const inputEl = document.getElementById('floatingChatInput');
+      const text = inputEl.value.trim();
+      if (!text) return;
+      appendFloatingMessage(text, 'user');
+      inputEl.value = '';
+      const typingId = appendFloatingMessage('Analyzing finance records...', 'typing');
+      try {
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute('content');
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute('content');
+        const headers = { 'Content-Type': 'application/json' };
+        if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+        const response = await fetch('/api/v1/chat/widget', {
+          method: 'POST',
+          headers: headers,
+          body: JSON.stringify({ message: text,conversationId: '71829fd3-a915-4ba0-ad57-16e0e7352444' })
+        });
+        removeFloatingMessage(typingId);
+        if (!response.ok) throw new Error('Server returned HTTP ' + response.status);
+        const data = await response.json();
+        appendFloatingMessage(data.success ? data.response : (data.errorMessage || 'Unable to process question.'), 'assistant');
+      } catch (err) {
+        removeFloatingMessage(typingId);
+        appendFloatingMessage('Error: Unable to reach Assistant service.', 'assistant');
+      }
+    }
+    function appendFloatingMessage(text, sender) {
+      const container = document.getElementById('floatingChatMessages');
+      const msgDiv = document.createElement('div');
+      const id = 'msg-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4);
+      msgDiv.id = id;
+      msgDiv.className = 'chat-msg ' + sender;
+      msgDiv.textContent = text;
+      container.appendChild(msgDiv);
+      scrollChatToBottom();
+      return id;
+    }
+    function removeFloatingMessage(id) {
+      if (!id) return;
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+    function scrollChatToBottom() {
+      const container = document.getElementById('floatingChatMessages');
+      container.scrollTop = container.scrollHeight;
+    }
+  </script>
+</div>
+
+</body>
+</html>

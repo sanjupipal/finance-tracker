@@ -90,7 +90,7 @@ Finance Tracker AI tracks income and expenses for a two-person household
 |---|---|---|---|
 | Language | Java | **17** | `build.gradle.kts` (`VERSION_17`), `Dockerfile` (`eclipse-temurin:17`) |
 | Framework | Spring Boot | **3.4.4** | `build.gradle.kts` |
-| AI | Spring AI (Ollama starter) | **1.0.0** | `build.gradle.kts` (`spring-ai-bom`) |
+| AI | Spring AI (Ollama starter) **or** the OpenCode server API (`AI_PROVIDER`) | **1.0.0** | `build.gradle.kts` (`spring-ai-bom`), `ai/opencode/` |
 | Build | Gradle (wrapper) | **8.11.1** | `gradle/wrapper/gradle-wrapper.properties` |
 | ORM | Spring Data JPA + Hibernate (community `SQLiteDialect`) | — | `build.gradle.kts`, `application.yml` |
 | Legacy SQL | `JdbcTemplate` repositories | — | `repository/TransactionRepository`, `ReferenceRepository` |
@@ -224,7 +224,7 @@ finance-tracker-ai/                       (root = backend + Docker)
 ├── build.gradle.kts / settings.gradle.kts / gradlew(.bat)
 ├── checkstyle.xml
 ├── Dockerfile                            (backend multi-stage build)
-├── docker-compose.yml                    (ollama, ollama-init, backend, frontend)
+├── docker-compose.yml                    (backend, frontend + profile-gated ollama, ollama-init)
 ├── .dockerignore                         (excludes build/, *.db, .gradle, …)
 ├── AGENTS.md                             (agent directives — see caveats below)
 ├── README.md                             (this file)
@@ -250,6 +250,12 @@ finance-tracker-ai/                       (root = backend + Docker)
 │   │   ├── ai/
 │   │   │   ├── assistant/AssistantService.java   (regex intent router)
 │   │   │   ├── classifier/AiClassifier.java      (regex-first, model fallback)
+│   │   │   ├── llm/AssistantLlm.java             (LLM abstraction)
+│   │   │   │   ├── SpringAiAssistantLlm.java     (provider=ollama)
+│   │   │   │   └── (OpenCodeAssistantLlm is in opencode/)
+│   │   │   ├── opencode/                         (provider=opencode)
+│   │   │   │   ├── OpenCodeApiClient.java        (opencode serve HTTP API)
+│   │   │   │   └── OpenCodeAssistantLlm.java
 │   │   │   ├── prompt/ConversationService.java   (chat persistence)
 │   │   │   └── tools/AssistantToolConfiguration.java (tool Function beans)
 │   │   ├── rules/                        (RuleEngine, ParsedDraft)
@@ -261,7 +267,7 @@ finance-tracker-ai/                       (root = backend + Docker)
 │       ├── finance/finance-config.json   (seed reference, schemaVersion 1.0)
 │       ├── db/migration/                 (V1–V7, see §4.9)
 │       └── templates/                    (Thymeleaf pages + fragments/)
-├── src/test/java/...                     (10 test classes, 36 @Test methods)
+├── src/test/java/...                     (11 test classes, 38 @Test methods)
 └── frontend/                             (React SPA — see §5)
     ├── Dockerfile / nginx.conf / .dockerignore
     ├── package.json / vite.config.ts / vitest.config.ts / tsconfig*.json
@@ -311,7 +317,11 @@ Supporting layers:
 - `dto` — request/response records + `DtoMapper` (explicit entity→DTO conversion,
   no reflection library).
 - `rules/RuleEngine` — regex SMS parsing (amount / type / merchant), OTP ignore.
-- `ai/*` — classifier, assistant intent router, conversation persistence, tool beans.
+- `ai/*` — classifier, assistant intent router, conversation persistence,
+  tool beans, and the `AssistantLlm` abstraction with the two
+  selectable backends (`ai/llm/SpringAiAssistantLlm` for Ollama via
+  Spring AI, `ai/opencode/OpenCodeAssistantLlm` for the OpenCode
+  server API).
 - `config` — CORS, security headers.
 - `exception` — centralized JSON error contract.
 
@@ -626,15 +636,41 @@ Default origin is `http://localhost:5173` (Vite dev server) in the default
 profile and `http://localhost:3000` (Nginx) in the `docker` profile. See
 [§10 Environment Variables](#10-environment-variables).
 
-### 4.12 AI / Ollama
+### 4.12 AI / LLM providers
 
-- Spring AI **Ollama** starter (`spring-ai-starter-model-ollama`).
-- `application.yml`: `spring.ai.ollama.base-url=http://localhost:11434`,
+Two pluggable LLM backends behind the `AssistantLlm`
+interface (`ai/llm/AssistantLlm.java`), selected by
+`app.ai.provider` (env `AI_PROVIDER`):
+
+- **`ollama` (default)** — Spring AI **Ollama** starter
+  (`spring-ai-starter-model-ollama`).
+  `application.yml`: `spring.ai.ollama.base-url=http://localhost:11434`,
   `spring.ai.ollama.chat.options.model=qwen2.5:0.5b`, `temperature=0.2`.
-- Docker: `OLLAMA_BASE_URL=http://ollama:11434`.
-- `ChatModel` / `ChatClient.Builder` are injected via `ObjectProvider`, so the
-  app **boots and runs offline** when Ollama is unreachable (deterministic rules
-  + tools only).
+  Docker: `OLLAMA_BASE_URL=http://ollama:11434`.
+  Implemented by `SpringAiAssistantLlm` (wraps `ChatClient.Builder`).
+- **`opencode`** — the **OpenCode server API** (`opencode serve`,
+  default port `4096`). Implemented by `OpenCodeAssistantLlm` +
+  `OpenCodeApiClient` (`ai/opencode/`). Each assistant call creates a
+  session (`POST /session`), sends the prompt
+  (`POST /session/{id}/message` with `{system, model:{providerID,modelID},
+  parts:[{type:"text",text}]}`), extracts the assistant **text parts**,
+  and deletes the session (`DELETE /session/{id}`). Config:
+  `app.ai.opencode.base-url` (`OPENCODE_BASE_URL`),
+  `app.ai.opencode.model` in OpenCode `provider/model` form
+  (`OPENCODE_MODEL`, e.g. `ollama/qwen:latest`), optional HTTP basic
+  auth (`OPENCODE_SERVER_USERNAME`/`OPENCODE_SERVER_PASSWORD` matching
+  `OPENCODE_SERVER_USERNAME`/`OPENCODE_SERVER_PASSWORD` on the server),
+  connect/read timeouts (5s/120s). **All OpenCode tools are disabled
+  per request** (`tools-enabled: false` default) — the finance assistant
+  is read-only and must never get `bash`/`edit`/`write`.
+- **`none`** — no LLM bean; the app answers from deterministic rules +
+  tools only.
+
+`ChatModel` / `ChatClient.Builder` / the OpenCode client are injected
+via `ObjectProvider`, so the app **boots and runs offline** when the
+backing model server is unreachable (deterministic rules + tools only;
+every LLM failure degrades to the deterministic answer).
+
 - **Tool beans** (`AssistantToolConfiguration`): `getMonthlyFinancialSummary`,
   `getCategorySpend`, `searchTransactions` — plain `Function` beans with
   `@Description`, wired to `FinanceEngine` / `TransactionService`.
@@ -642,12 +678,20 @@ profile and `http://localhost:3000` (Nginx) in the `docker` profile. See
   user message, get the deterministic answer from `AssistantService.ask`
   (regex intent router: category/breakdown/spend → breakdown; summary/saving/
   income/expense/total → summary; transaction/payment/merchant → search), then
-  if a `ChatClient.Builder` is available, re-prompt the model with the
+  if an `AssistantLlm` is available, re-prompt the model with the
   deterministic data as the source of truth and sanitize the output (rejects
   code-like content). Falls back to the deterministic answer on any model error.
 - **Safety invariants:** model never writes to the DB, never invents IDs, never
   does arithmetic; missing references force `NEEDS_REVIEW`; secrets stay
   server-side (the widget posts only `{message, conversationId}`).
+
+> **Running the OpenCode backend:** start the server with
+> `opencode serve --port 4096` (models come from the project
+> `opencode.json` `provider.ollama.models`; the installed model must
+> be listed there, e.g. `ollama/qwen:latest`), then run the backend
+> with `AI_PROVIDER=opencode OPENCODE_MODEL=ollama/qwen:latest`.
+> In Docker, the backend reaches a host `opencode serve` through
+> `http://host.docker.internal:4096` (the `host-gateway` extra host).
 
 ---
 
@@ -916,17 +960,23 @@ Browser → http://localhost:3000
 ## 8. Docker Architecture
 
 ```text
-                    Docker Compose
-                         │
-        ┌────────────────┼─────────────────┐
-        │                │                 │
-        ▼                ▼                 ▼
-   Frontend          Backend            Ollama
-   (Nginx)        (Spring Boot)        (AI model)
-    :3000              :8080              :11434
-       │                 │                 │
-       └── /api/*, ─────►│◄──── Ollama ───┘
-          /assistant/*        (http://ollama:11434)
+                     Docker Compose
+                          │
+         ┌────────────────┼─────────────────┐
+         │                │                 │
+         ▼                ▼                 ▼
+    Frontend          Backend            Ollama
+    (Nginx)        (Spring Boot)        (AI model)
+     :3000              :8080              :11434
+        │                 │                 │
+        └── /api/*, ─────►│◄──── Ollama ───┘
+           /assistant/*        (http://ollama:11434)
+                              (only with --profile ollama)
+
+   Backend AI backends (AI_PROVIDER):
+     ollama   → http://ollama:11434   (Spring AI, profile-gated)
+     opencode → http://host.docker.internal:4096 (opencode serve)
+     none     → deterministic rules + tools only
 ```
 
 ### Frontend container
@@ -949,24 +999,45 @@ Browser → http://localhost:3000
   `11434:11434`, volume `ollama_data:/root/.ollama`, env
   `OLLAMA_HOST=0.0.0.0:11434`, `OLLAMA_KEEP_ALIVE=10m`, healthcheck
   `ollama list` (30s interval, 10s timeout, 5 retries).
+- **Profile-gated** (`profiles: [ollama]`): deployed only with
+  `docker compose --profile ollama up -d`. Without the profile the
+  Ollama containers are **not deployed at all** — this is the flag to
+  disable the Ollama deployment.
 
 ### Ollama-init container (one-shot model pull)
 - Image `ollama/ollama:latest`, container `finance-tracker-ollama-init`,
-  `depends_on: ollama (service_healthy)`, env `OLLAMA_HOST=http://ollama:11434`,
-  entrypoint `/bin/sh -c`, command `ollama pull qwen2.5:0.5b`, `restart: "no"`.
+  `profiles: [ollama]`, `depends_on: ollama (service_healthy)`, env
+  `OLLAMA_HOST=http://ollama:11434`, entrypoint `/bin/sh -c`, command
+  `ollama pull qwen2.5:0.5b`, `restart: "no"`.
+
+### Backend container (AI note)
+- Has **no** `depends_on` on the Ollama services (they are
+  profile-gated; Compose rejects `depends_on` on disabled services).
+  The backend degrades to deterministic answers until the LLM backend
+  (Ollama or the OpenCode server) is reachable.
+- `extra_hosts: host.docker.internal:host-gateway` lets the backend
+  reach a host-run `opencode serve` at `http://host.docker.internal:4096`
+  when `AI_PROVIDER=opencode`.
 
 ---
 
 ## 9. Docker Compose
 
-`docker-compose.yml` defines four services. `docker compose config` validates
-successfully (verified).
+`docker-compose.yml` defines four services; `ollama` and
+`ollama-init` are **profile-gated** (`profiles: [ollama]`), so:
+
+- `docker compose config` / `docker compose up -d` → **backend +
+  frontend only** (Ollama deployment disabled — the flag to run
+  without Ollama).
+- `docker compose --profile ollama config` / `up -d` → all four
+  services (both `docker compose config` variants validate
+  successfully).
 
 | Service | Container | Image / Build | Ports | Volumes | Environment | Depends on |
 |---|---|---|---|---|---|---|
-| `ollama` | `finance-tracker-ollama` | `ollama/ollama:latest` | `11434:11434` | `ollama_data:/root/.ollama` | `OLLAMA_HOST=0.0.0.0:11434`, `OLLAMA_KEEP_ALIVE=10m` | — (healthcheck `ollama list`) |
-| `ollama-init` | `finance-tracker-ollama-init` | `ollama/ollama:latest` | — | — | `OLLAMA_HOST=http://ollama:11434` | `ollama: service_healthy` |
-| `backend` | `finance-tracker-backend` | build `.` / `Dockerfile` | `8080:8080` | `finance_data:/app/data` | `SPRING_PROFILES_ACTIVE=docker`, `APP_CORS_ALLOWED_ORIGINS=http://localhost:3000`, `OLLAMA_BASE_URL=http://ollama:11434`, `SPRING_DATASOURCE_URL=jdbc:sqlite:/app/data/finance-tracker-ai.db` | `ollama: service_healthy`, `ollama-init: service_completed_successfully` |
+| `ollama` *(profile: ollama)* | `finance-tracker-ollama` | `ollama/ollama:latest` | `11434:11434` | `ollama_data:/root/.ollama` | `OLLAMA_HOST=0.0.0.0:11434`, `OLLAMA_KEEP_ALIVE=10m` | — (healthcheck `ollama list`) |
+| `ollama-init` *(profile: ollama)* | `finance-tracker-ollama-init` | `ollama/ollama:latest` | — | — | `OLLAMA_HOST=http://ollama:11434` | `ollama: service_healthy` |
+| `backend` | `finance-tracker-backend` | build `.` / `Dockerfile` | `8080:8080` | `finance_data:/app/data` | `SPRING_PROFILES_ACTIVE=docker`, `APP_CORS_ALLOWED_ORIGINS=http://localhost:3000`, `AI_PROVIDER`, `OLLAMA_BASE_URL=http://ollama:11434`, `OPENCODE_BASE_URL`, `OPENCODE_MODEL`, `OPENCODE_SERVER_USERNAME`, `OPENCODE_SERVER_PASSWORD`, `SPRING_DATASOURCE_URL=jdbc:sqlite:/app/data/finance-tracker-ai.db` | — (extra_hosts `host.docker.internal:host-gateway`) |
 | `frontend` | `finance-tracker-frontend` | build `./frontend` / `Dockerfile` | `3000:80` | — | — | `backend` |
 
 Top-level: `networks: finance-network (bridge)` and `volumes: ollama_data,
@@ -978,8 +1049,25 @@ finance_data`.
 > (`backend`, `ollama`) works. `finance-network` is effectively dead config;
 > removing it (or attaching services to it) is a safe future cleanup.
 
-**Startup order:** `ollama` (healthy) → `ollama-init` (pulls `qwen2.5:0.5b`,
-completes) → `backend` (runs Flyway, starts) → `frontend`.
+**Startup order (with `--profile ollama`):** `ollama` (healthy) →
+`ollama-init` (pulls `qwen2.5:0.5b`, completes) → `backend` (runs
+Flyway, starts) → `frontend`. The backend no longer *waits* for
+`ollama-init` — it degrades to deterministic answers until the model
+is present. **Without the profile:** `backend` → `frontend`; set
+`AI_PROVIDER=opencode` (or `none`) when starting.
+
+**Typical no-Ollama runs:**
+
+```bash
+# OpenCode-backed assistant (opencode serve on the host, port 4096)
+AI_PROVIDER=opencode OPENCODE_MODEL=ollama/qwen:latest docker compose up -d
+
+# No LLM at all — deterministic answers only
+AI_PROVIDER=none docker compose up -d
+
+# Full stack with local Ollama
+docker compose --profile ollama up -d
+```
 
 ---
 
@@ -989,7 +1077,12 @@ completes) → `backend` (runs Flyway, starts) → `frontend`.
 |---|---|---|---|---|
 | `SPRING_PROFILES_ACTIVE` | backend | Activates `application-docker.yml` | — (compose sets `docker`) | In Docker |
 | `APP_CORS_ALLOWED_ORIGINS` | backend | CORS allowed origins (comma-separated) | `http://localhost:5173` (default profile) / `http://localhost:3000` (docker profile) | No |
+| `AI_PROVIDER` | backend | LLM backend: `ollama`, `opencode` or `none` | `ollama` | No |
 | `OLLAMA_BASE_URL` | backend | Ollama endpoint used by Spring AI | `http://localhost:11434` (default) / `http://ollama:11434` (docker) | No |
+| `OPENCODE_BASE_URL` | backend | OpenCode server API base URL (`opencode serve`) | `http://localhost:4096` (default) / `http://host.docker.internal:4096` (docker) | No (with `AI_PROVIDER=opencode`) |
+| `OPENCODE_MODEL` | backend | Model for the OpenCode backend, in `provider/model` form (must be listed in `opencode.json`) | empty (server default) | No |
+| `OPENCODE_SERVER_USERNAME` | backend | Basic-auth username for a password-protected OpenCode server | `opencode` | No |
+| `OPENCODE_SERVER_PASSWORD` | backend | Basic-auth password; empty = no auth (matches `OPENCODE_SERVER_PASSWORD` on the server) | empty | No |
 | `SPRING_DATASOURCE_URL` | backend | SQLite JDBC URL | `jdbc:sqlite:finance-tracker-ai.db` (default, cwd) / `jdbc:sqlite:/app/data/finance-tracker-ai.db` (docker) | No |
 | `JAVA_OPTS` | backend (Docker) | JVM flags | `-XX:+UseSerialGC -Xms128m -Xmx512m` | No |
 | `OLLAMA_HOST` | ollama / ollama-init | Ollama bind address | `0.0.0.0:11434` (ollama) / `http://ollama:11434` (init) | In Compose |
@@ -1007,7 +1100,8 @@ completes) → `backend` (runs Flyway, starts) → `frontend`.
   excluded by `frontend/.dockerignore`).
 - In local development, the frontend (Vite `:5173`) reaches the backend directly
   at **`http://localhost:8080`** (`VITE_API_BASE_URL=http://localhost:8080`),
-  and the backend reaches Ollama at **`http://localhost:11434`**.
+  and the backend reaches Ollama at **`http://localhost:11434`** or the
+  OpenCode server at **`http://localhost:4096`** (`opencode serve`).
 
 > **Inconsistency to be aware of:** `frontend/README.md` advises keeping
 > `VITE_API_BASE_URL` empty in dev so requests go through the Vite proxy, but the
@@ -1055,6 +1149,7 @@ data into Docker, copy the file into the volume or use the JSON export/import.
 | Aspect | Value |
 |---|---|
 | Service / container | `ollama` / `finance-tracker-ollama` |
+| Compose profile | **`ollama`** — only deployed with `docker compose --profile ollama up -d`; omit the profile to disable the Ollama deployment |
 | Image | `ollama/ollama:latest` |
 | Model | **`qwen2.5:0.5b`** (pulled by the `ollama-init` one-shot service) |
 | Port | `11434` (host `11434` → container `11434`) |
@@ -1062,11 +1157,15 @@ data into Docker, copy the file into the volume or use the JSON export/import.
 | Health check | `ollama list`, 30s interval, 10s timeout, 5 retries |
 | Backend URL (Docker) | `http://ollama:11434` (`OLLAMA_BASE_URL`) |
 | Backend URL (host/local) | `http://localhost:11434` |
-| Init behavior | `ollama-init` runs `ollama pull qwen2.5:0.5b` once, then exits (`restart: "no"`); `backend` waits for it via `service_completed_successfully` |
+| Init behavior | `ollama-init` runs `ollama pull qwen2.5:0.5b` once, then exits (`restart: "no"`); `backend` no longer hard-waits for it (degrades gracefully) |
 
-The backend uses Spring AI's Ollama integration. `ChatModel` / `ChatClient.Builder`
-are obtained through `ObjectProvider`, so if Ollama is down the app still boots
-and answers from deterministic rules + tools (no model call).
+The backend reaches Ollama through Spring AI when
+`AI_PROVIDER=ollama` (the default). `ChatModel` / `ChatClient.Builder`
+are obtained through `ObjectProvider`, so if Ollama is down the app
+still boots and answers from deterministic rules + tools (no model
+call). To use the OpenCode server API instead, run `opencode serve`
+and start the backend with `AI_PROVIDER=opencode OPENCODE_MODEL=<provider/model>`;
+to run with no LLM at all, use `AI_PROVIDER=none`.
 
 ---
 
@@ -1078,6 +1177,10 @@ and answers from deterministic rules + tools (no model call).
 - Node.js 18+ (for the React frontend; the Docker build uses Node 22).
 - Ollama running locally on `http://localhost:11434` with `qwen2.5:0.5b` pulled
   (optional — the app runs offline without it).
+- **OpenCode** (optional) — for the `AI_PROVIDER=opencode` backend:
+  `opencode serve --port 4096`, with the model you want listed under
+  `provider.ollama.models` in the project `opencode.json` (the installed
+  Ollama model must be declared there, e.g. `qwen:latest`).
 - No DB server needed — SQLite file is created on first run.
 
 ### Backend
@@ -1120,10 +1223,12 @@ export GRADLE_USER_HOME=/tmp/gradle-home
 ## 14. Docker Development
 
 ```bash
-docker compose config            # validate compose file (verified OK)
-docker compose build             # build backend + frontend images
-docker compose up -d             # start ollama, ollama-init, backend, frontend
-docker compose down              # stop (volumes persist unless -v)
+docker compose config                          # validate compose file (verified OK)
+docker compose --profile ollama config         # validate with the ollama profile (verified OK)
+docker compose build                           # build backend + frontend images
+docker compose up -d                           # start backend + frontend (no Ollama)
+docker compose --profile ollama up -d          # start ollama, ollama-init, backend, frontend
+docker compose down                            # stop (volumes persist unless -v)
 docker compose logs -f backend
 docker compose logs -f frontend
 docker compose logs -f ollama
@@ -1164,23 +1269,39 @@ npm run build         # tsc -b && vite build
 ### Stack via Docker (recommended)
 
 ```bash
-docker compose up -d
+docker compose --profile ollama up -d
 # Frontend: http://localhost:3000   (React SPA via Nginx)
 # Backend:  http://localhost:8080   (Thymeleaf SSR + /api/v1 JSON)
 # Ollama:   http://localhost:11434
 ```
 
+### Stack via Docker without Ollama
+
+```bash
+# Assistant answered by a host-run OpenCode server (opencode serve :4096)
+AI_PROVIDER=opencode OPENCODE_MODEL=ollama/qwen:latest docker compose up -d
+
+# Or deterministic answers only (no LLM)
+AI_PROVIDER=none docker compose up -d
+```
+
 ### Stack locally (no Docker)
 
 ```bash
-# terminal 1 — backend
+# terminal 1 — backend (default: Spring AI → Ollama)
 ./gradlew bootRun                 # http://localhost:8080
+
+# or: backend using the OpenCode server API
+AI_PROVIDER=opencode OPENCODE_MODEL=ollama/qwen:latest ./gradlew bootRun
 
 # terminal 2 — frontend
 cd frontend && npm run dev        # http://localhost:5173
 
 # terminal 3 — Ollama (optional)
 ollama serve && ollama pull qwen2.5:0.5b
+
+# or terminal 3 — OpenCode server (for AI_PROVIDER=opencode)
+opencode serve --port 4096
 ```
 
 ### Stopping a local backend
@@ -1222,6 +1343,12 @@ curl -i -X POST http://localhost:8080/assistant/ask \
      -H 'Content-Type: application/json' \
      -d '{"question":"What is my summary for 2026-09?"}'
 
+# 6b. OpenCode-backed assistant (when AI_PROVIDER=opencode)
+curl -s http://localhost:4096/global/health            # {"healthy":true,...}
+curl -i -X POST http://localhost:8080/assistant/ask \
+     -H 'Content-Type: application/json' \
+     -d '{"question":"What is an emergency fund?"}'     # LLM answer via OpenCode
+
 # 7. Widget chat endpoint responds (blank message → HTTP 400 via validation)
 curl -i -X POST http://localhost:8080/api/v1/chat/widget \
      -H 'Content-Type: application/json' \
@@ -1234,10 +1361,12 @@ curl -i http://localhost:3000/                           # HTTP 200 index.html
 curl -i "http://localhost:3000/api/v1/dashboard/goals"  # HTTP 200 JSON via Nginx
 ```
 
-Checklist: Compose validates → backend starts (Flyway applies V1–V7) →
-frontend starts → Ollama healthy → model present → backend API responds →
-frontend loads → React→Nginx→Backend works for `/api/*` and `/assistant/*` →
-backend→Ollama works (or app runs offline) → database/Flyway works.
+Checklist: Compose validates (with and without the `ollama` profile) →
+backend starts (Flyway applies V1–V7) → frontend starts → Ollama healthy
+(profile only) → model present → backend API responds → frontend loads →
+React→Nginx→Backend works for `/api/*` and `/assistant/*` →
+backend→Ollama works (or backend→OpenCode server, or the app runs
+offline with deterministic answers) → database/Flyway works.
 
 ---
 
@@ -1417,15 +1546,15 @@ Follow the existing pattern exactly. For a new domain feature (e.g. "budgets"):
 
 ### Backend
 
-`./gradlew clean test` runs Checkstyle, JaCoCo, and JUnit 5 (36 `@Test` methods
-across 10 classes: `TransactionServiceTest` (9), `ReferenceEntitiesJpaTest` (6),
+`./gradlew clean test` runs Checkstyle, JaCoCo, and JUnit 5 (38 `@Test` methods
+across 11 classes: `TransactionServiceTest` (9), `ReferenceEntitiesJpaTest` (6),
 `TransactionJpaRepositoryTest` (5), `PageReadServicesTest` (5),
 `ExportServiceTest` (4), `InvestmentGoalServiceTest` (4), `PersonRepositoryTest`
 (4), `DashboardServiceTest` (3 — 2 failing), `AccountRepositoryTest` (3),
-`CategoryRepositoryTest` (3)).
+`CategoryRepositoryTest` (3), `OpenCodeApiClientTest` (2)).
 
-> **Current state (verified by running `./gradlew clean test`): 36 tests, 2
-> FAIL, 34 PASS.** Both failures are in `DashboardServiceTest`
+> **Current state (verified by running `./gradlew clean test`): 38 tests, 2
+> FAIL, 36 PASS.** Both failures are in `DashboardServiceTest`
 > (`goalsReturnsSeedGoalAsDto`, `recentTransactionsRespectsLimit`) and are caused
 > by `@Autowired private FinanceEngine engine` — `FinanceEngine` is a `@Component`
 > that requires a `JdbcTemplate`, which is **not** available in a `@DataJpaTest`
@@ -1463,6 +1592,10 @@ create/delete service, and the browser-local chat `conversationId`
 - Ollama model (`qwen2.5:0.5b`) is small; for better answers, pull a larger
   model and update `spring.ai.ollama.chat.options.model` (and the `ollama-init`
   pull command) consistently.
+- The Ollama containers are **profile-gated** — `docker compose up -d`
+  (no profile) runs backend + frontend only. To use the OpenCode server
+  instead, run `opencode serve --port 4096` and set
+  `AI_PROVIDER=opencode OPENCODE_MODEL=<provider/model>`.
 - The `finance-network` in `docker-compose.yml` is unused (§9).
 - `frontend/.env` is excluded from the Docker build (`.dockerignore`), so the
   production bundle has an empty `API_ROOT` and uses same-origin `/api/*` through
@@ -1472,15 +1605,18 @@ create/delete service, and the browser-local chat `conversationId`
 
 A task is done when:
 
-- `./gradlew clean build` succeeds (checkstyle passes).
+- `./gradlew clean build` succeeds (checkstyle passes; note the
+  2 pre-existing `DashboardServiceTest` failures in §25 fail the
+  `test` task — see §28.4).
 - `./gradlew bootRun` starts cleanly and serves `:8080`.
 - New/changed endpoints are listed in this README's §4.3 inventory.
 - New frontend features use the centralized HTTP client + `/api/v1` (not
   raw `fetch`).
 - Database changes are new Flyway migrations (never edits to applied ones).
 - Tests were actually run and their results reported honestly.
-- Docker build (`docker compose build`) succeeds and `docker compose up -d`
-  starts all four services.
+- Docker build (`docker compose build`) succeeds and
+  `docker compose up -d` starts backend + frontend (add
+  `--profile ollama` to also start the Ollama services).
 - This README was updated if the architecture, API, or contract changed.
 
 ## 28. Current Limitations
@@ -1490,16 +1626,23 @@ A task is done when:
 2. **No authentication/authorization** (no Spring Security on the classpath).
 3. **2 backend tests fail** (`DashboardServiceTest`) — see §25. Pre-existing,
    unrelated to the React migration.
-4. **`./gradlew clean build` fails Checkstyle** on 3 pre-existing violations in
-   files unrelated to the React migration: `ChatConversation` and
-   `FloatingChatController` use star imports, and `FinancialAssistantService` is
-   359 lines (Checkstyle `FileLength` max is 300). `./gradlew clean compileJava`
-   and `./gradlew clean test` do not run Checkstyle (it runs on `build`/`check`).
-   The Docker build (`./gradlew clean bootJar`) is unaffected.
+4. **`./gradlew clean build` fails** on the 2 pre-existing
+   `DashboardServiceTest` failures (§25). Checkstyle itself is
+   clean (the 3 former violations — star imports in
+   `ChatConversation` and `FloatingChatController`, and the
+   359-line `FinancialAssistantService` — were fixed by the
+   LLM-provider refactor, which extracted `AssistantPrompts`).
+   `./gradlew clean compileJava`, `./gradlew clean test` and the
+   Docker build (`./gradlew clean bootJar`) run without
+   Checkstyle; the Docker image build succeeds.
 5. **`finance-network` in Compose is unused** (§9).
-6. **Ollama model pull** (`ollama-init`) needs outbound access to
-   `registry.ollama.ai`; the AI chat/assistant features require the
-   `qwen2.5:0.5b` model. All non-AI features work without it.
+6. **Ollama model pull** (`ollama-init`, only with `--profile ollama`)
+   needs outbound access to `registry.ollama.ai`; the AI
+   chat/assistant features require the `qwen2.5:0.5b` model when
+   `AI_PROVIDER=ollama`. With `AI_PROVIDER=opencode` the model must
+   instead be declared in `opencode.json` and installed in the Ollama
+   instance the OpenCode server uses. All non-AI features work
+   without any LLM.
 
 The React SPA is fully migrated to the JSON `/api/v1` endpoints (no HTML
 scraping; `legacy.ts`/`parsers.ts` removed), works in Docker via Nginx, and

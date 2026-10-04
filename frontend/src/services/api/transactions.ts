@@ -1,0 +1,64 @@
+import { deleteVoid, getJson, postJson } from '../http/client';
+import type {
+  Account,
+  Category,
+  Person,
+  TransactionResponse,
+} from '../../types/domain';
+
+export interface CreateTransactionPayload {
+  amount: number;
+  type: string;
+  merchant?: string;
+  categoryId?: string;
+  personId?: string;
+  accountId?: string;
+  notes?: string;
+}
+
+export interface TransactionsView {
+  transactions: TransactionResponse[];
+  categories: Category[];
+  persons: Person[];
+  accounts: Account[];
+}
+
+export function listTransactions(limit = 200): Promise<TransactionResponse[]> {
+  return getJson<TransactionResponse[]>(`/api/v1/transactions?limit=${limit}`);
+}
+
+export function createTransaction(
+  payload: CreateTransactionPayload,
+): Promise<TransactionResponse> {
+  return postJson<TransactionResponse>('/api/v1/transactions', payload);
+}
+
+export function deleteTransaction(id: string): Promise<void> {
+  return deleteVoid(`/api/v1/transactions/${encodeURIComponent(id)}`);
+}
+
+export function listCategories(): Promise<Category[]> {
+  return getJson<Category[]>('/api/v1/settings/categories');
+}
+
+export function listPersons(): Promise<Person[]> {
+  return getJson<Person[]>('/api/v1/settings/persons');
+}
+
+export function listAccounts(): Promise<Account[]> {
+  return getJson<Account[]>('/api/v1/settings/accounts');
+}
+
+export function loadTransactionsView(): Promise<TransactionsView> {
+  return Promise.all([
+    listTransactions(),
+    listCategories(),
+    listPersons(),
+    listAccounts(),
+  ]).then(([transactions, categories, persons, accounts]) => ({
+    transactions,
+    categories,
+    persons,
+    accounts,
+  }));
+}

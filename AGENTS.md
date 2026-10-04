@@ -8,6 +8,12 @@ This file lists only what an agent would otherwise miss or get wrong.
 ## Stack (verified from source)
 - Java **17** (not 21), Spring Boot 3.4.4, Spring AI 1.0.0 (Ollama starter),
   Gradle 8.11.1, SQLite + Flyway, Jakarta Validation, Lombok.
+- **Two selectable LLM backends** behind `AssistantLlm`
+  (`ai/llm/`), chosen by `app.ai.provider` (env `AI_PROVIDER`):
+  `ollama` (default — Spring AI `ChatClient`), `opencode` (the
+  OpenCode server API, `opencode serve` :4096, client in
+  `ai/opencode/OpenCodeApiClient`), or `none` (deterministic only).
+  All degrade gracefully when the model server is unreachable.
 - Spring Data **JPA is used** (only `JdbcRepositoriesAutoConfiguration` — Spring
   Data *JDBC* — is excluded; JPA works via the Hibernate community
   `SQLiteDialect`). Dual repository layer: `repository/jpa/*` (new, typed) +
@@ -23,7 +29,9 @@ This file lists only what an agent would otherwise miss or get wrong.
   `./gradlew bootRun` (serves `:8080`) · `./gradlew clean test`.
 - Frontend: `cd frontend && npm ci && npm run dev` (`:5173`) · `npm run build`
   (`tsc -b && vite build`) · `npm test` (vitest) · `npm run lint`.
-- Docker: `docker compose config` (validates) · `docker compose up -d` ·
+- Docker: `docker compose config` (validates) ·
+  `docker compose up -d` (backend + frontend only) ·
+  `docker compose --profile ollama up -d` (adds ollama + ollama-init) ·
   `docker compose up -d --build backend|frontend` · `docker compose logs -f <svc>`.
 
 ## Hard rules
@@ -42,10 +50,26 @@ This file lists only what an agent would otherwise miss or get wrong.
   file-length limit**, max 1000 warnings. JaCoCo runs with `test`.
 
 ## Gotchas an agent will miss
-- **Tests: 36 total, 2 currently FAIL** (both in `DashboardServiceTest`) —
+- **Tests: 38 total, 2 currently FAIL** (both in `DashboardServiceTest`) —
   `FinanceEngine` needs a `JdbcTemplate`, which is unavailable in the
   `@DataJpaTest` slice. Do **not** claim "all tests pass"; run
   `./gradlew clean test` and report the real result.
+- **Ollama deployment is profile-gated:** `ollama` and `ollama-init`
+  in `docker-compose.yml` carry `profiles: [ollama]` — the flag to
+  disable the Ollama deployment is simply *not* passing
+  `--profile ollama`. `backend` therefore has **no** `depends_on` on
+  them (Compose rejects `depends_on` on profile-disabled services);
+  it degrades to deterministic answers until a backend is reachable.
+- **`AI_PROVIDER` selects the LLM backend** (`ollama` | `opencode` |
+  `none`; default `ollama`). With `opencode`, the backend calls the
+  OpenCode server API (`opencode serve`, default `:4096`;
+  `OPENCODE_BASE_URL`, `OPENCODE_MODEL` in `provider/model` form).
+  The model **must be declared in the project `opencode.json`**
+  under `provider.ollama.models` AND installed in the Ollama
+  instance OpenCode uses, or the call fails with
+  `ProviderModelNotFoundError`. `OpenCodeApiClient` disables every
+  OpenCode tool per request (`tools-enabled: false`) — keep it that
+  way; the finance assistant is read-only.
 - Only `Person`/`Account`/`Transaction` extend `BaseEntity` (`@MappedSuperclass`
   with `id`/`createdAt`/`updatedAt`). `Goal`/`Investment`/`MerchantRule`/
   `Category`/`ImportBatch`/`ChatConversation`/`ChatMessage` declare their own
@@ -76,7 +100,9 @@ This file lists only what an agent would otherwise miss or get wrong.
   `API_ROOT` and uses same-origin `/api/*` through Nginx. Ollama owns host port
   `11434` — stop a host `ollama` if it conflicts. Model is `qwen2.5:0.5b`;
   the backend reaches it at `http://ollama:11434` in Docker vs
-  `http://localhost:11434` locally.
+  `http://localhost:11434` locally. In Docker with `AI_PROVIDER=opencode`,
+  the backend reaches a host `opencode serve` at
+  `http://host.docker.internal:4096` (`host-gateway` extra host).
 - No authentication/authorization (no Spring Security on the classpath). The
   frontend HTTP client has no CSRF token plumbing (removed with the legacy
   adapter).

@@ -1,5 +1,6 @@
 package com.financetracker.ai.ai.assistant;
 
+import com.financetracker.ai.ai.llm.AssistantLlm;
 import com.financetracker.ai.domain.engine.FinanceEngine;
 import com.financetracker.ai.dto.TransactionSearchRequest;
 import com.financetracker.ai.service.TransactionService;
@@ -8,7 +9,6 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
@@ -17,10 +17,10 @@ import org.springframework.stereotype.Service;
 public class AssistantService {
     private final FinanceEngine engine;
     private final TransactionService txService;
-    private final ObjectProvider<ChatModel> chatModel;
+    private final ObjectProvider<AssistantLlm> llm;
 
-    public AssistantService(FinanceEngine engine, TransactionService txService, ObjectProvider<ChatModel> chatModel) {
-        this.engine = engine; this.txService = txService; this.chatModel = chatModel;
+    public AssistantService(FinanceEngine engine, TransactionService txService, ObjectProvider<AssistantLlm> llm) {
+        this.engine = engine; this.txService = txService; this.llm = llm;
     }
 
     public String ask(String question) {
@@ -47,9 +47,13 @@ public class AssistantService {
                 return "Found " + rows.size() + " transactions: " + rows;
             }
             // AI fallback for open questions
-            ChatModel model = chatModel.getIfAvailable();
-            if (model != null) {
-                return model.call("You are a household finance assistant. Answer briefly: " + question);
+            AssistantLlm model = llm.getIfAvailable();
+            if (model != null && model.isAvailable()) {
+                String answer = model.chat(
+                        "You are a household finance assistant. Answer briefly: " + question);
+                if (answer != null) {
+                    return answer;
+                }
             }
             return "I can answer questions about monthly summaries, category spending, and transactions. Try: 'What is my summary for 2026-09?'";
         } catch (Exception e) {

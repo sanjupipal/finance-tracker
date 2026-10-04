@@ -1,9 +1,16 @@
 services:
 
+  # Ollama is deployed only when the "ollama" profile is enabled:
+  #   docker compose --profile ollama up -d
+  # Without the profile the stack runs backend + frontend only and
+  # the assistant uses the OpenCode API (AI_PROVIDER=opencode)
+  # or deterministic answers (AI_PROVIDER=none).
   ollama:
     image: ollama/ollama:latest
     container_name: finance-tracker-ollama
     restart: unless-stopped
+    profiles:
+      - ollama
 
     ports:
       - "11434:11434"
@@ -25,6 +32,8 @@ services:
   ollama-init:
     image: ollama/ollama:latest
     container_name: finance-tracker-ollama-init
+    profiles:
+      - ollama
 
     depends_on:
       ollama:
@@ -50,11 +59,11 @@ services:
     container_name: finance-tracker-backend
     restart: unless-stopped
 
-    depends_on:
-      ollama:
-        condition: service_healthy
-      ollama-init:
-        condition: service_completed_successfully
+    # No hard depends_on ollama/ollama-init: the ollama services are
+    # profile-gated. The backend degrades to deterministic answers
+    # until Ollama (or the OpenCode server) is reachable.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
     ports:
       - "8080:8080"
@@ -64,7 +73,15 @@ services:
 
       APP_CORS_ALLOWED_ORIGINS: http://localhost:3000
 
+      # AI provider: ollama | opencode | none
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+
       OLLAMA_BASE_URL: http://ollama:11434
+
+      OPENCODE_BASE_URL: ${OPENCODE_BASE_URL:-http://host.docker.internal:4096}
+      OPENCODE_MODEL: ${OPENCODE_MODEL:-}
+      OPENCODE_SERVER_USERNAME: ${OPENCODE_SERVER_USERNAME:-opencode}
+      OPENCODE_SERVER_PASSWORD: ${OPENCODE_SERVER_PASSWORD:-}
 
       SPRING_DATASOURCE_URL: jdbc:sqlite:/app/data/finance-tracker-ai.db
 
@@ -85,7 +102,6 @@ services:
 
     ports:
       - "3000:80"
-
 
 networks:
   finance-network:
