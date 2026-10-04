@@ -15,8 +15,8 @@ This file lists only what an agent would otherwise miss or get wrong.
   search, and older write paths). Intentional strangler migration.
 - **Three UI surfaces from one deployable:** Thymeleaf SSR (`:8080`, fully
   functional), JSON REST `/api/v1` (fully implemented), and a React SPA
-  (`:3000` via Nginx, migration **in progress**). React 19 + TypeScript + Vite
-  + TanStack Query + react-hook-form + zod.
+  (`:3000` via Nginx, migration **complete** — the primary UI). React 19 +
+  TypeScript + Vite + TanStack Query + react-hook-form + zod.
 
 ## Commands
 - Backend: `./gradlew clean build` (**always** run after Java changes) ·
@@ -50,22 +50,26 @@ This file lists only what an agent would otherwise miss or get wrong.
   with `id`/`createdAt`/`updatedAt`). `Goal`/`Investment`/`MerchantRule`/
   `Category`/`ImportBatch`/`ChatConversation`/`ChatMessage` declare their own
   `@Id` (some use Lombok `@Builder` + UUID). Match the closest existing entity.
-- **No `DELETE /api/v1/transactions/{id}`** — delete exists only as Thymeleaf
-  `POST /transactions/{id}/delete`. Don't invent it. (Backup export/import now
-  have JSON endpoints: `GET /api/v1/settings/export` and
-  `POST /api/v1/settings/import`.)
-- React feature pages (Dashboard, Transactions, Import, Review, Investments,
-  Goals) still fetch data via `legacyApi` (`frontend/src/services/api/legacy.ts`),
-  which scrapes Thymeleaf HTML. That works in local dev (`.env` sets
-  `VITE_API_BASE_URL=http://localhost:8080`) but **not in Docker** — Nginx serves
-  the SPA for those paths (only `/api/*` and `/assistant/*` are proxied).
-  **Settings is already migrated** to the JSON API (`services/api/settings.ts`,
-  using `getJson`/`postJson`). New React features must call the JSON `/api/v1`
-  endpoints through the central client `frontend/src/services/http/client.ts`
-  (`getJson`/`postJson`/`postForm`); never raw `fetch()` inside a component,
-  and never add to `legacy.ts`.
+- **`DELETE /api/v1/transactions/{id}` exists** (returns `204`) in
+  `ApiController`; the React SPA uses it. The Thymeleaf
+  `POST /transactions/{id}/delete` remains for the SSR UI. Backup
+  export/import have JSON endpoints: `GET /api/v1/settings/export` and
+  `POST /api/v1/settings/import`.
+- **The React SPA is fully migrated to the JSON API.** Every feature page
+  (Dashboard, Transactions, Import, Review, Investments, Goals, Settings) calls
+  typed services under `frontend/src/services/api/` (`dashboard.ts`,
+  `transactions.ts`, `imports.ts`, `review.ts`, `investments.ts`, `goals.ts`,
+  `settings.ts`, `chat.ts`) through the central client
+  `frontend/src/services/http/client.ts` (`getJson`/`postJson`/`postNoBodyJson`/
+  `postVoid`/`deleteVoid`/`postForm`). The `legacyApi` HTML-scraping adapter
+  (`legacy.ts` + `parsers.ts`) has been **deleted**. Never call raw `fetch()`
+  inside a component.
+- The HTTP client uses `credentials: 'same-origin'` (no auth exists). This is
+  required so cross-origin dev calls (`:5173`→`:8080`) are not blocked by CORS
+  (the backend sets `allowCredentials(false)`).
 - `/budget` is a placeholder with no backend contract. FloatingChat uses a
-  hardcoded `conversationId` (all widget users share one conversation).
+  browser-local `conversationId` persisted in `localStorage` (kept in sync with
+  the backend's response), so each browser keeps its own conversation.
 - Docker: `finance-network` in `docker-compose.yml` is declared but **unused**
   (services run on the default network; service-name resolution still works).
   `frontend/.env` is dockerignored, so the production bundle has an empty
@@ -74,4 +78,5 @@ This file lists only what an agent would otherwise miss or get wrong.
   the backend reaches it at `http://ollama:11434` in Docker vs
   `http://localhost:11434` locally.
 - No authentication/authorization (no Spring Security on the classpath). The
-  frontend's CSRF client plumbing (`setCsrf`/`getCsrf`) is a no-op today.
+  frontend HTTP client has no CSRF token plumbing (removed with the legacy
+  adapter).

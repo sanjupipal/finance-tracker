@@ -12,15 +12,17 @@ deployable**:
 
 1. **Thymeleaf SSR** (the original, fully functional server-rendered UI) on the
    backend port `8080`.
-2. **React SPA** (the new UI, migration **in progress**) served by Nginx on the
-   frontend port `3000`.
-3. A **JSON REST API** (`/api/v1`) that the React SPA is migrating toward.
+2. **React SPA** (the new UI, migration **complete**) served by Nginx on the
+   frontend port `3000`. It is the primary UI and consumes the JSON REST API.
+3. A **JSON REST API** (`/api/v1`) — the canonical contract the React SPA
+   consumes (the Thymeleaf SSR UI remains available on `8080`).
 
 > **Read this before implementing anything.** This README is the authoritative
 > implementation contract. It was rewritten from the actual source code, not
 > from the previous (largely stale) README. Where the previous README disagreed
 > with the code, the code wins. See [§28. Current Limitations](#28-current-limitations)
-> for the migration state and what does **not** yet work in the Docker deployment.
+> for the items that remain outstanding (budget placeholder, no auth, 2
+> pre-existing test failures, 3 pre-existing Checkstyle violations).
 
 ---
 
@@ -188,7 +190,7 @@ Finance Tracker AI tracks income and expenses for a two-person household
 | Thymeleaf SSR | backend `:8080` | `HomeController`, `DashboardController`, `AppPageController`, `ActionController` | HTML view (`return "dashboard/index"`) | **CURRENT / fully functional** |
 | JSON REST API | backend `:8080` | `ApiController` (`/api/v1/**`), `FloatingChatController` (`/api/v1/chat/widget`) | JSON | **CURRENT / fully implemented** |
 | Assistant JSON | backend `:8080` | `AssistantController` (`/assistant/ask`) | JSON `{"answer": ...}` | **CURRENT** |
-| React SPA | frontend Nginx `:3000` | `frontend/src/**` (React) | HTML/JS bundle | **NEW / migration in progress** |
+| React SPA | frontend Nginx `:3000` | `frontend/src/**` (React) | HTML/JS bundle | **CURRENT / primary UI (migration complete)** |
 
 ### Key architectural decisions
 
@@ -272,16 +274,16 @@ finance-tracker-ai/                       (root = backend + Docker)
     │   ├── features/ (Home, dashboard, transactions, import, review,
     │   │              investments, goals, assistant, settings, budget)
     │   ├── services/http/client.ts       (centralized HTTP client)
-    │   ├── services/api/ (chat.ts, legacy.ts, parsers.ts)
+    │   ├── services/api/ (chat, dashboard, transactions, imports,
+    │   │                  review, investments, goals, settings)
     │   ├── types/domain.ts / hooks.ts / styles/index.css
-    ├── tests/parsers.test.ts
+    ├── tests/api.test.ts
     └── reference/                        (copied Thymeleaf templates + API inventory, docs only)
 ```
 
-> **Note on `AGENTS.md`:** it still says "NEVER introduce Node.js, React …" and
-> "all 36 tests passing". Both are **stale**: the React frontend exists, and 2 of
-> the 36 tests currently fail (see [§25 Testing](#25-testing)). Treat this
-> README as the authority; AGENTS.md predates the React migration.
+> **Note on `AGENTS.md`:** it is a compact ramp-up that defers to this README as
+> the authority. It records the 2 failing `DashboardServiceTest` cases and the 3
+> pre-existing Checkstyle violations (see [§25 Testing](#25-testing)).
 
 ---
 
@@ -344,10 +346,9 @@ There are **two kinds** of controllers. Do not confuse them.
 | `controller/ActionController` | All Thymeleaf form `POST` mutations (PRG pattern, `redirect:`) |
 | `controller/AssistantController` | `POST /assistant/ask` — `@Controller` + `@ResponseBody`, returns JSON `{"answer": ...}` |
 
-> `AppPageController` also exposes `POST /transactions/{id}/delete`, which returns
-> `ResponseEntity<Void>` (HTTP 204). This is the **only** delete-transaction path
-> in the codebase; there is **no** `DELETE /api/v1/transactions/{id}` JSON
-> endpoint.
+> `AppPageController` also exposes `POST /transactions/{id}/delete` (Thymeleaf
+> form path, returns `204`). The **JSON** delete-transaction endpoint is
+> `DELETE /api/v1/transactions/{id}` (see §4.3) — the React SPA uses that.
 
 ### 4.3 API contracts (authoritative inventory)
 
@@ -366,6 +367,7 @@ There are **two kinds** of controllers. Do not confuse them.
 | POST | `/api/v1/transactions/{id}/reject` | — | `200 OK` (no body) | Reject a draft |
 | POST | `/api/v1/transactions/{id}/recategorize` | `?categoryId=` (required) | `200 OK` (no body) | Re-categorize + confirm |
 | POST | `/api/v1/transactions/search` | `TransactionSearchRequest` (JSON) | `List<Map>` | Dynamic filtered search |
+| DELETE | `/api/v1/transactions/{id}` | — | `204 No Content` | Delete a transaction |
 | GET | `/api/v1/settings/categories` | — | `List<CategoryView>` | Categories |
 | GET | `/api/v1/settings/persons` | — | `List<PersonView>` | Persons |
 | GET | `/api/v1/settings/accounts` | — | `List<AccountView>` | Accounts |
@@ -424,8 +426,8 @@ attributes.
 | POST | `/settings/export` | — | Download JSON backup |
 | POST | `/settings/import` | multipart `file` | Restore from JSON |
 
-> **Do not document or rely on** `DELETE /api/v1/transactions/{id}` — it does
-> **not** exist. The only delete is the Thymeleaf `POST /transactions/{id}/delete`.
+> The React SPA deletes via `DELETE /api/v1/transactions/{id}` (§4.3). The
+> Thymeleaf `POST /transactions/{id}/delete` remains for the SSR UI.
 
 ### 4.4 DTOs
 
@@ -605,10 +607,10 @@ use Lombok `@Builder`, UUID ids). Do not assume every entity extends
   `IllegalArgumentException` → `400` `{success:false, error}`;
   `IllegalStateException` → `422` `{success:false, error}`. Never leaks stack
   traces.
-- **CSRF:** the frontend HTTP client (`services/http/client.ts`) has CSRF-token
-  plumbing (`setCsrf`/`getCsrf`, reads `meta[name="_csrf"]` from HTML), but
-  **no** Spring Security CSRF filter is active (no Spring Security on the
-  classpath). The CSRF header is therefore a transitional no-op today.
+- **CSRF:** the frontend HTTP client has **no** CSRF-token plumbing (the
+  `setCsrf`/`getCsrf` helpers were removed with the legacy HTML adapter),
+  and **no** Spring Security CSRF filter is active (no Spring Security on
+  the classpath). CSRF is therefore not enforced.
 
 ### 4.11 CORS
 
@@ -691,8 +693,13 @@ frontend/src/
 │   ├── http/client.ts          (centralized HTTP client — see §5.5)
 │   └── api/
 │       ├── chat.ts             (askWidget → /api/v1/chat/widget; askAssistant → /assistant/ask)
-│       ├── legacy.ts           (LEGACY — HTML scraping adapter; see §5.9)
-│       └── parsers.ts          (DOMParser helpers used only by legacy.ts)
+│       ├── dashboard.ts        (loadDashboard → /api/v1/dashboard/*)
+│       ├── transactions.ts     (list/create/delete → /api/v1/transactions)
+│       ├── imports.ts          (listBatches/importPaste/importUpload → /api/v1/import/*)
+│       ├── review.ts           (loadReview/approve/reject/recategorize)
+│       ├── investments.ts      (list/create → /api/v1/investments)
+│       ├── goals.ts            (list/create/contribute → /api/v1/goals)
+│       └── settings.ts         (loadSettings/create*/export/import → /api/v1/settings/*)
 ├── types/domain.ts             (TypeScript domain interfaces)
 ├── hooks.ts                    (useToast)
 └── styles/index.css            (design tokens + component CSS, no Tailwind)
@@ -706,21 +713,22 @@ All routes are nested under `<AppShell/>` (Navigation + `<Outlet/>` +
 | Route | Component | Feature | Data source |
 |---|---|---|---|
 | `/` | `HomePage` | Landing / nav cards | static |
-| `/dashboard` | `DashboardPage` | Dashboard | `legacyApi.dashboard` (HTML) |
-| `/transactions` | `TransactionsPage` | Transactions | `legacyApi.transactions` (HTML) |
-| `/import` | `ImportPage` | Import | `legacyApi.imports` (HTML) |
-| `/review` | `ReviewPage` | Review queue | `legacyApi.review` (HTML) |
-| `/investments` | `InvestmentsPage` | Investments | `legacyApi.investments` (HTML) |
-| `/goals` | `GoalsPage` | Goals | `legacyApi.goals` (HTML) |
+| `/dashboard` | `DashboardPage` | Dashboard | `dashboard.loadDashboard` (JSON `/api/v1/dashboard/*`) |
+| `/transactions` | `TransactionsPage` | Transactions | `transactions.loadTransactionsView` (JSON `/api/v1/transactions`) |
+| `/import` | `ImportPage` | Import | `imports.*` (JSON `/api/v1/import/*`) |
+| `/review` | `ReviewPage` | Review queue | `review.loadReview` (JSON `/api/v1/transactions/review`) |
+| `/investments` | `InvestmentsPage` | Investments | `investments.loadInvestments` (JSON `/api/v1/investments`) |
+| `/goals` | `GoalsPage` | Goals | `goals.listGoals` (JSON `/api/v1/goals`) |
 | `/assistant` | `AssistantPage` | AI assistant page | `askAssistant` (JSON `/assistant/ask`) |
 | `/settings` | `SettingsPage` | Settings | `settings.loadSettings` (JSON `/api/v1`) |
 | `/budget` | `BudgetPage` | **Placeholder** | none |
 | `*` | `NotFound` | redirect to `/` | — |
 
-> **Important:** most feature pages still source data via `legacyApi` (HTML
-> scraping), **not** the JSON `/api/v1` endpoints. The **Settings** page,
-> the Assistant page, and the FloatingChat widget already use JSON.
-> See [§5.9 Legacy integration](#59-legacy-integration) and
+> **All feature pages source data via typed JSON API services** that call the
+> `/api/v1` endpoints through the centralized HTTP client
+> (`services/http/client.ts`). The `legacyApi` HTML-scraping adapter
+> (`legacy.ts` + `parsers.ts`) has been **removed**. See
+> [§5.9 API services](#59-api-services) and
 > [§28 Current limitations](#28-current-limitations).
 
 ### 5.4 Features
@@ -744,9 +752,10 @@ All routes are nested under `<AppShell/>` (Navigation + `<Outlet/>` +
   budget Thymeleaf template or backend contract exists. Do **not** fabricate
   budget fields or endpoints.
 - **FloatingChat** (global) — fixed launcher + drawer on every page; calls
-  `askWidget` with a **hardcoded** `conversationId`
-  (`'71829fd3-a915-4ba0-ad57-16e0e7352444'`), so all widget users currently
-  share one conversation.
+  `askWidget`. `chat.ts` persists a **browser-local** `conversationId` in
+  `localStorage` (generated per browser, then kept in sync with the
+  `conversationId` the backend returns), so each browser keeps its own
+  conversation.
 
 ### 5.5 API layer (centralized HTTP client)
 
@@ -758,28 +767,26 @@ a reusable component.
   prepends `API_ROOT` unless `path` is already absolute (`/^https?:\/\//`).
 - `getJson<T>(path)` — `GET` with `Accept: application/json`, returns parsed `T`.
 - `postJson<T>(path, payload)` — `POST` JSON, returns parsed `T`.
-- `postForm(path, values)` — `POST` form-urlencoded, or `multipart/form-data`
-  when any value is a `Blob`.
-- `postFormForBlob(path)` — `POST` returning a `Blob` (used for JSON export).
-- `fetchHtml(path, init)` — `GET` with `Accept: text/html`, parses the response
-  with `DOMParser`, extracts `meta[name="_csrf"]` / `meta[name="_csrf_header"]`
-  and stores them via `setCsrf`.
+- `postNoBodyJson<T>(path)` — `POST` with no body, returns parsed `T` (e.g. goal contribute).
+- `postVoid(path)` — `POST` with no body, expects no response body (approve/reject/recategorize).
+- `deleteVoid(path)` — `DELETE`, expects no response body (`204`).
+- `postForm<T>(path, values)` — `POST` `multipart/form-data`, returns parsed `T` (file upload).
 - `ApiError` — carries `status` + `details`; `toApiError` maps status codes to
   friendly messages (400/401/403/404/409/5xx).
-- CSRF: `setCsrf`/`getCsrf` store a token/header pair; `postJson`/`postForm`/
-  `postFormForBlob` attach the header if present (transitional no-op today —
-  see §4.10).
+- All requests use `credentials: 'same-origin'`. No auth exists, so this sends
+  credentials only for same-origin calls; cross-origin dev calls are therefore
+  not blocked by CORS. There is no CSRF token plumbing (no Spring Security).
 
 **Call flow:**
 
 ```text
 React feature page
       ↓
-feature API service (services/api/chat.ts  OR  services/api/legacy.ts)
+feature API service (services/api/*.ts — chat, dashboard, transactions, …)
       ↓
 centralized HTTP client (services/http/client.ts)
       ↓
-/api/v1  or  /assistant  or  Thymeleaf page path
+/api/v1  or  /assistant
       ↓
 Nginx (production)  ── /api/* and /assistant/* → backend:8080
       ↓
@@ -809,33 +816,26 @@ Every data page renders three states: `LoadingState` (spinner), `ErrorState`
 Mutations surface errors through `useToast` (`show(error.message, 'error')`).
 The HTTP client throws `ApiError` on non-2xx, which mutations catch.
 
-### 5.9 Legacy integration
+### 5.9 API services
 
-`frontend/src/services/api/legacy.ts` is the **transitional** data adapter.
+Each feature has a typed JSON API service under `services/api/` that calls the
+centralized HTTP client against the `/api/v1` endpoints. There is **no** HTML
+scraping — `legacy.ts` and `parsers.ts` (the transitional `DOMParser` adapter
+that scraped Thymeleaf HTML) have been **deleted**.
 
-> **LEGACY — DO NOT COPY FOR NEW FEATURES.**
+- **Local dev (Vite `:5173`):** `frontend/.env` sets
+  `VITE_API_BASE_URL=http://localhost:8080`, so the client calls the backend
+  directly (cross-origin; CORS allows `localhost:5173`).
+- **Docker production (`:3000`):** `.env` is dockerignored, so `API_ROOT` is
+  empty and the client calls same-origin `/api/*`, which Nginx proxies to the
+  backend. Both deployments therefore hit the JSON API.
 
-It fetches the **Thymeleaf-rendered HTML** pages (`fetchHtml('/dashboard')`,
-`'/transactions'`, etc.) and parses tables/`<select>` options/`<form>` actions
-with `DOMParser` helpers in `parsers.ts`. It exists because, when the React app
-was first built, the Spring Boot JSON controllers were not yet available. The
-JSON `/api/v1` endpoints now **are** available, so new code must use typed JSON
-clients instead.
-
-- **Local dev (Vite `:5173`):** works, because `frontend/.env` sets
-  `VITE_API_BASE_URL=http://localhost:8080`, so `fetchHtml('/dashboard')` calls
-  the backend directly and receives real Thymeleaf HTML (CORS allows
-  `localhost:5173`).
-- **Docker production (`:3000`):** does **not** work for these pages — Nginx
-  serves the React SPA (`index.html`) for `/dashboard`, `/transactions`, …
-  (only `/api/*` and `/assistant/*` are proxied), so the parser receives the
-  React shell and finds no tables. The pages render empty.
-
-The migration replaces each `legacyApi.*` call with a typed JSON client hitting
-`/api/v1` (the pattern used in `chat.ts` and `settings.ts`). The page
-components were already isolated behind `legacyApi`, so they can be swapped
-without rewriting the pages. **Settings is the first migrated page**
-(`services/api/settings.ts`); the remaining pages follow the same pattern.
+Service → endpoint map: `dashboard.ts`→`/api/v1/dashboard/*`,
+`transactions.ts`→`/api/v1/transactions`, `imports.ts`→`/api/v1/import/*`,
+`review.ts`→`/api/v1/transactions/review` + `/approve|/reject|/recategorize`,
+`investments.ts`→`/api/v1/investments`, `goals.ts`→`/api/v1/goals`,
+`settings.ts`→`/api/v1/settings/*`, `chat.ts`→`/api/v1/chat/widget` +
+`/assistant/ask`.
 
 ---
 
@@ -845,23 +845,23 @@ The **canonical** contract is the JSON REST API under `/api/v1` (§4.3). The
 frontend must call these paths via the centralized HTTP client, **not** the
 Thymeleaf HTML paths.
 
-| Frontend need | Use (current) | Should use (target) |
+| Frontend need | JSON API service call | Endpoint |
 |---|---|---|
-| Dashboard data | `legacyApi.dashboard` → `GET /dashboard` (HTML) | `GET /api/v1/dashboard/summary`, `/breakdown`, `/goals`, `/recent` |
-| Transactions list | `legacyApi.transactions` → `GET /transactions` (HTML) | `GET /api/v1/transactions` |
-| Create transaction | `legacyApi.createTransaction` → `POST /transactions/create` (form) | `POST /api/v1/transactions` (JSON) |
-| Delete transaction | `legacyApi.deleteTransaction` → `POST /transactions/{id}/delete` (form) | **no JSON endpoint exists** — see §28 |
-| Review queue | `legacyApi.review` → `GET /review` (HTML) | `GET /api/v1/transactions/review` |
-| Approve/reject/recategorize | `legacyApi.*` → `POST /review/{id}/…` (form) | `POST /api/v1/transactions/{id}/approve` etc. |
-| Import | `legacyApi.importPaste/Upload` → `POST /import/…` (form) | `POST /api/v1/import/paste` (JSON) / `POST /api/v1/import/upload` (multipart) |
-| Import history | `legacyApi.imports` → `GET /import` (HTML) | `GET /api/v1/import/batches` |
-| Investments | `legacyApi.investments` → `GET /investments` (HTML) | `GET /api/v1/investments` / `POST /api/v1/investments` |
-| Goals | `legacyApi.goals` → `GET /goals` (HTML) | `GET /api/v1/goals` / `POST /api/v1/goals` / `POST /api/v1/goals/{id}/contribute` |
-| Settings refs | `settings.loadSettings` → `GET /api/v1/settings/{persons,accounts,rules,categories}` (JSON) | already JSON ✅ (migrated) |
-| Settings create | `legacyApi.add*` → `POST /settings/…` (form) | `POST /api/v1/settings/{person,account,rule}` (JSON) |
-| Backup export/import | `settings.exportBackup/importBackup` → `GET /api/v1/settings/export` / `POST /api/v1/settings/import` (JSON) | already JSON ✅ (migrated) |
-| Widget chat | `askWidget` → `POST /api/v1/chat/widget` (JSON) | already JSON ✅ |
-| Assistant page | `askAssistant` → `POST /assistant/ask` (JSON) | already JSON ✅ |
+| Dashboard data | `dashboard.loadDashboard` | `GET /api/v1/dashboard/summary`, `/breakdown`, `/goals`, `/recent` |
+| Transactions list | `transactions.loadTransactionsView` | `GET /api/v1/transactions` |
+| Create transaction | `transactions.createTransaction` | `POST /api/v1/transactions` (JSON) |
+| Delete transaction | `transactions.deleteTransaction` | `DELETE /api/v1/transactions/{id}` (`204`) |
+| Review queue | `review.loadReview` | `GET /api/v1/transactions/review` |
+| Approve/reject/recategorize | `review.approveTransaction` etc. | `POST /api/v1/transactions/{id}/approve` etc. |
+| Import paste/upload | `imports.importPaste` / `imports.importUpload` | `POST /api/v1/import/paste` (JSON) / `POST /api/v1/import/upload` (multipart) |
+| Import history | `imports.listBatches` | `GET /api/v1/import/batches` |
+| Investments | `investments.loadInvestments` / `createInvestment` | `GET` / `POST /api/v1/investments` |
+| Goals | `goals.listGoals` / `createGoal` / `contributeGoal` | `GET` / `POST /api/v1/goals` / `POST /api/v1/goals/{id}/contribute` |
+| Settings refs | `settings.loadSettings` | `GET /api/v1/settings/{persons,accounts,rules,categories}` |
+| Settings create | `settings.createPerson` etc. | `POST /api/v1/settings/{person,account,rule}` |
+| Backup export/import | `settings.exportBackup` / `importBackup` | `GET /api/v1/settings/export` / `POST /api/v1/settings/import` |
+| Widget chat | `chat.askWidget` | `POST /api/v1/chat/widget` |
+| Assistant page | `chat.askAssistant` | `POST /assistant/ask` |
 
 **Contract change rule:** if a backend endpoint changes, update **all** affected
 layers — controller → DTO → frontend API service → feature page → tests → this
@@ -908,8 +908,8 @@ Browser → http://localhost:3000
   `/api/` prefix, so `/api/v1/...` reaches the backend as `/api/v1/...`. This
   is correct and matches the backend `@RequestMapping("/api/v1")`.
 - **Page routes are NOT proxied.** `/dashboard`, `/transactions`, etc. are served
-  by Nginx as the React SPA. This is why `legacyApi` (HTML scraping) does not
-  work in the Docker deployment (§5.9).
+  by Nginx as the React SPA (client-side routing). The SPA calls the JSON API
+  through `/api/*` (proxied), so it works fully in the Docker deployment (§5.9).
 
 ---
 
@@ -1286,12 +1286,14 @@ docker compose logs --tail=200 frontend
 docker compose logs --tail=100 backend frontend ollama ollama-init
 ```
 
-### React feature pages show empty data in Docker
+### React feature pages show empty data
 
-This is the **expected transitional limitation** (§5.9 / §28): those pages still
-use `legacyApi` (HTML scraping), which only works in local dev. Use the Thymeleaf
-UI on `http://localhost:8080` for full functionality, or migrate the pages to
-the JSON `/api/v1` endpoints.
+The React SPA now calls the JSON `/api/v1` endpoints, so the pages work in both
+local dev and Docker. If a page renders empty, check that the backend is up
+(`docker compose ps backend`), that `APP_CORS_ALLOWED_ORIGINS` includes the dev
+origin (`:5173`) in local dev, and that the browser console shows no CORS/network
+error. The Thymeleaf UI on `http://localhost:8080` remains available as a
+reference.
 
 ### Backend test failures
 
@@ -1334,9 +1336,9 @@ Follow the existing pattern exactly. For a new domain feature (e.g. "budgets"):
 ## 20. Adding a New Frontend Feature
 
 1. **Types** in `frontend/src/types/domain.ts` (mirror the backend response DTO).
-2. **JSON API service** — add functions that call the centralized HTTP client
-   (`postJson`/`postForm`) against the **`/api/v1`** endpoints. Do **not** add
-   to `legacy.ts` (that is migration-compatibility only) and do **not** call raw
+2. **JSON API service** — add functions in `services/api/<name>.ts` that call
+   the centralized HTTP client (`getJson`/`postJson`/`postVoid`/`deleteVoid`/
+   `postForm`) against the **`/api/v1`** endpoints. Do **not** call raw
    `fetch()` inside a component.
 3. **Feature page** in `frontend/src/features/<name>/<Name>Page.tsx` using
    TanStack Query (`useQuery`/`useMutation`), react-hook-form + Zod, and the
@@ -1401,12 +1403,12 @@ Follow the existing pattern exactly. For a new domain feature (e.g. "budgets"):
 
 - **Do not delete working Thymeleaf functionality** unless explicitly asked. It
   remains the fully functional UI on `:8080`.
-- **Do not blindly copy Thymeleaf/`legacyApi` patterns into new React features.**
-  `legacy.ts` + `parsers.ts` are migration-compatibility code (LEGACY); new
-  features use the JSON `/api/v1` endpoints via the centralized client.
-- Mark code clearly: `LEGACY` (Thymeleaf SSR, `JdbcTemplate` repositories,
-  `legacyApi`), `MIGRATION COMPATIBILITY` (the `legacyApi` bridge), `CURRENT`
-  (JPA repositories, `ApiController`, React SPA), `NEW IMPLEMENTATION`.
+- **Do not copy Thymeleaf/HTML-scraping patterns into React features.** The
+  `legacy.ts` + `parsers.ts` adapter has been **deleted**; all React features
+  use the JSON `/api/v1` endpoints via the centralized client.
+- Mark code clearly: `LEGACY` (Thymeleaf SSR, `JdbcTemplate` repositories),
+  `CURRENT` (JPA repositories, `ApiController`, React SPA + JSON services),
+  `NEW IMPLEMENTATION`.
 - The strangler pattern is intentional: `JdbcTemplate` repositories own the
   legacy write/search paths; JPA repositories own the new typed paths. Migrate
   domain-by-domain; do not rip-and-replace.
@@ -1444,11 +1446,11 @@ Test patterns:
 
 ### Frontend
 
-`cd frontend && npm test` (Vitest, jsdom). There is one test file,
-`tests/parsers.test.ts`, covering the legacy HTML parsers. (The frontend
-`IMPLEMENTATION-REPORT.md` notes that `npm install`/`lint`/`test`/`build` could
-not be executed in the original authoring environment due to npm registry access;
-run them on a machine with registry access to confirm.)
+`cd frontend && npm test` (Vitest, jsdom). `tests/api.test.ts` covers the
+centralized HTTP client (`getJson`/`postJson`/`postVoid`/`deleteVoid`), the
+dashboard breakdown mapping (`category_id` → `categoryId`), the transactions
+create/delete service, and the browser-local chat `conversationId`
+(`localStorage`) — all against a mocked `fetch`.
 
 ## 26. Production / Deployment Considerations
 
@@ -1474,7 +1476,7 @@ A task is done when:
 - `./gradlew bootRun` starts cleanly and serves `:8080`.
 - New/changed endpoints are listed in this README's §4.3 inventory.
 - New frontend features use the centralized HTTP client + `/api/v1` (not
-  `legacyApi`/raw `fetch`).
+  raw `fetch`).
 - Database changes are new Flyway migrations (never edits to applied ones).
 - Tests were actually run and their results reported honestly.
 - Docker build (`docker compose build`) succeeds and `docker compose up -d`
@@ -1483,30 +1485,25 @@ A task is done when:
 
 ## 28. Current Limitations
 
-1. **React feature pages (except Settings) do not work in the Docker
-   deployment.** Dashboard, Transactions, Import, Review, Investments, and
-   Goals still consume data via `legacyApi` (Thymeleaf HTML scraping), which
-   only works in local dev. In Docker, Nginx serves the React SPA for those
-   paths (only `/api/*` and `/assistant/*` are proxied), so those pages render
-   empty. The **Settings page has been migrated** to the JSON `/api/v1`
-   endpoints (`services/api/settings.ts`) and works in Docker; the remaining
-   pages follow the same migration pattern.
-2. **No JSON delete-transaction endpoint.** Delete exists only as Thymeleaf
-   `POST /transactions/{id}/delete`. There is no `DELETE /api/v1/transactions/{id}`.
-3. **`/budget` is a placeholder** with no backend contract.
-4. **FloatingChat uses a hardcoded `conversationId`**, so all widget users share
-   one conversation.
-5. **No authentication/authorization.**
-6. **2 backend tests fail** (`DashboardServiceTest`) — see §25.
-7. **`./gradlew clean build` fails Checkstyle** on 3 pre-existing violations in
+1. **`/budget` is a placeholder** with no backend contract. Do not fabricate
+   budget fields or endpoints.
+2. **No authentication/authorization** (no Spring Security on the classpath).
+3. **2 backend tests fail** (`DashboardServiceTest`) — see §25. Pre-existing,
+   unrelated to the React migration.
+4. **`./gradlew clean build` fails Checkstyle** on 3 pre-existing violations in
    files unrelated to the React migration: `ChatConversation` and
    `FloatingChatController` use star imports, and `FinancialAssistantService` is
    359 lines (Checkstyle `FileLength` max is 300). `./gradlew clean compileJava`
    and `./gradlew clean test` do not run Checkstyle (it runs on `build`/`check`).
-8. **CSRF client plumbing is a no-op** (no Spring Security CSRF filter).
-9. **`finance-network` in Compose is unused** (§9).
-10. **AGENTS.md is stale** ("no React", "all 36 tests pass") — this README is
-    the authority.
+   The Docker build (`./gradlew clean bootJar`) is unaffected.
+5. **`finance-network` in Compose is unused** (§9).
+6. **Ollama model pull** (`ollama-init`) needs outbound access to
+   `registry.ollama.ai`; the AI chat/assistant features require the
+   `qwen2.5:0.5b` model. All non-AI features work without it.
+
+The React SPA is fully migrated to the JSON `/api/v1` endpoints (no HTML
+scraping; `legacy.ts`/`parsers.ts` removed), works in Docker via Nginx, and
+`DELETE /api/v1/transactions/{id}` is implemented.
 
 ## 29. Agent Implementation Contract
 
