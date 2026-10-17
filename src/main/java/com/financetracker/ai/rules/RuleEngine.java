@@ -2,33 +2,58 @@ package com.financetracker.ai.rules;
 
 import java.math.BigDecimal;
 import java.util.Optional;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 @Component
 public class RuleEngine {
-    private static final Pattern AMOUNT = Pattern.compile("(?:Rs\\.?|INR)\\s*([\\d,]+(?:\\.\\d{1,2})?)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern OTP = Pattern.compile("\\bOTP\\b", Pattern.CASE_INSENSITIVE);
-    private static final Pattern CREDIT = Pattern.compile("credit", Pattern.CASE_INSENSITIVE);
+    private static final Pattern OTP = Pattern.compile("\\b(OTP|one time password|verification code)\\b", Pattern.CASE_INSENSITIVE);
 
     public boolean shouldIgnore(String text) {
+        if (text == null || text.isBlank()) return true;
         return OTP.matcher(text).find();
     }
 
     public Optional<ParsedDraft> parse(String text) {
         if (shouldIgnore(text)) return Optional.empty();
-        Matcher m = AMOUNT.matcher(text.replace(",", ""));
-        if (!m.find()) { Matcher m2 = AMOUNT.matcher(text); if (!m2.find()) return Optional.empty(); m = m2; }
-        BigDecimal amount;
-        try { amount = new BigDecimal(m.group(1).replace(",", "")); } catch (Exception e) { return Optional.empty(); }
-        String type = CREDIT.matcher(text).find() ? "INCOME" : "EXPENSE";
-        return Optional.of(new ParsedDraft(amount, extractMerchant(text), type));
-    }
 
-    private String extractMerchant(String text) {
-        Matcher m = Pattern.compile("to\\s+([A-Z ]{3,})\\s+via", Pattern.CASE_INSENSITIVE).matcher(text);
-        if (m.find()) return m.group(1).trim();
-        return "UNKNOWN";
+        BigDecimal amount = SmsPatterns.extractAmount(text);
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            return Optional.empty();
+        }
+
+        String type = SmsPatterns.classifyType(text);
+        if (type == null) {
+            type = "EXPENSE"; // default fallback for financial alerts
+        }
+
+        String merchant = SmsPatterns.extractMerchant(text);
+
+        // Determine account hint, institution, and account type
+        String accountHint = null;
+        String institution = SmsPatterns.detectInstitution(text);
+        String accountType = "BANK";
+
+        Optional<String> cardHint = SmsPatterns.extractCardHint(text);
+        if (cardHint.isPresent()) {
+            accountHint = cardHint.get();
+            accountType = "CREDIT_CARD";
+        } else {
+            Optional<String> acctHint = SmsPatterns.extractAccountHint(text);
+            if (acctHint.isPresent()) {
+                accountHint = acctHint.get();
+                accountType = "BANK";
+            }
+        }
+
+        if (institution == null) {
+            String wallet = SmsPatterns.detectWallet(text);
+            if (wallet != null) {
+                institution = wallet;
+                accountType = "WALLET";
+            }
+        }
+
+        return Optional.of(new ParsedDraft(amount, merchant, type, accountHint, institution, accountType));
     }
 }

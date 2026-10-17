@@ -64,6 +64,6 @@ public final class DtoMapper {
 
     public static ImportBatchView toView(ImportBatch b) {
         return new ImportBatchView(b.getSource(), b.getTotalMessages(), b.getSuccessfulMessages(),
-            b.getReviewMessages(), b.getStatus());
+            b.getReviewMessages(), b.getStatus(), b.getAccountsCreated(), b.getRulesCreated());
     }
 }

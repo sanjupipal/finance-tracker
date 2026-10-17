@@ -14,5 +14,5 @@ public final class Views {
     public record RuleView(String pattern, String merchantName, String categoryId) {}
     public record InvestmentView(LocalDate investmentDate, String name, String type, BigDecimal contributionAmount) {}
     public record ImportBatchView(String source, int totalMessages, int successfulMessages,
-        int reviewMessages, String status) {}
+        int reviewMessages, String status, int accountsCreated, int rulesCreated) {}
 }

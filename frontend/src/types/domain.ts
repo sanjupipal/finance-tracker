@@ -64,6 +64,8 @@ export interface ImportBatchView {
   successfulMessages: number;
   reviewMessages: number;
   status: string;
+  accountsCreated: number;
+  rulesCreated: number;
 }
 
 export interface ImportResult {
@@ -74,6 +76,8 @@ export interface ImportResult {
   ignored: number;
   duplicates: number;
   failed: number;
+  accountsCreated?: number;
+  rulesCreated?: number;
 }
 
 export interface DashboardSummary {

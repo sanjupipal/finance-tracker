@@ -1,6 +1,7 @@
 package com.financetracker.ai.ai.classifier;
 
 import com.financetracker.ai.ai.llm.AssistantLlm;
+import com.financetracker.ai.rules.SmsPatterns;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -10,16 +11,18 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class AiClassifier {
-    private static final Pattern AMOUNT = Pattern.compile("(?:Rs\\.?|INR)\\s*([\\d,]+(?:\\.\\d{1,2})?)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern AMOUNT = Pattern.compile("(?:Rs\\.?|INR|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)", Pattern.CASE_INSENSITIVE);
     private final ObjectProvider<AssistantLlm> llm;
 
     public AiClassifier(ObjectProvider<AssistantLlm> llm) { this.llm = llm; }
 
     public String classifyType(String text) {
         String t = text.toLowerCase();
-        if (t.contains("credit") || t.contains("salary") || t.contains("received")) return "INCOME";
-        if (t.contains("sip") || t.contains("mutual fund")) return "INVESTMENT";
-        if (t.contains("transfer")) return "TRANSFER";
+        if (t.contains("credit") || t.contains("salary") || t.contains("received") || t.contains("deposited") || t.contains("refund")) return "INCOME";
+        if (t.contains("sip") || t.contains("mutual fund") || t.contains("investment")) return "INVESTMENT";
+        if (t.contains("transfer") || t.contains("neft") || t.contains("rtgs") || t.contains("imps")) return "TRANSFER";
+        if (t.contains("debit") || t.contains("spent") || t.contains("paid") || t.contains("withdrawn") || t.contains("charged") || t.contains("purchase")) return "EXPENSE";
+
         // AI fallback
         AssistantLlm model = llm.getIfAvailable();
         if (model != null && model.isAvailable()) {
@@ -35,6 +38,8 @@ public class AiClassifier {
     }
 
     public BigDecimal extractAmount(String text) {
+        BigDecimal amt = SmsPatterns.extractAmount(text);
+        if (amt != null) return amt;
         Matcher m = AMOUNT.matcher(text);
         if (m.find()) {
             try { return new BigDecimal(m.group(1).replace(",", "")); } catch (Exception ignored) {}
@@ -43,8 +48,12 @@ public class AiClassifier {
     }
 
     public String extractMerchant(String text) {
+        String merchant = SmsPatterns.extractMerchant(text);
+        if (merchant != null && !"UNKNOWN".equals(merchant)) return merchant;
+
         Matcher m = Pattern.compile("to\\s+([A-Z ]{3,})\\s+(?:via|from|on)", Pattern.CASE_INSENSITIVE).matcher(text);
         if (m.find()) return m.group(1).trim().toUpperCase();
+
         // AI fallback
         AssistantLlm model = llm.getIfAvailable();
         if (model != null && model.isAvailable()) {

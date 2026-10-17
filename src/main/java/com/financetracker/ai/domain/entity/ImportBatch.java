@@ -38,6 +38,12 @@ public class ImportBatch {
     @Column(name = "failed_messages", nullable = false)
     private int failedMessages;
 
+    @Column(name = "accounts_created", nullable = false)
+    private int accountsCreated;
+
+    @Column(name = "rules_created", nullable = false)
+    private int rulesCreated;
+
     @Column(name = "status", length = 30, nullable = false)
     private String status;
 
@@ -64,9 +70,13 @@ public class ImportBatch {
     public int getIgnoredMessages() { return ignoredMessages; }
     public int getDuplicateMessages() { return duplicateMessages; }
     public int getFailedMessages() { return failedMessages; }
+    public int getAccountsCreated() { return accountsCreated; }
+    public int getRulesCreated() { return rulesCreated; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public void setProcessedMessages(int v) { this.processedMessages = v; }
     public int getProcessedMessages() { return processedMessages; }
+    public void setAccountsCreated(int v) { this.accountsCreated = v; }
+    public void setRulesCreated(int v) { this.rulesCreated = v; }
     public void setCompletedAt(LocalDateTime v) { this.completedAt = v; }
 }

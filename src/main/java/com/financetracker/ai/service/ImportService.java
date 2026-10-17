@@ -30,73 +30,95 @@ public class ImportService {
     private final TransactionRepository txRepo;
     private final AiClassifier aiClassifier;
     private final ImportBatchRepository batches;
+    private final AutoReferenceService autoRefs;
 
     public ImportService(JdbcTemplate jdbc, RuleEngine rules, ReferenceRepository refs,
-            TransactionRepository txRepo, AiClassifier aiClassifier, ImportBatchRepository batches) {
+            TransactionRepository txRepo, AiClassifier aiClassifier, ImportBatchRepository batches,
+            AutoReferenceService autoRefs) {
         this.jdbc = jdbc; this.rules = rules; this.refs = refs;
         this.txRepo = txRepo; this.aiClassifier = aiClassifier; this.batches = batches;
+        this.autoRefs = autoRefs;
     }
 
     public record BatchResult(String batchId, int total, int confirmed, int review,
-        int ignored, int duplicates, int failed) {}
+        int ignored, int duplicates, int failed, int accountsCreated, int rulesCreated) {}
 
     public BatchResult importMessages(String source, List<String> messages) {
         String batchId = UUID.randomUUID().toString();
-        jdbc.update("INSERT INTO import_batches (id, source, total_messages, status) VALUES (?,?,?,?)",
-            batchId, source, messages.size(), "RUNNING");
+        jdbc.update("INSERT INTO import_batches (id, source, total_messages, status, accounts_created, rules_created) VALUES (?,?,?,?,?,?)",
+            batchId, source, messages.size(), "RUNNING", 0, 0);
         int confirmed = 0, review = 0, ignored = 0, duplicates = 0, failed = 0;
+        int totalAccountsCreated = 0, totalRulesCreated = 0;
+
         for (String text : messages) {
-            String outcome = processOne(source, text);
-            switch (outcome) {
+            ProcessResult res = processOne(source, text);
+            switch (res.outcome()) {
                 case "CONFIRMED" -> confirmed++;
                 case "REVIEW" -> review++;
                 case "IGNORED" -> ignored++;
                 case "DUPLICATE" -> duplicates++;
                 default -> failed++;
             }
+            if (res.accountCreated()) totalAccountsCreated++;
+            if (res.ruleCreated()) totalRulesCreated++;
         }
         jdbc.update("""
             UPDATE import_batches SET processed_messages=?, successful_messages=?, review_messages=?,
-            ignored_messages=?, duplicate_messages=?, failed_messages=?, status='COMPLETED',
+            ignored_messages=?, duplicate_messages=?, failed_messages=?, accounts_created=?, rules_created=?, status='COMPLETED',
             completed_at=CURRENT_TIMESTAMP WHERE id=?""",
-            messages.size(), confirmed, review, ignored, duplicates, failed, batchId);
-        return new BatchResult(batchId, messages.size(), confirmed, review, ignored, duplicates, failed);
+            messages.size(), confirmed, review, ignored, duplicates, failed, totalAccountsCreated, totalRulesCreated, batchId);
+        return new BatchResult(batchId, messages.size(), confirmed, review, ignored, duplicates, failed, totalAccountsCreated, totalRulesCreated);
     }
 
-    String processOne(String source, String text) {
+    private record ProcessResult(String outcome, boolean accountCreated, boolean ruleCreated) {}
+
+    ProcessResult processOne(String source, String text) {
         try {
             String hash = sha256(text);
             Integer existing = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM raw_messages WHERE message_hash=?", Integer.class, hash);
-            if (existing != null && existing > 0) return "IGNORED";
+            if (existing != null && existing > 0) return new ProcessResult("IGNORED", false, false);
             String rawId = UUID.randomUUID().toString();
             if (rules.shouldIgnore(text)) {
                 jdbc.update("INSERT INTO raw_messages (id, source, message_hash, message_text, processing_status, classification) VALUES (?,?,?,?,?,?)",
                     rawId, source, hash, text, "IGNORED", "IGNORE");
-                return "IGNORED";
+                return new ProcessResult("IGNORED", false, false);
             }
             var draft = rules.parse(text).orElse(null);
             String merchant = draft != null ? draft.merchant() : aiClassifier.extractMerchant(text);
             BigDecimal amount = draft != null ? draft.amount() : aiClassifier.extractAmount(text);
             String type = draft != null ? draft.type() : aiClassifier.classifyType(text);
+
             if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
                 jdbc.update("INSERT INTO raw_messages (id, source, message_hash, message_text, processing_status, classification) VALUES (?,?,?,?,?,?)",
                     rawId, source, hash, text, "FAILED", "UNPARSEABLE");
-                return "FAILED";
+                return new ProcessResult("FAILED", false, false);
             }
-            String categoryId = refs.categoryForMerchant(text);
-            boolean validRefs = categoryId == null || refs.categoryExists(categoryId);
+
+            // Auto-resolve or auto-create account and category
+            String institution = draft != null ? draft.institution() : null;
+            String accountHint = draft != null ? draft.accountHint() : null;
+            String accountType = draft != null ? draft.accountType() : null;
+
+            var resolved = autoRefs.resolve(institution, accountHint, accountType, merchant);
+            String accountId = resolved.accountId();
+            String categoryId = resolved.categoryId();
+
+            boolean validRefs = categoryId != null && refs.categoryExists(categoryId);
             BigDecimal confidence = BigDecimal.valueOf(draft != null ? 0.9 : 0.6);
             if (categoryId == null) confidence = BigDecimal.valueOf(0.5);
+
             // fingerprint dedup: same amount+merchant within 2h
-            if (!txRepo.findFingerprintDuplicates(amount, merchant, null).isEmpty()) {
+            if (!txRepo.findFingerprintDuplicates(amount, merchant, accountId).isEmpty()) {
                 jdbc.update("INSERT INTO raw_messages (id, source, message_hash, message_text, processing_status, classification) VALUES (?,?,?,?,?,?)",
                     rawId, source, hash, text, "SAVED", "DUPLICATE");
-                return "DUPLICATE";
+                return new ProcessResult("DUPLICATE", false, false);
             }
+
             boolean highConfidence = confidence.compareTo(BigDecimal.valueOf(0.85)) >= 0 && validRefs && categoryId != null;
             String status = highConfidence ? "CONFIRMED" : "NEEDS_REVIEW";
             String txId = UUID.randomUUID().toString();
+
             Map<String, Object> tx = new HashMap<>();
             tx.put("id", txId);
             tx.put("txDate", LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
@@ -106,18 +128,21 @@ public class ImportService {
             tx.put("merchant", merchant);
             tx.put("categoryId", categoryId);
             tx.put("personId", null);
-            tx.put("accountId", null);
+            tx.put("accountId", accountId);
             tx.put("source", source);
             tx.put("rawMessageId", rawId);
             tx.put("confidence", confidence);
             tx.put("status", status);
             tx.put("notes", text.length() > 500 ? text.substring(0, 500) : text);
             txRepo.insert(tx);
+
             jdbc.update("INSERT INTO raw_messages (id, source, message_hash, message_text, processing_status, classification, transaction_id) VALUES (?,?,?,?,?,?,?)",
                 rawId, source, hash, text, highConfidence ? "SAVED" : "REVIEW", type, txId);
-            return highConfidence ? "CONFIRMED" : "REVIEW";
+
+            return new ProcessResult(highConfidence ? "CONFIRMED" : "REVIEW", resolved.accountCreated(), resolved.ruleCreated());
         } catch (Exception e) {
-            return "FAILED";
+            log.error("Error processing message", e);
+            return new ProcessResult("FAILED", false, false);
         }
     }
 
