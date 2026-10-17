@@ -11,11 +11,11 @@ The application currently runs **three UI surfaces from one Spring Boot
 deployable**:
 
 1. **Thymeleaf SSR** (the original, fully functional server-rendered UI) on the
-   backend port `8080`.
+ backend port `8080`.
 2. **React SPA** (the new UI, migration **complete**) served by Nginx on the
-   frontend port `3000`. It is the primary UI and consumes the JSON REST API.
+ frontend port `3000`. It is the primary UI and consumes the JSON REST API.
 3. A **JSON REST API** (`/api/v1`) — the canonical contract the React SPA
-   consumes (the Thymeleaf SSR UI remains available on `8080`).
+ consumes (the Thymeleaf SSR UI remains available on `8080`).
 
 > **Read this before implementing anything.** This README is the authoritative
 > implementation contract. It was rewritten from the actual source code, not
@@ -66,23 +66,23 @@ Finance Tracker AI tracks income and expenses for a two-person household
 (`P01` / `P02`), with:
 
 - **Dashboard** — monthly income / expense / savings / savings-rate KPIs,
-  per-category spend breakdown, goal progress, recent transactions.
+per-category spend breakdown, goal progress, recent transactions.
 - **Transactions** — filterable table (latest 200) plus inline manual creation.
 - **Import** — paste multi-line SMS blocks or upload `.txt` / `.csv`; per-batch
-  stats (total / confirmed / review / ignored / duplicate / failed) and batch
-  history.
+stats (total / confirmed / review / ignored / duplicate / failed) and batch
+history.
 - **Review queue** — low-confidence drafts (`NEEDS_REVIEW`) with one-click
-  **Approve / Reject / Re-categorize**.
+**Approve / Reject / Re-categorize**.
 - **Investments** — SIP / Mutual Fund / Gold / Stocks / Retirement ledger.
 - **Goals** — goal cards with progress bars, add-goal form, one-click
-  contributions (`current_amount += amount`).
+contributions (`current_amount += amount`).
 - **AI Assistant** — full chat page (`POST /assistant/ask`) and a global
-  floating widget (`POST /api/v1/chat/widget`).
+floating widget (`POST /api/v1/chat/widget`).
 - **Settings** — manage persons, accounts, merchant rules; JSON **export** /
-  **import** (restore-by-id, idempotent).
+**import** (restore-by-id, idempotent).
 - **Deterministic finance** — all money math in `FinanceEngine` with
-  `BigDecimal` + `HALF_UP`. The AI model never computes totals or writes to the
-  database.
+`BigDecimal` + `HALF_UP`. The AI model never computes totals or writes to the
+database.
 
 ### Stack (verified from source)
 
@@ -121,66 +121,66 @@ Finance Tracker AI tracks income and expenses for a two-person household
 ## 2. Current Architecture
 
 ```text
-                          ┌──────────────────────────────────────┐
-                          │            Browser                    │
-                          │                                       │
-                          │  React SPA (port 3000, via Nginx)     │
-                          │   ├─ feature pages                    │
-                          │   ├─ FloatingChat widget              │
-                          │   └─ AssistantPage                    │
-                          │                                       │
-                          │  (Thymeleaf SSR pages also reachable  │
-                          │   directly on port 8080)              │
-                          └───────────────┬──────────────────────┘
-                                          │
-              ┌───────────────────────────┼────────────────────────────┐
-              │                           │                            │
-              │  JSON (/api/v1, /assistant)                           │
-              │  (proxied by Nginx)                                    │
-              │                           │                            │
-              ▼                           ▼                            ▼
-   ┌─────────────────────┐   ┌──────────────────────┐   ┌─────────────────────┐
-   │  ApiController      │   │  FloatingChatCtrl    │   │  AssistantCtrl      │
-   │  @RestController    │   │  @RestController     │   │  @Controller +      │
-   │  /api/v1/**         │   │  /api/v1/chat/widget │   │  @ResponseBody      │
-   │  (JSON)             │   │  (JSON)              │   │  /assistant/ask     │
-   └─────────┬───────────┘   └──────────┬───────────┘   └──────────┬──────────┘
-             │                          │                            │
-             └──────────────────────────┼────────────────────────────┘
-                                        ▼
-                          ┌──────────────────────────┐
-                          │        Services          │
-                          │  TransactionService      │
-                          │  DashboardService        │
-                          │  ReferenceService        │
-                          │  GoalService             │
-                          │  InvestmentService       │
-                          │  ImportService           │
-                          │  ExportService           │
-                          │  FinancialAssistantService│
-                          └─────────────┬────────────┘
+                        ┌──────────────────────────────────────┐
+                        │            Browser                    │
+                        │                                       │
+                        │  React SPA (port 3000, via Nginx)     │
+                        │   ├─ feature pages                    │
+                        │   ├─ FloatingChat widget              │
+                        │   └─ AssistantPage                    │
+                        │                                       │
+                        │  (Thymeleaf SSR pages also reachable  │
+                        │   directly on port 8080)              │
+                        └───────────────┬──────────────────────┘
                                         │
-            ┌───────────────────────────┼──────────────────────────┐
-            ▼                           ▼                          ▼
-  ┌──────────────────┐   ┌──────────────────────┐   ┌──────────────────────┐
-  │ JPA repositories │   │ JdbcTemplate repos   │   │  domain/engine       │
-  │ (repository/jpa) │   │ (repository/)        │   │  FinanceEngine       │
-  │                  │   │                      │   │  (BigDecimal math)   │
-  └────────┬─────────┘   └──────────┬───────────┘   └──────────┬───────────┘
-           │                        │                          │
-           └────────────────────────┼──────────────────────────┘
-                                    ▼
-                          ┌──────────────────────┐
-                          │  SQLite + Flyway     │
-                          │  (V1–V7)             │
-                          │  finance-tracker-ai.db│
-                          └──────────────────────┘
-                                    ▲
-                          ┌─────────┴──────────┐
-                          │  Spring AI Ollama  │
-                          │  (qwen2.5:0.5b)    │
-                          │  via ObjectProvider │
-                          └────────────────────┘
+            ┌───────────────────────────┼────────────────────────────┐
+            │                           │                            │
+            │  JSON (/api/v1, /assistant)                           │
+            │  (proxied by Nginx)                                    │
+            │                           │                            │
+            ▼                           ▼                            ▼
+ ┌─────────────────────┐   ┌──────────────────────┐   ┌─────────────────────┐
+ │  ApiController      │   │  FloatingChatCtrl    │   │  AssistantCtrl      │
+ │  @RestController    │   │  @RestController     │   │  @Controller +      │
+ │  /api/v1/**         │   │  /api/v1/chat/widget │   │  @ResponseBody      │
+ │  (JSON)             │   │  (JSON)              │   │  /assistant/ask     │
+ └─────────┬───────────┘   └──────────┬───────────┘   └──────────┬──────────┘
+           │                          │                            │
+           └──────────────────────────┼────────────────────────────┘
+                                      ▼
+                        ┌──────────────────────────┐
+                        │        Services          │
+                        │  TransactionService      │
+                        │  DashboardService        │
+                        │  ReferenceService        │
+                        │  GoalService             │
+                        │  InvestmentService       │
+                        │  ImportService           │
+                        │  ExportService           │
+                        │  FinancialAssistantService│
+                        └─────────────┬────────────┘
+                                      │
+          ┌───────────────────────────┼──────────────────────────┐
+          ▼                           ▼                          ▼
+┌──────────────────┐   ┌──────────────────────┐   ┌──────────────────────┐
+│ JPA repositories │   │ JdbcTemplate repos   │   │  domain/engine       │
+│ (repository/jpa) │   │ (repository/)        │   │  FinanceEngine       │
+│                  │   │                      │   │  (BigDecimal math)   │
+└────────┬─────────┘   └──────────┬───────────┘   └──────────┬───────────┘
+         │                        │                          │
+         └────────────────────────┼──────────────────────────┘
+                                  ▼
+                        ┌──────────────────────┐
+                        │  SQLite + Flyway     │
+                        │  (V1–V7)             │
+                        │  finance-tracker-ai.db│
+                        └──────────────────────┘
+                                  ▲
+                        ┌─────────┴──────────┐
+                        │  Spring AI Ollama  │
+                        │  (qwen2.5:0.5b)    │
+                        │  via ObjectProvider │
+                        └────────────────────┘
 ```
 
 ### Three coexisting UI surfaces
@@ -195,25 +195,25 @@ Finance Tracker AI tracks income and expenses for a two-person household
 ### Key architectural decisions
 
 1. **Monolith, one deployable.** One Spring Boot JAR serves Thymeleaf HTML,
-   JSON REST, and the static React bundle is served separately by Nginx.
+ JSON REST, and the static React bundle is served separately by Nginx.
 2. **AI is never the source of truth.** Model output is untrusted input: it
-   cannot write to SQLite, cannot invent category/account/person IDs
-   (closed-world validation against the DB), and cannot do arithmetic. All
-   figures come from `FinanceEngine` / repositories.
+ cannot write to SQLite, cannot invent category/account/person IDs
+ (closed-world validation against the DB), and cannot do arithmetic. All
+ figures come from `FinanceEngine` / repositories.
 3. **Dual repository layer (strangler migration).** Legacy
-   `JdbcTemplate` repositories (`TransactionRepository`, `ReferenceRepository`)
-   own the import pipeline, dynamic search, and write paths that predate JPA.
-   New `JpaRepository` interfaces (`repository/jpa/*`) own the typed read/write
-   paths. `JpaTransactionRepository` is explicitly marked "temporary … will be
-   renamed/retired as domains migrate (strangler)."
+ `JdbcTemplate` repositories (`TransactionRepository`, `ReferenceRepository`)
+ own the import pipeline, dynamic search, and write paths that predate JPA.
+ New `JpaRepository` interfaces (`repository/jpa/*`) own the typed read/write
+ paths. `JpaTransactionRepository` is explicitly marked "temporary … will be
+ renamed/retired as domains migrate (strangler)."
 4. **SQLite + Flyway as single source of truth.** `spring.jpa.hibernate.ddl-auto
-   = validate` — Hibernate **never** creates or alters schema; every schema/seed
-   change is a versioned Flyway migration.
+ = validate` — Hibernate **never** creates or alters schema; every schema/seed
+ change is a versioned Flyway migration.
 5. **Optional AI.** `ChatModel` / `ChatClient.Builder` are injected via
-   `ObjectProvider`; the app boots and runs fully offline on rules +
-   deterministic tools when Ollama is unreachable.
+ `ObjectProvider`; the app boots and runs fully offline on rules +
+ deterministic tools when Ollama is unreachable.
 6. **Synchronous pipeline.** Import processing runs in-request; batch
-   statistics are persisted in `import_batches` for progress feedback.
+ statistics are persisted in `import_batches` for progress feedback.
 
 ---
 
@@ -269,22 +269,22 @@ finance-tracker-ai/                       (root = backend + Docker)
 │       └── templates/                    (Thymeleaf pages + fragments/)
 ├── src/test/java/...                     (11 test classes, 38 @Test methods)
 └── frontend/                             (React SPA — see §5)
-    ├── Dockerfile / nginx.conf / .dockerignore
-    ├── package.json / vite.config.ts / vitest.config.ts / tsconfig*.json
-    ├── .env / .env.example               (local dev only; .env is dockerignored)
-    ├── index.html
-    ├── src/
-    │   ├── main.tsx / app/App.tsx / app/router.tsx
-    │   ├── components/layout/ (AppShell, Navigation)
-    │   ├── components/common/ (ui, FormInput, FloatingChat)
-    │   ├── features/ (Home, dashboard, transactions, import, review,
-    │   │              investments, goals, assistant, settings, budget)
-    │   ├── services/http/client.ts       (centralized HTTP client)
-    │   ├── services/api/ (chat, dashboard, transactions, imports,
-    │   │                  review, investments, goals, settings)
-    │   ├── types/domain.ts / hooks.ts / styles/index.css
-    ├── tests/api.test.ts
-    └── reference/                        (copied Thymeleaf templates + API inventory, docs only)
+  ├── Dockerfile / nginx.conf / .dockerignore
+  ├── package.json / vite.config.ts / vitest.config.ts / tsconfig*.json
+  ├── .env / .env.example               (local dev only; .env is dockerignored)
+  ├── index.html
+  ├── src/
+  │   ├── main.tsx / app/App.tsx / app/router.tsx
+  │   ├── components/layout/ (AppShell, Navigation)
+  │   ├── components/common/ (ui, FormInput, FloatingChat)
+  │   ├── features/ (Home, dashboard, transactions, import, review,
+  │   │              investments, goals, assistant, settings, budget)
+  │   ├── services/http/client.ts       (centralized HTTP client)
+  │   ├── services/api/ (chat, dashboard, transactions, imports,
+  │   │                  review, investments, goals, settings)
+  │   ├── types/domain.ts / hooks.ts / styles/index.css
+  ├── tests/api.test.ts
+  └── reference/                        (copied Thymeleaf templates + API inventory, docs only)
 ```
 
 > **Note on `AGENTS.md`:** it is a compact ramp-up that defers to this README as
@@ -301,38 +301,38 @@ Base package: `com.financetracker.ai`.
 
 ```text
 Controller  (@Controller → HTML view, or @RestController → JSON)
-      ↓
+    ↓
 Service     (@Service, @Transactional; business rules; validation of references)
-      ↓
+    ↓
 Repository  (JpaRepository in repository/jpa/  OR  JdbcTemplate in repository/)
-      ↓
+    ↓
 Database    (SQLite via Flyway; ddl-auto=validate)
 ```
 
 Supporting layers:
 
 - `domain/engine/FinanceEngine` — the **only** place money arithmetic happens
-  (`BigDecimal`, `HALF_UP`). Called by services and the AI tool beans.
+(`BigDecimal`, `HALF_UP`). Called by services and the AI tool beans.
 - `domain/entity` — JPA entities.
 - `dto` — request/response records + `DtoMapper` (explicit entity→DTO conversion,
-  no reflection library).
+no reflection library).
 - `rules/RuleEngine` — regex SMS parsing (amount / type / merchant), OTP ignore.
 - `ai/*` — classifier, assistant intent router, conversation persistence,
-  tool beans, and the `AssistantLlm` abstraction with the two
-  selectable backends (`ai/llm/SpringAiAssistantLlm` for Ollama via
-  Spring AI, `ai/opencode/OpenCodeAssistantLlm` for the OpenCode
-  server API).
+tool beans, and the `AssistantLlm` abstraction with the two
+selectable backends (`ai/llm/SpringAiAssistantLlm` for Ollama via
+Spring AI, `ai/opencode/OpenCodeAssistantLlm` for the OpenCode
+server API).
 - `config` — CORS, security headers.
 - `exception` — centralized JSON error contract.
 
 **Layer rules (enforced by convention):**
 
 - Controllers must **not** contain business logic. They delegate to services.
-  (`ActionController` and `ApiController` only orchestrate + redirect/return.)
+(`ActionController` and `ApiController` only orchestrate + redirect/return.)
 - Services own validation of cross-references (e.g. `TransactionService.create`
-  rejects unknown `categoryId`/`personId`/`accountId` via `ReferenceRepository`).
+rejects unknown `categoryId`/`personId`/`accountId` via `ReferenceRepository`).
 - Entities **never** leave the service layer; only DTOs cross the API boundary
-  (`DtoMapper.toResponse(...)` etc.).
+(`DtoMapper.toResponse(...)` etc.).
 - The AI layer must **not** mutate the database or compute totals.
 
 ### 4.2 Controllers
@@ -493,8 +493,8 @@ optional; must exist if provided).
 #### Response DTOs (read paths)
 
 - **`TransactionResponse`** — `id, txDate (LocalDateTime), amount, currency,
-  type, merchant, categoryId, categoryName, personId, accountId, source,
-  confidence (BigDecimal), status, notes`.
+type, merchant, categoryId, categoryName, personId, accountId, source,
+confidence (BigDecimal), status, notes`.
 - **`GoalSummary`** — `id, name, targetAmount, currentAmount, monthlyContribution, status`.
 - **`Views.CategoryView`** — `id, name, groupType`.
 - **`Views.PersonView`** — `id, name, monthlyIncome`.
@@ -503,9 +503,9 @@ optional; must exist if provided).
 - **`Views.InvestmentView`** — `investmentDate, name, type, contributionAmount`.
 - **`Views.ImportBatchView`** — `source, totalMessages, successfulMessages, reviewMessages, status`.
 - **`ChatMessageResponse`** — `response, conversationId, timestamp (LocalDateTime),
-  success (boolean), errorMessage`; static factories `success(...)` / `error(...)`.
+success (boolean), errorMessage`; static factories `success(...)` / `error(...)`.
 - **`MonthlySummaryResponse`** / **`CategorySpendResponse`** — tool I/O for AI
-  function-calling.
+function-calling.
 - **`ParsedTransaction`** — parsed SMS draft.
 
 ### 4.5 Services
@@ -541,8 +541,8 @@ findByMerchantContainingIgnoreCase). Plus `ChatConversationRepository` /
 money math:
 
 - `monthlySummary(yearMonth)` → `{income, expense, savings, savingsRate}` over
-  `CONFIRMED` rows where `tx_date LIKE 'YYYY-MM%'`; `savingsRate =
-  savings*100/income` (0 if no income).
+`CONFIRMED` rows where `tx_date LIKE 'YYYY-MM%'`; `savingsRate =
+savings*100/income` (0 if no income).
 - `categoryBreakdown(yearMonth)` → per-`category_id` totals.
 - `sum(sql, args)` → `BigDecimal` with `HALF_UP`, `ZERO` if null.
 
@@ -550,18 +550,18 @@ money math:
 
 ```text
 paste / .txt / .csv
-  → splitMessages (non-empty lines)
-    → per message:
-      SHA-256 hash ── exists in raw_messages? ──→ IGNORED
-      RuleEngine.shouldIgnore (OTP regex) ──→ IGNORED
-      RuleEngine.parse → draft(amount, type, merchant)
-        └─ indeterminate? → AiClassifier fallback (regex-first, model-assisted)
-      amount ≤ 0 / unparseable ──→ FAILED
-      merchant-rule category lookup (NULL → confidence 0.5)
-      fingerprint dedup (amount + merchant, ±2h) ──→ DUPLICATE
-      confidence ≥ 0.85 + valid refs + category? ──→ CONFIRMED else NEEDS_REVIEW
-      insert transaction + raw_messages audit row
-    → import_batches counters + COMPLETED
+→ splitMessages (non-empty lines)
+  → per message:
+    SHA-256 hash ── exists in raw_messages? ──→ IGNORED
+    RuleEngine.shouldIgnore (OTP regex) ──→ IGNORED
+    RuleEngine.parse → draft(amount, type, merchant)
+      └─ indeterminate? → AiClassifier fallback (regex-first, model-assisted)
+    amount ≤ 0 / unparseable ──→ FAILED
+    merchant-rule category lookup (NULL → confidence 0.5)
+    fingerprint dedup (amount + merchant, ±2h) ──→ DUPLICATE
+    confidence ≥ 0.85 + valid refs + category? ──→ CONFIRMED else NEEDS_REVIEW
+    insert transaction + raw_messages audit row
+  → import_batches counters + COMPLETED
 ```
 
 `ImportService.processOne` returns one of `CONFIRMED / REVIEW / IGNORED /
@@ -603,34 +603,34 @@ use Lombok `@Builder`, UUID ids). Do not assume every entity extends
 ### 4.10 Security
 
 - **No authentication/authorization is implemented.** There is no Spring
-  Security dependency. All endpoints are open. Do **not** invent JWT/session
-  auth.
+Security dependency. All endpoints are open. Do **not** invent JWT/session
+auth.
 - **Security headers** (`SecurityHeadersFilter`, `OncePerRequestFilter`):
-  `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`,
-  `Referrer-Policy: same-origin`, `Permissions-Policy:
-  camera=(), microphone=(), geolocation=()`.
+`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`,
+`Referrer-Policy: same-origin`, `Permissions-Policy:
+camera=(), microphone=(), geolocation=()`.
 - **Input validation:** Jakarta Validation on all `Create*Request` DTOs;
-  `@Validated`/`@Valid` on JSON write endpoints; closed-world reference checks
-  in services (unknown `categoryId`/`personId`/`accountId` → `IllegalArgumentException`).
+`@Validated`/`@Valid` on JSON write endpoints; closed-world reference checks
+in services (unknown `categoryId`/`personId`/`accountId` → `IllegalArgumentException`).
 - **Centralized errors** (`GlobalExceptionHandler`, `@RestControllerAdvice`):
-  `MethodArgumentNotValidException` → `400` `{success:false, errors:{field:msg}}`;
-  `IllegalArgumentException` → `400` `{success:false, error}`;
-  `IllegalStateException` → `422` `{success:false, error}`. Never leaks stack
-  traces.
+`MethodArgumentNotValidException` → `400` `{success:false, errors:{field:msg}}`;
+`IllegalArgumentException` → `400` `{success:false, error}`;
+`IllegalStateException` → `422` `{success:false, error}`. Never leaks stack
+traces.
 - **CSRF:** the frontend HTTP client has **no** CSRF-token plumbing (the
-  `setCsrf`/`getCsrf` helpers were removed with the legacy HTML adapter),
-  and **no** Spring Security CSRF filter is active (no Spring Security on
-  the classpath). CSRF is therefore not enforced.
+`setCsrf`/`getCsrf` helpers were removed with the legacy HTML adapter),
+and **no** Spring Security CSRF filter is active (no Spring Security on
+the classpath). CSRF is therefore not enforced.
 
 ### 4.11 CORS
 
 `CorsConfig` (`WebMvcConfigurer`) reads `app.cors.allowed-origins` (comma-split):
 
 - `/api/**` — methods `GET, POST, PUT, DELETE, PATCH, OPTIONS`; headers
-  `Authorization, Content-Type, Accept, X-Requested-With, X-CSRF-TOKEN`;
-  exposed header `Content-Disposition`; `allowCredentials=false`; `maxAge=3600`.
+`Authorization, Content-Type, Accept, X-Requested-With, X-CSRF-TOKEN`;
+exposed header `Content-Disposition`; `allowCredentials=false`; `maxAge=3600`.
 - `/assistant/**` — methods `GET, POST, OPTIONS`; headers
-  `Authorization, Content-Type, Accept`; `allowCredentials=false`.
+`Authorization, Content-Type, Accept`; `allowCredentials=false`.
 
 Default origin is `http://localhost:5173` (Vite dev server) in the default
 profile and `http://localhost:3000` (Nginx) in the `docker` profile. See
@@ -643,28 +643,28 @@ interface (`ai/llm/AssistantLlm.java`), selected by
 `app.ai.provider` (env `AI_PROVIDER`):
 
 - **`ollama` (default)** — Spring AI **Ollama** starter
-  (`spring-ai-starter-model-ollama`).
-  `application.yml`: `spring.ai.ollama.base-url=http://localhost:11434`,
-  `spring.ai.ollama.chat.options.model=qwen2.5:0.5b`, `temperature=0.2`.
-  Docker: `OLLAMA_BASE_URL=http://ollama:11434`.
-  Implemented by `SpringAiAssistantLlm` (wraps `ChatClient.Builder`).
+(`spring-ai-starter-model-ollama`).
+`application.yml`: `spring.ai.ollama.base-url=http://localhost:11434`,
+`spring.ai.ollama.chat.options.model=qwen2.5:0.5b`, `temperature=0.2`.
+Docker: `OLLAMA_BASE_URL=http://ollama:11434`.
+Implemented by `SpringAiAssistantLlm` (wraps `ChatClient.Builder`).
 - **`opencode`** — the **OpenCode server API** (`opencode serve`,
-  default port `4096`). Implemented by `OpenCodeAssistantLlm` +
-  `OpenCodeApiClient` (`ai/opencode/`). Each assistant call creates a
-  session (`POST /session`), sends the prompt
-  (`POST /session/{id}/message` with `{system, model:{providerID,modelID},
-  parts:[{type:"text",text}]}`), extracts the assistant **text parts**,
-  and deletes the session (`DELETE /session/{id}`). Config:
-  `app.ai.opencode.base-url` (`OPENCODE_BASE_URL`),
-  `app.ai.opencode.model` in OpenCode `provider/model` form
-  (`OPENCODE_MODEL`, e.g. `ollama/qwen:latest`), optional HTTP basic
-  auth (`OPENCODE_SERVER_USERNAME`/`OPENCODE_SERVER_PASSWORD` matching
-  `OPENCODE_SERVER_USERNAME`/`OPENCODE_SERVER_PASSWORD` on the server),
-  connect/read timeouts (5s/120s). **All OpenCode tools are disabled
-  per request** (`tools-enabled: false` default) — the finance assistant
-  is read-only and must never get `bash`/`edit`/`write`.
+default port `4096`). Implemented by `OpenCodeAssistantLlm` +
+`OpenCodeApiClient` (`ai/opencode/`). Each assistant call creates a
+session (`POST /session`), sends the prompt
+(`POST /session/{id}/message` with `{system, model:{providerID,modelID},
+parts:[{type:"text",text}]}`), extracts the assistant **text parts**,
+and deletes the session (`DELETE /session/{id}`). Config:
+`app.ai.opencode.base-url` (`OPENCODE_BASE_URL`),
+`app.ai.opencode.model` in OpenCode `provider/model` form
+(`OPENCODE_MODEL`, e.g. `ollama/qwen:latest`), optional HTTP basic
+auth (`OPENCODE_SERVER_USERNAME`/`OPENCODE_SERVER_PASSWORD` matching
+`OPENCODE_SERVER_USERNAME`/`OPENCODE_SERVER_PASSWORD` on the server),
+connect/read timeouts (5s/120s). **All OpenCode tools are disabled
+per request** (`tools-enabled: false` default) — the finance assistant
+is read-only and must never get `bash`/`edit`/`write`.
 - **`none`** — no LLM bean; the app answers from deterministic rules +
-  tools only.
+tools only.
 
 `ChatModel` / `ChatClient.Builder` / the OpenCode client are injected
 via `ObjectProvider`, so the app **boots and runs offline** when the
@@ -672,18 +672,18 @@ backing model server is unreachable (deterministic rules + tools only;
 every LLM failure degrades to the deterministic answer).
 
 - **Tool beans** (`AssistantToolConfiguration`): `getMonthlyFinancialSummary`,
-  `getCategorySpend`, `searchTransactions` — plain `Function` beans with
-  `@Description`, wired to `FinanceEngine` / `TransactionService`.
+`getCategorySpend`, `searchTransactions` — plain `Function` beans with
+`@Description`, wired to `FinanceEngine` / `TransactionService`.
 - **Assistant flow** (`FinancialAssistantService.processUserQuery`): persist the
-  user message, get the deterministic answer from `AssistantService.ask`
-  (regex intent router: category/breakdown/spend → breakdown; summary/saving/
-  income/expense/total → summary; transaction/payment/merchant → search), then
-  if an `AssistantLlm` is available, re-prompt the model with the
-  deterministic data as the source of truth and sanitize the output (rejects
-  code-like content). Falls back to the deterministic answer on any model error.
+user message, get the deterministic answer from `AssistantService.ask`
+(regex intent router: category/breakdown/spend → breakdown; summary/saving/
+income/expense/total → summary; transaction/payment/merchant → search), then
+if an `AssistantLlm` is available, re-prompt the model with the
+deterministic data as the source of truth and sanitize the output (rejects
+code-like content). Falls back to the deterministic answer on any model error.
 - **Safety invariants:** model never writes to the DB, never invents IDs, never
-  does arithmetic; missing references force `NEEDS_REVIEW`; secrets stay
-  server-side (the widget posts only `{message, conversationId}`).
+does arithmetic; missing references force `NEEDS_REVIEW`; secrets stay
+server-side (the widget posts only `{message, conversationId}`).
 
 > **Running the OpenCode backend:** start the server with
 > `opencode serve --port 4096` (models come from the project
@@ -778,28 +778,28 @@ All routes are nested under `<AppShell/>` (Navigation + `<Outlet/>` +
 ### 5.4 Features
 
 - **Dashboard** — KPI cards (income/expense/savings/savings-rate), CSS bar
-  chart + donut legend of category spend, recent-transactions table. Uses
-  TanStack Query `['dashboard']`, `staleTime: 30_000`.
+chart + donut legend of category spend, recent-transactions table. Uses
+TanStack Query `['dashboard']`, `staleTime: 30_000`.
 - **Transactions** — table (latest 200) + inline create form (react-hook-form +
-  zod), delete with `ConfirmDialog`, query invalidation on mutation.
+zod), delete with `ConfirmDialog`, query invalidation on mutation.
 - **Import** — paste textarea + file upload; per-batch stat cards; batch history
-  table.
+table.
 - **Review** — `NEEDS_REVIEW` rows with Approve / Reject / Re-categorize
-  (category `<Select>`).
+(category `<Select>`).
 - **Investments** — table + create form (type `<Select>`: MUTUAL_FUND, SIP, GOLD,
-  STOCKS, RETIREMENT).
+STOCKS, RETIREMENT).
 - **Goals** — goal cards with progress bars + contribution input.
 - **Assistant** — question input + answer box; calls `askAssistant`.
 - **Settings** — persons / accounts / merchant-rules tables + add forms; JSON
-  export (blob download) / import (file picker).
+export (blob download) / import (file picker).
 - **Budget** — **placeholder only.** `BudgetPage` explicitly renders that no
-  budget Thymeleaf template or backend contract exists. Do **not** fabricate
-  budget fields or endpoints.
+budget Thymeleaf template or backend contract exists. Do **not** fabricate
+budget fields or endpoints.
 - **FloatingChat** (global) — fixed launcher + drawer on every page; calls
-  `askWidget`. `chat.ts` persists a **browser-local** `conversationId` in
-  `localStorage` (generated per browser, then kept in sync with the
-  `conversationId` the backend returns), so each browser keeps its own
-  conversation.
+`askWidget`. `chat.ts` persists a **browser-local** `conversationId` in
+`localStorage` (generated per browser, then kept in sync with the
+`conversationId` the backend returns), so each browser keeps its own
+conversation.
 
 ### 5.5 API layer (centralized HTTP client)
 
@@ -808,7 +808,7 @@ Components and feature API services call it; **never** call raw `fetch()` inside
 a reusable component.
 
 - `API_ROOT = import.meta.env.VITE_API_BASE_URL || ''`. `resolveUrl(path)`
-  prepends `API_ROOT` unless `path` is already absolute (`/^https?:\/\//`).
+prepends `API_ROOT` unless `path` is already absolute (`/^https?:\/\//`).
 - `getJson<T>(path)` — `GET` with `Accept: application/json`, returns parsed `T`.
 - `postJson<T>(path, payload)` — `POST` JSON, returns parsed `T`.
 - `postNoBodyJson<T>(path)` — `POST` with no body, returns parsed `T` (e.g. goal contribute).
@@ -816,24 +816,24 @@ a reusable component.
 - `deleteVoid(path)` — `DELETE`, expects no response body (`204`).
 - `postForm<T>(path, values)` — `POST` `multipart/form-data`, returns parsed `T` (file upload).
 - `ApiError` — carries `status` + `details`; `toApiError` maps status codes to
-  friendly messages (400/401/403/404/409/5xx).
+friendly messages (400/401/403/404/409/5xx).
 - All requests use `credentials: 'same-origin'`. No auth exists, so this sends
-  credentials only for same-origin calls; cross-origin dev calls are therefore
-  not blocked by CORS. There is no CSRF token plumbing (no Spring Security).
+credentials only for same-origin calls; cross-origin dev calls are therefore
+not blocked by CORS. There is no CSRF token plumbing (no Spring Security).
 
 **Call flow:**
 
 ```text
 React feature page
-      ↓
+    ↓
 feature API service (services/api/*.ts — chat, dashboard, transactions, …)
-      ↓
+    ↓
 centralized HTTP client (services/http/client.ts)
-      ↓
+    ↓
 /api/v1  or  /assistant
-      ↓
+    ↓
 Nginx (production)  ── /api/* and /assistant/* → backend:8080
-      ↓
+    ↓
 Spring Boot
 ```
 
@@ -868,11 +868,11 @@ scraping — `legacy.ts` and `parsers.ts` (the transitional `DOMParser` adapter
 that scraped Thymeleaf HTML) have been **deleted**.
 
 - **Local dev (Vite `:5173`):** `frontend/.env` sets
-  `VITE_API_BASE_URL=http://localhost:8080`, so the client calls the backend
-  directly (cross-origin; CORS allows `localhost:5173`).
+`VITE_API_BASE_URL=http://localhost:8080`, so the client calls the backend
+directly (cross-origin; CORS allows `localhost:5173`).
 - **Docker production (`:3000`):** `.env` is dockerignored, so `API_ROOT` is
-  empty and the client calls same-origin `/api/*`, which Nginx proxies to the
-  backend. Both deployments therefore hit the JSON API.
+empty and the client calls same-origin `/api/*`, which Nginx proxies to the
+backend. Both deployments therefore hit the JSON API.
 
 Service → endpoint map: `dashboard.ts`→`/api/v1/dashboard/*`,
 `transactions.ts`→`/api/v1/transactions`, `imports.ts`→`/api/v1/import/*`,
@@ -920,19 +920,19 @@ frontend image):
 
 ```nginx
 server {
-    listen 80;
-    server_name _;
-    root /usr/share/nginx/html;
-    index index.html;
+  listen 80;
+  server_name _;
+  root /usr/share/nginx/html;
+  index index.html;
 
-    # React Router — SPA fallback
-    location / { try_files $uri $uri/ /index.html; }
+  # React Router — SPA fallback
+  location / { try_files $uri $uri/ /index.html; }
 
-    # Backend API proxy — /api/ prefix PRESERVED
-    location /api/ { proxy_pass http://backend:8080/api/; … }
+  # Backend API proxy — /api/ prefix PRESERVED
+  location /api/ { proxy_pass http://backend:8080/api/; … }
 
-    # Existing assistant endpoint — /assistant/ prefix PRESERVED
-    location /assistant/ { proxy_pass http://backend:8080/assistant/; … }
+  # Existing assistant endpoint — /assistant/ prefix PRESERVED
+  location /assistant/ { proxy_pass http://backend:8080/assistant/; … }
 }
 ```
 
@@ -940,84 +940,84 @@ server {
 
 ```text
 Browser → http://localhost:3000
-   │
-   ├─ /api/*        → proxy_pass http://backend:8080/api/*   (prefix preserved)
-   │                  e.g. /api/v1/chat/widget → backend:8080/api/v1/chat/widget
-   ├─ /assistant/*  → proxy_pass http://backend:8080/assistant/*
-   └─ everything else (/, /dashboard, /transactions, …)
-                    → try_files … → /index.html  (React SPA)
+ │
+ ├─ /api/*        → proxy_pass http://backend:8080/api/*   (prefix preserved)
+ │                  e.g. /api/v1/chat/widget → backend:8080/api/v1/chat/widget
+ ├─ /assistant/*  → proxy_pass http://backend:8080/assistant/*
+ └─ everything else (/, /dashboard, /transactions, …)
+                  → try_files … → /index.html  (React SPA)
 ```
 
 - `proxy_pass http://backend:8080/api/` (with trailing slash) **preserves** the
-  `/api/` prefix, so `/api/v1/...` reaches the backend as `/api/v1/...`. This
-  is correct and matches the backend `@RequestMapping("/api/v1")`.
+`/api/` prefix, so `/api/v1/...` reaches the backend as `/api/v1/...`. This
+is correct and matches the backend `@RequestMapping("/api/v1")`.
 - **Page routes are NOT proxied.** `/dashboard`, `/transactions`, etc. are served
-  by Nginx as the React SPA (client-side routing). The SPA calls the JSON API
-  through `/api/*` (proxied), so it works fully in the Docker deployment (§5.9).
+by Nginx as the React SPA (client-side routing). The SPA calls the JSON API
+through `/api/*` (proxied), so it works fully in the Docker deployment (§5.9).
 
 ---
 
 ## 8. Docker Architecture
 
 ```text
-                     Docker Compose
-                          │
-         ┌────────────────┼─────────────────┐
-         │                │                 │
-         ▼                ▼                 ▼
-    Frontend          Backend            Ollama
-    (Nginx)        (Spring Boot)        (AI model)
-     :3000              :8080              :11434
-        │                 │                 │
-        └── /api/*, ─────►│◄──── Ollama ───┘
-           /assistant/*        (http://ollama:11434)
-                              (only with --profile ollama)
+                   Docker Compose
+                        │
+       ┌────────────────┼─────────────────┐
+       │                │                 │
+       ▼                ▼                 ▼
+  Frontend          Backend            Ollama
+  (Nginx)        (Spring Boot)        (AI model)
+   :3000              :8080              :11434
+      │                 │                 │
+      └── /api/*, ─────►│◄──── Ollama ───┘
+         /assistant/*        (http://ollama:11434)
+                            (only with --profile ollama)
 
-   Backend AI backends (AI_PROVIDER):
-     ollama   → http://ollama:11434   (Spring AI, profile-gated)
-     opencode → http://host.docker.internal:4096 (opencode serve)
-     none     → deterministic rules + tools only
+ Backend AI backends (AI_PROVIDER):
+   ollama   → http://ollama:11434   (Spring AI, profile-gated)
+   opencode → http://host.docker.internal:4096 (opencode serve)
+   none     → deterministic rules + tools only
 ```
 
 ### Frontend container
 - Build stage: `node:22-alpine`, `npm ci`, `npm run build` (`tsc -b && vite build`).
 - Serve stage: `nginx:alpine`, copies `nginx.conf` → `/etc/nginx/conf.d/default.conf`,
-  copies `dist/` → `/usr/share/nginx/html`, `EXPOSE 80`.
+copies `dist/` → `/usr/share/nginx/html`, `EXPOSE 80`.
 - Compose maps `3000:80`.
 
 ### Backend container
 - Build stage: `eclipse-temurin:17-jdk-jammy`, `./gradlew clean bootJar --no-daemon`.
 - Runtime stage: `eclipse-temurin:17-jre-jammy`, `WORKDIR /app`, `mkdir -p /app/data`,
-  copies JAR → `app.jar`, `EXPOSE 8080`.
+copies JAR → `app.jar`, `EXPOSE 8080`.
 - `JAVA_OPTS="-XX:+UseSerialGC -Xms128m -Xmx512m"`.
 - Entrypoint: `sh -c "java $JAVA_OPTS -jar app.jar"`.
 - Compose maps `8080:8080`, mounts `finance_data:/app/data`, sets
-  `SPRING_PROFILES_ACTIVE=docker`.
+`SPRING_PROFILES_ACTIVE=docker`.
 
 ### Ollama container
 - Image `ollama/ollama:latest`, container `finance-tracker-ollama`, maps
-  `11434:11434`, volume `ollama_data:/root/.ollama`, env
-  `OLLAMA_HOST=0.0.0.0:11434`, `OLLAMA_KEEP_ALIVE=10m`, healthcheck
-  `ollama list` (30s interval, 10s timeout, 5 retries).
+`11434:11434`, volume `ollama_data:/root/.ollama`, env
+`OLLAMA_HOST=0.0.0.0:11434`, `OLLAMA_KEEP_ALIVE=10m`, healthcheck
+`ollama list` (30s interval, 10s timeout, 5 retries).
 - **Profile-gated** (`profiles: [ollama]`): deployed only with
-  `docker compose --profile ollama up -d`. Without the profile the
-  Ollama containers are **not deployed at all** — this is the flag to
-  disable the Ollama deployment.
+`docker compose --profile ollama up -d`. Without the profile the
+Ollama containers are **not deployed at all** — this is the flag to
+disable the Ollama deployment.
 
 ### Ollama-init container (one-shot model pull)
 - Image `ollama/ollama:latest`, container `finance-tracker-ollama-init`,
-  `profiles: [ollama]`, `depends_on: ollama (service_healthy)`, env
-  `OLLAMA_HOST=http://ollama:11434`, entrypoint `/bin/sh -c`, command
-  `ollama pull qwen2.5:0.5b`, `restart: "no"`.
+`profiles: [ollama]`, `depends_on: ollama (service_healthy)`, env
+`OLLAMA_HOST=http://ollama:11434`, entrypoint `/bin/sh -c`, command
+`ollama pull qwen2.5:0.5b`, `restart: "no"`.
 
 ### Backend container (AI note)
 - Has **no** `depends_on` on the Ollama services (they are
-  profile-gated; Compose rejects `depends_on` on disabled services).
-  The backend degrades to deterministic answers until the LLM backend
-  (Ollama or the OpenCode server) is reachable.
+profile-gated; Compose rejects `depends_on` on disabled services).
+The backend degrades to deterministic answers until the LLM backend
+(Ollama or the OpenCode server) is reachable.
 - `extra_hosts: host.docker.internal:host-gateway` lets the backend
-  reach a host-run `opencode serve` at `http://host.docker.internal:4096`
-  when `AI_PROVIDER=opencode`.
+reach a host-run `opencode serve` at `http://host.docker.internal:4096`
+when `AI_PROVIDER=opencode`.
 
 ---
 
@@ -1027,11 +1027,11 @@ Browser → http://localhost:3000
 `ollama-init` are **profile-gated** (`profiles: [ollama]`), so:
 
 - `docker compose config` / `docker compose up -d` → **backend +
-  frontend only** (Ollama deployment disabled — the flag to run
-  without Ollama).
+frontend only** (Ollama deployment disabled — the flag to run
+without Ollama).
 - `docker compose --profile ollama config` / `up -d` → all four
-  services (both `docker compose config` variants validate
-  successfully).
+services (both `docker compose config` variants validate
+successfully).
 
 | Service | Container | Image / Build | Ports | Volumes | Environment | Depends on |
 |---|---|---|---|---|---|---|
@@ -1094,23 +1094,23 @@ docker compose --profile ollama up -d
 **Docker vs host URL distinction (critical):**
 
 - Inside Docker, the backend reaches Ollama at **`http://ollama:11434`** (the
-  Compose service name). The browser reaches the backend through Nginx at
-  **`http://localhost:3000`** (same-origin `/api/*`), so `VITE_API_BASE_URL`
-  must be **empty** in the production build (it is, because `frontend/.env` is
-  excluded by `frontend/.dockerignore`).
+Compose service name). The browser reaches the backend through Nginx at
+**`http://localhost:3000`** (same-origin `/api/*`), so `VITE_API_BASE_URL`
+must be **empty** in the production build (it is, because `frontend/.env` is
+excluded by `frontend/.dockerignore`).
 - In local development, the frontend (Vite `:5173`) reaches the backend directly
-  at **`http://localhost:8080`** (`VITE_API_BASE_URL=http://localhost:8080`),
-  and the backend reaches Ollama at **`http://localhost:11434`** or the
-  OpenCode server at **`http://localhost:4096`** (`opencode serve`).
+at **`http://localhost:8080`** (`VITE_API_BASE_URL=http://localhost:8080`),
+and the backend reaches Ollama at **`http://localhost:11434`** or the
+OpenCode server at **`http://localhost:4096`** (`opencode serve`).
 
 > **Inconsistency to be aware of:** `frontend/README.md` advises keeping
 > `VITE_API_BASE_URL` empty in dev so requests go through the Vite proxy, but the
 > actual `frontend/.env` sets it to `http://localhost:8080` (direct backend
 > calls, bypassing the Vite proxy). The actual `.env` wins: dev uses direct
-  cross-origin calls (allowed by CORS on `localhost:5173`). The Vite proxy config
-  in `vite.config.ts` (proxying `/dashboard`, `/transactions`, `/api`, … to
-  `VITE_BACKEND_ORIGIN`) is currently bypassed for API calls because `API_ROOT`
-  is absolute.
+cross-origin calls (allowed by CORS on `localhost:5173`). The Vite proxy config
+in `vite.config.ts` (proxying `/dashboard`, `/transactions`, `/api`, … to
+`VITE_BACKEND_ORIGIN`) is currently bypassed for API calls because `API_ROOT`
+is absolute.
 
 ---
 
@@ -1124,14 +1124,14 @@ Flyway applies `V1`–`V7` on first run.
 
 ```text
 Backend container filesystem
-        │
-        ▼
+      │
+      ▼
 /app/data/finance-tracker-ai.db   ←  SPRING_DATASOURCE_URL
-        │
-        ▼
+      │
+      ▼
 Docker named volume  finance_data  →  /app/data
-        │
-        ▼
+      │
+      ▼
 Persistent SQLite database (survives container rebuilds/removal)
 ```
 
@@ -1173,14 +1173,14 @@ to run with no LLM at all, use `AI_PROVIDER=none`.
 
 ### Prerequisites
 - **Java 17** (the wrapper targets `VERSION_17`; a system JDK 21 is not required,
-  and JDK 17 is what is installed/verified here).
+and JDK 17 is what is installed/verified here).
 - Node.js 18+ (for the React frontend; the Docker build uses Node 22).
 - Ollama running locally on `http://localhost:11434` with `qwen2.5:0.5b` pulled
-  (optional — the app runs offline without it).
+(optional — the app runs offline without it).
 - **OpenCode** (optional) — for the `AI_PROVIDER=opencode` backend:
-  `opencode serve --port 4096`, with the model you want listed under
-  `provider.ollama.models` in the project `opencode.json` (the installed
-  Ollama model must be declared there, e.g. `qwen:latest`).
+`opencode serve --port 4096`, with the model you want listed under
+`provider.ollama.models` in the project `opencode.json` (the installed
+Ollama model must be declared there, e.g. `qwen:latest`).
 - No DB server needed — SQLite file is created on first run.
 
 ### Backend
@@ -1340,19 +1340,19 @@ curl -i "http://localhost:8080/api/v1/settings/persons"
 
 # 6. Assistant JSON endpoint responds
 curl -i -X POST http://localhost:8080/assistant/ask \
-     -H 'Content-Type: application/json' \
-     -d '{"question":"What is my summary for 2026-09?"}'
+   -H 'Content-Type: application/json' \
+   -d '{"question":"What is my summary for 2026-09?"}'
 
 # 6b. OpenCode-backed assistant (when AI_PROVIDER=opencode)
 curl -s http://localhost:4096/global/health            # {"healthy":true,...}
 curl -i -X POST http://localhost:8080/assistant/ask \
-     -H 'Content-Type: application/json' \
-     -d '{"question":"What is an emergency fund?"}'     # LLM answer via OpenCode
+   -H 'Content-Type: application/json' \
+   -d '{"question":"What is an emergency fund?"}'     # LLM answer via OpenCode
 
 # 7. Widget chat endpoint responds (blank message → HTTP 400 via validation)
 curl -i -X POST http://localhost:8080/api/v1/chat/widget \
-     -H 'Content-Type: application/json' \
-     -d '{"message":""}'
+   -H 'Content-Type: application/json' \
+   -d '{"message":""}'
 
 # 8. Frontend loads (React SPA served by Nginx)
 curl -i http://localhost:3000/                           # HTTP 200 index.html
@@ -1439,79 +1439,79 @@ Follow the existing pattern exactly. For a new domain feature (e.g. "budgets"):
 
 1. **Inspect** the closest existing feature (e.g. `Goal`/`GoalService`/`GoalRepository`).
 2. **Database change?** If yes, add a Flyway migration (§21) — never modify an
-   applied migration.
+ applied migration.
 3. **Entity** in `domain/entity/` (follow the closest existing entity — note only
-   `Person`/`Account`/`Transaction` extend `BaseEntity`; others declare their own
-   `@Id`).
+ `Person`/`Account`/`Transaction` extend `BaseEntity`; others declare their own
+ `@Id`).
 4. **JPA repository** in `repository/jpa/` extending `JpaRepository` (unless the
-   feature needs dynamic SQL, then a `JdbcTemplate` repository in `repository/`).
+ feature needs dynamic SQL, then a `JdbcTemplate` repository in `repository/`).
 5. **Request DTO** in `dto/` (a `record` with Jakarta Validation annotations on
-   every write path).
+ every write path).
 6. **Response DTO** in `dto/` + a mapping method in `DtoMapper`.
 7. **Service** in `service/` (`@Service`, `@Slf4j`, `@Transactional`; validate
-   cross-references against existing data; `BigDecimal` + `HALF_UP` for any money).
+ cross-references against existing data; `BigDecimal` + `HALF_UP` for any money).
 8. **Controller endpoint** — JSON under `/api/v1` in `ApiController`
-   (`@RestController`), or a Thymeleaf page in `AppPageController`/`ActionController`
-   if it is an SSR page. No business logic in the controller.
+ (`@RestController`), or a Thymeleaf page in `AppPageController`/`ActionController`
+ if it is an SSR page. No business logic in the controller.
 9. **Exception handling** — throw `IllegalArgumentException` (→400) /
-   `IllegalStateException` (→422); `GlobalExceptionHandler` maps them.
+ `IllegalStateException` (→422); `GlobalExceptionHandler` maps them.
 10. **Test** in `src/test/...` (follow `TransactionServiceTest` /
-    `ReferenceEntitiesJpaTest` patterns; note the `@DataJpaTest` + SQLite
-    in-memory pattern and the `FinanceEngine` pitfall in §25).
+  `ReferenceEntitiesJpaTest` patterns; note the `@DataJpaTest` + SQLite
+  in-memory pattern and the `FinanceEngine` pitfall in §25).
 11. Run `./gradlew clean build` and `./gradlew bootRun`; verify the endpoint.
 12. **Update this README** (API inventory, DTO table, architecture) — the README
-    is the living contract.
+  is the living contract.
 
 ## 20. Adding a New Frontend Feature
 
 1. **Types** in `frontend/src/types/domain.ts` (mirror the backend response DTO).
 2. **JSON API service** — add functions in `services/api/<name>.ts` that call
-   the centralized HTTP client (`getJson`/`postJson`/`postVoid`/`deleteVoid`/
-   `postForm`) against the **`/api/v1`** endpoints. Do **not** call raw
-   `fetch()` inside a component.
+ the centralized HTTP client (`getJson`/`postJson`/`postVoid`/`deleteVoid`/
+ `postForm`) against the **`/api/v1`** endpoints. Do **not** call raw
+ `fetch()` inside a component.
 3. **Feature page** in `frontend/src/features/<name>/<Name>Page.tsx` using
-   TanStack Query (`useQuery`/`useMutation`), react-hook-form + Zod, and the
-   shared primitives in `components/common/` (`Card`, `Button`, `LoadingState`,
-   `ErrorState`, `EmptyState`, `Toast`, `PageTitle`, `ConfirmDialog`, `Input`,
-   `Select`).
+ TanStack Query (`useQuery`/`useMutation`), react-hook-form + Zod, and the
+ shared primitives in `components/common/` (`Card`, `Button`, `LoadingState`,
+ `ErrorState`, `EmptyState`, `Toast`, `PageTitle`, `ConfirmDialog`, `Input`,
+ `Select`).
 4. **Route** in `frontend/src/app/router.tsx` (nested under `<AppShell/>`).
 5. **Navigation link** in `components/layout/Navigation.tsx` if it is a top-level
-   page.
+ page.
 6. **States** — always render `LoadingState`, `ErrorState` (with Retry), and
-   `EmptyState`.
+ `EmptyState`.
 7. **Styling** — use the existing CSS classes/tokens in `styles/index.css`
-   (yellow `#eab308`/`#ca8a04` brand, slate text, ivory `#fefce8` background).
-   There is no Tailwind in the React app (Tailwind CDN is used only by the
-   Thymeleaf pages).
+ (yellow `#eab308`/`#ca8a04` brand, slate text, ivory `#fefce8` background).
+ There is no Tailwind in the React app (Tailwind CDN is used only by the
+ Thymeleaf pages).
 8. `npm run lint`, `npm test`, `npm run build`.
 9. Keep API paths consistent with `/api/v1`; never hardcode `backend:8080` or
-   `http://ollama:11434` in browser code (use the centralized client + env).
+ `http://ollama:11434` in browser code (use the centralized client + env).
 
 ## 21. Adding a Database Change
 
 1. **Create a new Flyway migration** `src/main/resources/db/migration/V<next>__<description>.sql`
-   (next is `V8`). Use the existing naming convention `V<n>__<snake_case>.sql`.
+ (next is `V8`). Use the existing naming convention `V<n>__<snake_case>.sql`.
 2. **Never modify an already-applied migration** (Flyway checksums them).
 3. Update the corresponding **entity** and (if needed) **repository/service/DTO**.
-   Remember `ddl-auto=validate` — the entity must match the migration exactly or
-   startup fails.
+ Remember `ddl-auto=validate` — the entity must match the migration exactly or
+ startup fails.
 4. Test the migration on a clean database (`docker compose down -v && docker
-   compose up -d backend`) and against the existing seeded database.
+ compose up -d backend`) and against the existing seeded database.
 5. Update this README's migration table (§4.9) and schema notes.
 
 ## 22. Adding a New API
 
 1. Add the endpoint to `ApiController` (`@RestController`, `@RequestMapping("/api/v1")`)
-   for JSON, or to `FloatingChatController` for chat. Use the HTTP method that
-   matches the operation (`GET` read, `POST` create/action).
+ for JSON, or to `FloatingChatController` for chat. Use the HTTP method that
+ matches the operation (`GET` read, `POST` create/action).
 2. Use a validated request `record` DTO for any write body; return a response
-   DTO (never an entity).
+ DTO (never an entity).
 3. Follow `/api/v1` exactly. Do **not** create `/api/...`, `/v1/...`, or
-   `/person` style paths. (The only exception is the pre-existing
-   `/assistant/ask`, which is intentionally not under `/api/v1`.)
+ `/person` style paths. (The only exception is the pre-existing
+ `/assistant/ask`, which is intentionally not under `/api/v1`.)
 4. Delegate to a service; no business logic in the controller.
 5. Add the endpoint to the §4.3 inventory and the §6 contract table, and update
-   the frontend API service + feature that consumes it.
+ the frontend API service + feature that consumes it.
 
 ## 23. API Contract Rules
 
@@ -1521,26 +1521,26 @@ Follow the existing pattern exactly. For a new domain feature (e.g. "budgets"):
 - Use DTOs for API boundaries; entities never leave the service layer.
 - Validate all input (Jakarta Validation + closed-world reference checks).
 - Reuse `GlobalExceptionHandler` (`IllegalArgumentException`→400,
-  `IllegalStateException`→422).
+`IllegalStateException`→422).
 - Reuse `@Transactional` management; read paths use `@Transactional(readOnly=true)`.
 - Schema changes require a Flyway migration; never edit an applied migration.
 - Never invent an endpoint that is not implemented.
 - A contract change requires updating **all** layers (backend DTO/controller,
-  frontend API service, feature page, tests, README).
+frontend API service, feature page, tests, README).
 
 ## 24. Legacy Thymeleaf Migration Rules
 
 - **Do not delete working Thymeleaf functionality** unless explicitly asked. It
-  remains the fully functional UI on `:8080`.
+remains the fully functional UI on `:8080`.
 - **Do not copy Thymeleaf/HTML-scraping patterns into React features.** The
-  `legacy.ts` + `parsers.ts` adapter has been **deleted**; all React features
-  use the JSON `/api/v1` endpoints via the centralized client.
+`legacy.ts` + `parsers.ts` adapter has been **deleted**; all React features
+use the JSON `/api/v1` endpoints via the centralized client.
 - Mark code clearly: `LEGACY` (Thymeleaf SSR, `JdbcTemplate` repositories),
-  `CURRENT` (JPA repositories, `ApiController`, React SPA + JSON services),
-  `NEW IMPLEMENTATION`.
+`CURRENT` (JPA repositories, `ApiController`, React SPA + JSON services),
+`NEW IMPLEMENTATION`.
 - The strangler pattern is intentional: `JdbcTemplate` repositories own the
-  legacy write/search paths; JPA repositories own the new typed paths. Migrate
-  domain-by-domain; do not rip-and-replace.
+legacy write/search paths; JPA repositories own the new typed paths. Migrate
+domain-by-domain; do not rip-and-replace.
 
 ## 25. Testing
 
@@ -1568,10 +1568,10 @@ across 11 classes: `TransactionServiceTest` (9), `ReferenceEntitiesJpaTest` (6),
 
 Test patterns:
 - `@DataJpaTest` + `@AutoConfigureTestDatabase(replace = NONE)` +
-  `@TestPropertySource(properties = { "spring.datasource.url=jdbc:sqlite::memory:?cache=shared",
-  "spring.datasource.driver-class-name=org.sqlite.JDBC" })` for repository tests.
+`@TestPropertySource(properties = { "spring.datasource.url=jdbc:sqlite::memory:?cache=shared",
+"spring.datasource.driver-class-name=org.sqlite.JDBC" })` for repository tests.
 - Services are instantiated directly with mocked/real repositories (e.g.
-  `new ReferenceService(categories, persons, accounts, rules)`).
+`new ReferenceService(categories, persons, accounts, rules)`).
 
 ### Frontend
 
@@ -1584,65 +1584,65 @@ create/delete service, and the browser-local chat `conversationId`
 ## 26. Production / Deployment Considerations
 
 - **SQLite** is a file DB — fine for a single-user household app, not for
-  concurrent multi-user production. Back up the `finance_data` volume (or use the
-  JSON export) regularly.
+concurrent multi-user production. Back up the `finance_data` volume (or use the
+JSON export) regularly.
 - The React SPA is served by Nginx; the backend Thymeleaf UI remains available on
-  `:8080`.
+`:8080`.
 - No authentication — do not expose `:8080` or `:3000` to untrusted networks.
 - Ollama model (`qwen2.5:0.5b`) is small; for better answers, pull a larger
-  model and update `spring.ai.ollama.chat.options.model` (and the `ollama-init`
-  pull command) consistently.
+model and update `spring.ai.ollama.chat.options.model` (and the `ollama-init`
+pull command) consistently.
 - The Ollama containers are **profile-gated** — `docker compose up -d`
-  (no profile) runs backend + frontend only. To use the OpenCode server
-  instead, run `opencode serve --port 4096` and set
-  `AI_PROVIDER=opencode OPENCODE_MODEL=<provider/model>`.
+(no profile) runs backend + frontend only. To use the OpenCode server
+instead, run `opencode serve --port 4096` and set
+`AI_PROVIDER=opencode OPENCODE_MODEL=<provider/model>`.
 - The `finance-network` in `docker-compose.yml` is unused (§9).
 - `frontend/.env` is excluded from the Docker build (`.dockerignore`), so the
-  production bundle has an empty `API_ROOT` and uses same-origin `/api/*` through
-  Nginx.
+production bundle has an empty `API_ROOT` and uses same-origin `/api/*` through
+Nginx.
 
 ## 27. Definition of Done
 
 A task is done when:
 
 - `./gradlew clean build` succeeds (checkstyle passes; note the
-  2 pre-existing `DashboardServiceTest` failures in §25 fail the
-  `test` task — see §28.4).
+2 pre-existing `DashboardServiceTest` failures in §25 fail the
+`test` task — see §28.4).
 - `./gradlew bootRun` starts cleanly and serves `:8080`.
 - New/changed endpoints are listed in this README's §4.3 inventory.
 - New frontend features use the centralized HTTP client + `/api/v1` (not
-  raw `fetch`).
+raw `fetch`).
 - Database changes are new Flyway migrations (never edits to applied ones).
 - Tests were actually run and their results reported honestly.
 - Docker build (`docker compose build`) succeeds and
-  `docker compose up -d` starts backend + frontend (add
-  `--profile ollama` to also start the Ollama services).
+`docker compose up -d` starts backend + frontend (add
+`--profile ollama` to also start the Ollama services).
 - This README was updated if the architecture, API, or contract changed.
 
 ## 28. Current Limitations
 
 1. **`/budget` is a placeholder** with no backend contract. Do not fabricate
-   budget fields or endpoints.
+ budget fields or endpoints.
 2. **No authentication/authorization** (no Spring Security on the classpath).
 3. **2 backend tests fail** (`DashboardServiceTest`) — see §25. Pre-existing,
-   unrelated to the React migration.
+ unrelated to the React migration.
 4. **`./gradlew clean build` fails** on the 2 pre-existing
-   `DashboardServiceTest` failures (§25). Checkstyle itself is
-   clean (the 3 former violations — star imports in
-   `ChatConversation` and `FloatingChatController`, and the
-   359-line `FinancialAssistantService` — were fixed by the
-   LLM-provider refactor, which extracted `AssistantPrompts`).
-   `./gradlew clean compileJava`, `./gradlew clean test` and the
-   Docker build (`./gradlew clean bootJar`) run without
-   Checkstyle; the Docker image build succeeds.
+ `DashboardServiceTest` failures (§25). Checkstyle itself is
+ clean (the 3 former violations — star imports in
+ `ChatConversation` and `FloatingChatController`, and the
+ 359-line `FinancialAssistantService` — were fixed by the
+ LLM-provider refactor, which extracted `AssistantPrompts`).
+ `./gradlew clean compileJava`, `./gradlew clean test` and the
+ Docker build (`./gradlew clean bootJar`) run without
+ Checkstyle; the Docker image build succeeds.
 5. **`finance-network` in Compose is unused** (§9).
 6. **Ollama model pull** (`ollama-init`, only with `--profile ollama`)
-   needs outbound access to `registry.ollama.ai`; the AI
-   chat/assistant features require the `qwen2.5:0.5b` model when
-   `AI_PROVIDER=ollama`. With `AI_PROVIDER=opencode` the model must
-   instead be declared in `opencode.json` and installed in the Ollama
-   instance the OpenCode server uses. All non-AI features work
-   without any LLM.
+ needs outbound access to `registry.ollama.ai`; the AI
+ chat/assistant features require the `qwen2.5:0.5b` model when
+ `AI_PROVIDER=ollama`. With `AI_PROVIDER=opencode` the model must
+ instead be declared in `opencode.json` and installed in the Ollama
+ instance the OpenCode server uses. All non-AI features work
+ without any LLM.
 
 The React SPA is fully migrated to the JSON `/api/v1` endpoints (no HTML
 scraping; `legacy.ts`/`parsers.ts` removed), works in Docker via Nginx, and
@@ -1657,35 +1657,35 @@ scraping; `legacy.ts`/`parsers.ts` removed), works in Docker via Nginx, and
 The agent must:
 
 1. **Identify the existing architectural pattern** (controller → service →
-   repository → SQLite; `BigDecimal`/`HALF_UP` for money; DTOs at the API
-   boundary).
+ repository → SQLite; `BigDecimal`/`HALF_UP` for money; DTOs at the API
+ boundary).
 2. **Find the closest existing implementation** (e.g. `Goal` for a new goal-like
-   feature) and reuse the same pattern.
+ feature) and reuse the same pattern.
 3. **Identify backend API requirements** — which `/api/v1` endpoints are needed,
-   with which request/response DTOs and validation.
+ with which request/response DTOs and validation.
 4. **Identify database changes** — a new Flyway migration `V<next>` if the schema
-   changes (never edit an applied migration; `ddl-auto=validate`).
+ changes (never edit an applied migration; `ddl-auto=validate`).
 5. **Identify frontend changes** — types, JSON API service (centralized client,
-   `/api/v1`), feature page, route, navigation, states.
+ `/api/v1`), feature page, route, navigation, states.
 6. **Identify Docker/runtime implications** — env vars, ports, volumes, startup
-   order, Ollama.
+ order, Ollama.
 7. **Implement all affected layers** (not just one).
 8. **Run the build** (`./gradlew clean build`; `cd frontend && npm run build`).
 9. **Run the application** (`./gradlew bootRun`; `docker compose up -d`).
 10. **Verify the API manually** (`curl` the new endpoint; check the React page).
 11. **Run tests and report results honestly** (do not claim tests passed without
-    running them; currently 34/36 pass).
+  running them; currently 34/36 pass).
 12. **Update this README** if the architecture, API, or contract changed.
 
 The agent must **NOT**:
 
 - Invent APIs, database tables, DTO fields, environment variables, or Docker
-  services.
+services.
 - Replace the existing working architecture without justification.
 - Remove Thymeleaf functionality automatically.
 - Break existing API contracts.
 - Hardcode Docker service names (`backend`, `ollama`) into browser-side React
-  code.
+code.
 - Put business logic in controllers or in React.
 - Bypass the centralized HTTP client with raw `fetch()` in components.
 - Modify an already-applied Flyway migration.

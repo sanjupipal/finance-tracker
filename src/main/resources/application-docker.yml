@@ -18,13 +18,15 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: true
 
-  ai:
-    ollama:
-      base-url: ${OLLAMA_BASE_URL:http://ollama:11434}
-
 app:
   ai:
-    provider: ${AI_PROVIDER:ollama}
+    provider: ${AI_PROVIDER:openrouter}
+    openrouter:
+      base-url: ${OPENROUTER_BASE_URL:https://openrouter.ai/api/v1}
+      model: ${OPENROUTER_MODEL:test-combo}
+      api-key: ${OPENROUTER_API_KEY:sk-77b1904062410614-d3976d-4b91fb78}
+      connect-timeout-seconds: 5
+      read-timeout-seconds: 60
     opencode:
       base-url: ${OPENCODE_BASE_URL:http://host.docker.internal:4096}
       model: ${OPENCODE_MODEL:}

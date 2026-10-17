@@ -12,6 +12,8 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.TestPropertySource;
 
 @DataJpaTest
@@ -24,18 +26,17 @@ class DashboardServiceTest {
 
     @Autowired private JpaTransactionRepository transactions;
     @Autowired private GoalRepository goals;
-    @Autowired private FinanceEngine engine;
+    @MockBean private FinanceEngine engine;
 
     private DashboardService service;
 
     @BeforeEach
     void setUp() {
-        FinanceEngine mockEngine = Mockito.mock(FinanceEngine.class);
-        Mockito.when(mockEngine.monthlySummary(Mockito.anyString()))
+        Mockito.when(engine.monthlySummary(Mockito.anyString()))
             .thenReturn(Map.of("income", java.math.BigDecimal.ZERO, "expense", java.math.BigDecimal.ZERO, "savings", java.math.BigDecimal.ZERO, "savingsRate", java.math.BigDecimal.ZERO));
-        Mockito.when(mockEngine.categoryBreakdown(Mockito.anyString()))
+        Mockito.when(engine.categoryBreakdown(Mockito.anyString()))
             .thenReturn(java.util.List.of());
-        service = new DashboardService(mockEngine, transactions, goals);
+        service = new DashboardService(engine, transactions, goals);
     }
 
     @Test
