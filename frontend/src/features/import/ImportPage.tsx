@@ -92,8 +92,8 @@ export function ImportPage() {
       } else {
         show('Unsupported file format. Please use .txt, .csv, or .json files.', 'error');
       }
-    } catch (error: any) {
-      show(error.message || 'Failed to import file', 'error');
+    } catch (error: unknown) {
+      show(error instanceof Error ? error.message : 'Failed to import file', 'error');
     }
   };
 
@@ -110,9 +110,8 @@ export function ImportPage() {
             const messages = lines.join('\n');
             paste.mutate(messages);
           }
-        } catch (err) {
+        } catch {
           // User cancelled or no iCloud export - continue with other methods
-          // show('Skipping iCloud sync', 'info');
         }
       }
 
@@ -123,9 +122,9 @@ export function ImportPage() {
           show('Hybrid sync complete!', 'success');
         }
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       setIsSyncing(false);
-      show(error.message || 'Sync failed', 'error');
+      show(error instanceof Error ? error.message : 'Sync failed', 'error');
     }
   };
 

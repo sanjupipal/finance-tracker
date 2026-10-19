@@ -149,4 +149,23 @@ public class BudgetService {
         }
         budgetRepo.deleteById(id);
     }
+
+    @Transactional(readOnly = true)
+    public Map<String, BigDecimal> zeroBasedSummary(String yearMonth) {
+        List<BudgetResponse> budgets = getBudgets(yearMonth);
+        BigDecimal totalAllocated = budgets.stream()
+            .map(BudgetResponse::budgetAmount)
+            .reduce(BigDecimal.ZERO, BigDecimal::add)
+            .setScale(2, RoundingMode.HALF_UP);
+
+        Map<String, BigDecimal> summary = financeEngine.monthlySummary(yearMonth);
+        BigDecimal income = summary.getOrDefault("income", BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal unallocated = income.subtract(totalAllocated).setScale(2, RoundingMode.HALF_UP);
+
+        return Map.of(
+            "totalIncome", income,
+            "totalAllocated", totalAllocated,
+            "unallocated", unallocated
+        );
+    }
 }

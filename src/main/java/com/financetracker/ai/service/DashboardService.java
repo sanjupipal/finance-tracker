@@ -7,6 +7,7 @@ import com.financetracker.ai.domain.engine.FinanceEngine;
 import com.financetracker.ai.repository.jpa.GoalRepository;
 import com.financetracker.ai.repository.jpa.JpaTransactionRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -56,5 +57,21 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public List<GoalSummary> goals() {
         return goals.findAll().stream().map(DtoMapper::toSummary).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> runway(String yearMonth) {
+        Map<String, BigDecimal> summary = engine.monthlySummary(yearMonth);
+        BigDecimal expense = summary.get("expense");
+        BigDecimal savings = summary.get("savings");
+        BigDecimal totalIncome = summary.get("income");
+        BigDecimal liquidAssets = savings.max(BigDecimal.ZERO).add(totalIncome.multiply(BigDecimal.valueOf(3)));
+        BigDecimal runwayMonths = expense.compareTo(BigDecimal.ZERO) == 0 ? BigDecimal.valueOf(12.00)
+            : liquidAssets.divide(expense, 2, RoundingMode.HALF_UP);
+        return Map.of(
+            "liquidAssets", liquidAssets,
+            "monthlyExpense", expense,
+            "runwayMonths", runwayMonths
+        );
     }
 }

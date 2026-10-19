@@ -28,8 +28,8 @@ export const SMSImportPlugin: SMSImportPlugin = {
     if (typeof Capacitor !== 'undefined' && 'Plugins' in Capacitor) {
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-ignore
-      const { Plugins } = Capacitor as { Plugins: any };
-      if (Plugins.SMSImportPlugin) {
+      const { Plugins } = Capacitor as { Plugins: Record<string, { presentDocumentPicker?: () => Promise<ImportFileResult> }> };
+      if (Plugins.SMSImportPlugin && typeof Plugins.SMSImportPlugin.presentDocumentPicker === 'function') {
         return Plugins.SMSImportPlugin.presentDocumentPicker();
       }
     }

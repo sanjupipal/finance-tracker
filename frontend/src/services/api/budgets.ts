@@ -7,8 +7,18 @@ export interface CreateBudgetPayload {
   budgetAmount: number;
 }
 
+export interface ZeroBaseResponse {
+  totalIncome: number;
+  totalAllocated: number;
+  unallocated: number;
+}
+
 export function getBudgets(yearMonth: string): Promise<BudgetResponse[]> {
   return getJson<BudgetResponse[]>(`/api/v1/budgets?yearMonth=${encodeURIComponent(yearMonth)}`);
+}
+
+export function getZeroBaseBudget(yearMonth: string): Promise<ZeroBaseResponse> {
+  return getJson<ZeroBaseResponse>(`/api/v1/budgets/zerobase?yearMonth=${encodeURIComponent(yearMonth)}`);
 }
 
 export function createOrUpdateBudget(payload: CreateBudgetPayload): Promise<BudgetResponse> {

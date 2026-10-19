@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { createOrUpdateBudget, deleteBudget, getBudgets } from '../../services/api/budgets';
+import { createOrUpdateBudget, deleteBudget, getBudgets, getZeroBaseBudget } from '../../services/api/budgets';
 import { loadSettings } from '../../services/api/settings';
 import { Button, Card, ErrorState, LoadingState, PageTitle, Toast } from '../../components/common/ui';
 import { Input, Select } from '../../components/common/FormInput';
@@ -27,6 +27,11 @@ export function BudgetPage() {
   const settingsQuery = useQuery({
     queryKey: ['settings'],
     queryFn: loadSettings,
+  });
+
+  const zeroBaseQuery = useQuery({
+    queryKey: ['zerobase', yearMonth],
+    queryFn: () => getZeroBaseBudget(yearMonth),
   });
 
   const form = useForm<FormData>();
@@ -65,7 +70,6 @@ export function BudgetPage() {
 
   const totalBudgeted = budgets.reduce((acc, b) => acc + b.budgetAmount, 0);
   const totalSpent = budgets.reduce((acc, b) => acc + b.actualSpent, 0);
-  const overallPercentage = totalBudgeted > 0 ? Math.min(100, (totalSpent / totalBudgeted) * 100) : 0;
 
   const onSubmit = (values: FormData) => {
     const parsed = schema.safeParse(values);
@@ -90,9 +94,13 @@ export function BudgetPage() {
         </div>
       </div>
 
-      <div className="grid-3">
+      <div className="grid-2" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
         <Card>
-          <div className="muted">Total Budgeted</div>
+          <div className="muted">Total Income</div>
+          <div className="text-2xl font-bold">₹{(zeroBaseQuery.data?.totalIncome ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
+        </Card>
+        <Card>
+          <div className="muted">Total Allocated</div>
           <div className="text-2xl font-bold">₹{totalBudgeted.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
         </Card>
         <Card>
@@ -100,8 +108,10 @@ export function BudgetPage() {
           <div className="text-2xl font-bold">₹{totalSpent.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
         </Card>
         <Card>
-          <div className="muted">Overall Adherence</div>
-          <div className="text-2xl font-bold">{overallPercentage.toFixed(1)}%</div>
+          <div className="muted">Unallocated Surplus</div>
+          <div className={`text-2xl font-bold ${(zeroBaseQuery.data?.unallocated ?? 0) < 0 ? 'text-red-600' : 'text-green-600'}`}>
+            ₹{(zeroBaseQuery.data?.unallocated ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+          </div>
         </Card>
       </div>
 
