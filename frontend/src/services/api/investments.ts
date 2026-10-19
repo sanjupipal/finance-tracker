@@ -15,8 +15,18 @@ export interface InvestmentsView {
   persons: Person[];
 }
 
+export interface AssetAllocationItem {
+  type: string;
+  amount: number;
+  percentage: number;
+}
+
 export function listInvestments(): Promise<InvestmentView[]> {
   return getJson<InvestmentView[]>('/api/v1/investments');
+}
+
+export function getAssetAllocation(): Promise<AssetAllocationItem[]> {
+  return getJson<AssetAllocationItem[]>('/api/v1/investments/allocation');
 }
 
 export function createInvestment(

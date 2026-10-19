@@ -74,4 +74,28 @@ public class DashboardService {
             "runwayMonths", runwayMonths
         );
     }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> forecast(String yearMonth) {
+        Map<String, BigDecimal> summary = engine.monthlySummary(yearMonth);
+        BigDecimal income = summary.getOrDefault("income", BigDecimal.ZERO);
+        BigDecimal expense = summary.getOrDefault("expense", BigDecimal.ZERO);
+        java.time.LocalDate now = java.time.LocalDate.now();
+        int dayOfMonth = now.getDayOfMonth();
+        int lengthOfMonth = now.lengthOfMonth();
+        BigDecimal projectedExpense = expense;
+        if (dayOfMonth > 0 && dayOfMonth < lengthOfMonth) {
+            projectedExpense = expense.multiply(BigDecimal.valueOf(lengthOfMonth))
+                .divide(BigDecimal.valueOf(dayOfMonth), 2, RoundingMode.HALF_UP);
+        }
+        BigDecimal projectedSavings = income.subtract(projectedExpense).setScale(2, RoundingMode.HALF_UP);
+        return Map.of(
+            "yearMonth", yearMonth,
+            "currentExpense", expense.setScale(2, RoundingMode.HALF_UP),
+            "projectedExpense", projectedExpense.setScale(2, RoundingMode.HALF_UP),
+            "projectedSavings", projectedSavings,
+            "daysElapsed", dayOfMonth,
+            "totalDays", lengthOfMonth
+        );
+    }
 }

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { currentYearMonth, loadDashboard } from '../../services/api/dashboard';
+import { currentYearMonth, getForecast, getRunway, loadDashboard } from '../../services/api/dashboard';
 import { Badge, Card, EmptyState, ErrorState, LoadingState } from '../../components/common/ui';
 import type { CategorySpend, GoalSummary } from '../../types/domain';
 
@@ -8,6 +8,9 @@ const money = (value: number) => `₹${value.toLocaleString('en-IN', { maximumFr
 export function DashboardPage() {
   const yearMonth = currentYearMonth();
   const query = useQuery({ queryKey: ['dashboard', yearMonth], queryFn: () => loadDashboard(yearMonth), staleTime: 30_000 });
+  const runwayQuery = useQuery({ queryKey: ['runway', yearMonth], queryFn: () => getRunway(yearMonth) });
+  const forecastQuery = useQuery({ queryKey: ['forecast', yearMonth], queryFn: () => getForecast(yearMonth) });
+
   if (query.isLoading) return <LoadingState label="Loading your financial overview..." />;
   if (query.isError || !query.data) return <ErrorState message="Unable to load the dashboard." onRetry={() => query.refetch()} />;
   const { summary, breakdown, goals, recent } = query.data;
@@ -28,6 +31,27 @@ export function DashboardPage() {
         ].map(([label, value, sub, tone]) => (
           <Card key={label} className="stat-card"><div className="eyebrow">{label}</div><div className={`stat-value ${tone}`}>{value}</div><div className="stat-sub">{sub}</div>{label === 'Savings Rate' ? <div className="progress"><div style={{ width: `${Math.min(100, Math.max(0, summary.savingsRate))}%` }} /></div> : null}</Card>
         ))}
+      </div>
+
+      <div className="two-col">
+        <Card>
+          <div className="section-heading"><h2>Emergency Fund Runway</h2><span>Security Meter</span></div>
+          {runwayQuery.data ? (
+            <div className="stack-sm mt-3">
+              <div className="text-2xl font-bold">{runwayQuery.data.runwayMonths.toFixed(1)} Months</div>
+              <div className="muted text-sm">Based on liquid reserves of {money(runwayQuery.data.liquidAssets)} and monthly expenses of {money(runwayQuery.data.monthlyExpense)}.</div>
+            </div>
+          ) : <div className="muted">Loading runway...</div>}
+        </Card>
+        <Card>
+          <div className="section-heading"><h2>Month-End Cash Flow Forecast</h2><span>Predictive AI</span></div>
+          {forecastQuery.data ? (
+            <div className="stack-sm mt-3">
+              <div className="text-2xl font-bold text-amber-600">{money(forecastQuery.data.projectedExpense)}</div>
+              <div className="muted text-sm">Projected total expense ({forecastQuery.data.daysElapsed} of {forecastQuery.data.totalDays} days elapsed). Projected savings: {money(forecastQuery.data.projectedSavings)}.</div>
+            </div>
+          ) : <div className="muted">Loading forecast...</div>}
+        </Card>
       </div>
 
       <div className="two-col">

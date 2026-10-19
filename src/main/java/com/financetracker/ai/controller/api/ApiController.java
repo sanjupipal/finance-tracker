@@ -87,6 +87,10 @@ public class ApiController {
     public ResponseEntity<Map<String, Object>> getRunway(@RequestParam String yearMonth) {
         return ResponseEntity.ok(dashboardService.runway(yearMonth));
     }
+    @GetMapping("/dashboard/forecast")
+    public ResponseEntity<Map<String, Object>> getForecast(@RequestParam String yearMonth) {
+        return ResponseEntity.ok(dashboardService.forecast(yearMonth));
+    }
 
     @GetMapping("/transactions")
     public ResponseEntity<List<TransactionResponse>> listTransactions(@RequestParam(defaultValue = "200") int limit) {
@@ -166,6 +170,10 @@ public class ApiController {
     @GetMapping("/investments")
     public ResponseEntity<List<Views.InvestmentView>> investments() {
         return ResponseEntity.ok(investmentService.list());
+    }
+    @GetMapping("/investments/allocation")
+    public ResponseEntity<List<Map<String, Object>>> investmentAllocation() {
+        return ResponseEntity.ok(investmentService.assetAllocation());
     }
     @PostMapping("/investments")
     public ResponseEntity<Views.InvestmentView> createInvestment(@Validated @RequestBody CreateInvestmentRequest request) {

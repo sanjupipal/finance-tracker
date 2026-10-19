@@ -8,7 +8,10 @@ import com.financetracker.ai.repository.jpa.InvestmentRepository;
 import com.financetracker.ai.repository.jpa.PersonRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -47,5 +50,33 @@ public class InvestmentService {
             req.personId() == null || req.personId().isBlank() ? null : req.personId());
         inv.setNotes(req.notes());
         return DtoMapper.toView(investments.save(inv));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> assetAllocation() {
+        List<Investment> all = investments.findAll();
+        Map<String, BigDecimal> byType = new HashMap<>();
+        BigDecimal total = BigDecimal.ZERO;
+        for (Investment inv : all) {
+            String type = inv.getType() != null ? inv.getType() : "OTHER";
+            BigDecimal amt = inv.getContributionAmount() != null ? inv.getContributionAmount() : BigDecimal.ZERO;
+            byType.put(type, byType.getOrDefault(type, BigDecimal.ZERO).add(amt));
+            total = total.add(amt);
+        }
+        final BigDecimal totalPortfolio = total;
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (var entry : byType.entrySet()) {
+            String type = entry.getKey();
+            BigDecimal amount = entry.getValue().setScale(2, RoundingMode.HALF_UP);
+            double percentage = totalPortfolio.compareTo(BigDecimal.ZERO) > 0
+                ? amount.multiply(BigDecimal.valueOf(100)).divide(totalPortfolio, 2, RoundingMode.HALF_UP).doubleValue()
+                : 0.0;
+            result.add(Map.of(
+                "type", type,
+                "amount", amount,
+                "percentage", percentage
+            ));
+        }
+        return result;
     }
 }

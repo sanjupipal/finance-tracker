@@ -13,12 +13,35 @@ export interface DashboardData {
   recent: TransactionResponse[];
 }
 
+export interface RunwayData {
+  liquidAssets: number;
+  monthlyExpense: number;
+  runwayMonths: number;
+}
+
+export interface ForecastData {
+  yearMonth: string;
+  currentExpense: number;
+  projectedExpense: number;
+  projectedSavings: number;
+  daysElapsed: number;
+  totalDays: number;
+}
+
 export function currentYearMonth(): string {
   return new Date().toISOString().slice(0, 7);
 }
 
 function withMonth(path: string, yearMonth: string): string {
   return `${path}?yearMonth=${encodeURIComponent(yearMonth)}`;
+}
+
+export function getRunway(yearMonth: string): Promise<RunwayData> {
+  return getJson<RunwayData>(withMonth('/api/v1/dashboard/runway', yearMonth));
+}
+
+export function getForecast(yearMonth: string): Promise<ForecastData> {
+  return getJson<ForecastData>(withMonth('/api/v1/dashboard/forecast', yearMonth));
 }
 
 export function loadDashboard(yearMonth = currentYearMonth()): Promise<DashboardData> {

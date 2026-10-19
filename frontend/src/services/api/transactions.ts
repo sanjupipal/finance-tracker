@@ -16,6 +16,13 @@ export interface CreateTransactionPayload {
   notes?: string;
 }
 
+export interface SearchTransactionsPayload {
+  merchant?: string;
+  categoryId?: string;
+  status?: string;
+  limit?: number;
+}
+
 export interface TransactionsView {
   transactions: TransactionResponse[];
   categories: Category[];
@@ -25,6 +32,10 @@ export interface TransactionsView {
 
 export function listTransactions(limit = 200): Promise<TransactionResponse[]> {
   return getJson<TransactionResponse[]>(`/api/v1/transactions?limit=${limit}`);
+}
+
+export function searchTransactions(payload: SearchTransactionsPayload): Promise<TransactionResponse[]> {
+  return postJson<TransactionResponse[]>('/api/v1/transactions/search', payload);
 }
 
 export function createTransaction(
