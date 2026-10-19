@@ -68,6 +68,16 @@ export interface ImportBatchView {
   rulesCreated: number;
 }
 
+export interface BudgetResponse {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  budgetAmount: number;
+  actualSpent: number;
+  remaining: number;
+  percentage: number;
+}
+
 export interface ImportResult {
   batchId?: string;
   total: number;

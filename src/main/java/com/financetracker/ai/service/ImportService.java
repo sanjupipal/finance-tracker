@@ -79,30 +79,19 @@ public class ImportService {
         return new BatchResult(batchId, messages.size(), confirmed, review, ignored, duplicates, failed, totalAccountsCreated, totalRulesCreated);
     }
 
-    /**
-     * Re-processes all raw messages against current rules.
-     * Use case: After adding new merchant rules, re-sync to find matching transactions.
-     */
     public BatchResult resyncRawMessages() {
         String batchId = UUID.randomUUID().toString();
-
-        // Get all raw messages that haven't been processed or need review
         List<Map<String, Object>> rawMessages = jdbc.queryForList(
             "SELECT id, message_text, source FROM raw_messages WHERE processing_status IN ('REVIEW', 'FAILED') OR transaction_id IS NULL"
         );
-
         jdbc.update("INSERT INTO import_batches (id, source, total_messages, status, accounts_created, rules_created) VALUES (?,?,?,?,?,?)",
             batchId, "RESYNC", rawMessages.size(), "RUNNING", 0, 0);
-
         int confirmed = 0, review = 0, ignored = 0, duplicates = 0, failed = 0;
         int totalAccountsCreated = 0, totalRulesCreated = 0;
-
         for (Map<String, Object> msg : rawMessages) {
             String rawId = (String) msg.get("id");
             String text = (String) msg.get("message_text");
             String source = (String) msg.get("source");
-
-            // Skip if already confirmed with high confidence
             Integer existingTx = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM transactions WHERE raw_message_id = ? AND status = 'CONFIRMED'",
                 Integer.class, rawId
@@ -111,7 +100,6 @@ public class ImportService {
                 confirmed++;
                 continue;
             }
-
             ProcessResult res = processOne("RESYNC:" + source, text);
             switch (res.outcome()) {
                 case "CONFIRMED" -> confirmed++;
@@ -123,80 +111,39 @@ public class ImportService {
             if (res.accountCreated()) totalAccountsCreated++;
             if (res.ruleCreated()) totalRulesCreated++;
         }
-
         jdbc.update("""
             UPDATE import_batches SET processed_messages=?, successful_messages=?, review_messages=?,
             ignored_messages=?, duplicate_messages=?, failed_messages=?, accounts_created=?, rules_created=?, status='COMPLETED',
             completed_at=CURRENT_TIMESTAMP WHERE id=?""",
             rawMessages.size(), confirmed, review, ignored, duplicates, failed, totalAccountsCreated, totalRulesCreated, batchId);
-
-        log.info("Resync complete: batchId={}, confirmed={}, review={}, failed={}",
-            batchId, confirmed, review, failed);
-
+        log.info("Resync complete: batchId={}, confirmed={}, review={}, failed={}", batchId, confirmed, review, failed);
         return new BatchResult(batchId, rawMessages.size(), confirmed, review, ignored, duplicates, failed, totalAccountsCreated, totalRulesCreated);
     }
 
-    /**
-     * Gets comprehensive sync statistics for the dashboard.
-     */
     public SyncStats getSyncStats() {
-        // Total raw messages received
         Integer totalRaw = jdbc.queryForObject("SELECT COUNT(*) FROM raw_messages", Integer.class);
-
-        // Messages that resulted in transactions
-        Integer processed = jdbc.queryForObject(
-            "SELECT COUNT(*) FROM raw_messages WHERE transaction_id IS NOT NULL", Integer.class);
-
-        // Messages still pending processing
-        Integer pending = jdbc.queryForObject(
-            "SELECT COUNT(*) FROM raw_messages WHERE transaction_id IS NULL", Integer.class);
-
-        // Confirmed transactions (high confidence)
-        Integer confirmedTx = jdbc.queryForObject(
-            "SELECT COUNT(*) FROM transactions WHERE status = 'CONFIRMED'", Integer.class);
-
-        // Transactions needing review
-        Integer reviewTx = jdbc.queryForObject(
-            "SELECT COUNT(*) FROM transactions WHERE status = 'NEEDS_REVIEW'", Integer.class);
-
-        // Last sync time
-        String lastSync = jdbc.queryForObject(
-            "SELECT completed_at FROM import_batches WHERE status = 'COMPLETED' ORDER BY completed_at DESC LIMIT 1",
-            String.class);
-
-        return new SyncStats(
-            totalRaw != null ? totalRaw : 0,
-            processed != null ? processed : 0,
-            pending != null ? pending : 0,
-            confirmedTx != null ? confirmedTx : 0,
-            reviewTx != null ? reviewTx : 0,
-            lastSync != null ? lastSync : "Never"
-        );
+        Integer processed = jdbc.queryForObject("SELECT COUNT(*) FROM raw_messages WHERE transaction_id IS NOT NULL", Integer.class);
+        Integer pending = jdbc.queryForObject("SELECT COUNT(*) FROM raw_messages WHERE transaction_id IS NULL", Integer.class);
+        Integer confirmedTx = jdbc.queryForObject("SELECT COUNT(*) FROM transactions WHERE status = 'CONFIRMED'", Integer.class);
+        Integer reviewTx = jdbc.queryForObject("SELECT COUNT(*) FROM transactions WHERE status = 'NEEDS_REVIEW'", Integer.class);
+        String lastSync = jdbc.queryForObject("SELECT completed_at FROM import_batches WHERE status = 'COMPLETED' ORDER BY completed_at DESC LIMIT 1", String.class);
+        return new SyncStats(totalRaw != null ? totalRaw : 0, processed != null ? processed : 0, pending != null ? pending : 0,
+            confirmedTx != null ? confirmedTx : 0, reviewTx != null ? reviewTx : 0, lastSync != null ? lastSync : "Never");
     }
 
-    /**
-     * Imports messages from a file (e.g., iCloud export).
-     * Automatically detects format and processes messages.
-     */
     public BatchResult importFromFile(String fileName, String content) {
         List<String> messages = splitMessages(content);
         String source = "FILE_UPLOAD:" + (fileName != null ? fileName : "unknown");
         return importMessages(source, messages);
     }
 
-    /**
-     * Imports a batch of SMS messages from an Android device.
-     */
     public BatchResult importAndroidMessages(String source, List<com.financetracker.ai.dto.AndroidSmsItem> messages) {
         String resolvedSource = (source != null && !source.isBlank()) ? source : "ANDROID_SMS";
         String batchId = UUID.randomUUID().toString();
-
         jdbc.update("INSERT INTO import_batches (id, source, total_messages, status, accounts_created, rules_created) VALUES (?,?,?,?,?,?)",
             batchId, resolvedSource, messages.size(), "RUNNING", 0, 0);
-
         int confirmed = 0, review = 0, ignored = 0, duplicates = 0, failed = 0;
         int totalAccountsCreated = 0, totalRulesCreated = 0;
-
         for (com.financetracker.ai.dto.AndroidSmsItem item : messages) {
             String text = item.body();
             ProcessResult res = processOne(resolvedSource, text);
@@ -210,16 +157,12 @@ public class ImportService {
             if (res.accountCreated()) totalAccountsCreated++;
             if (res.ruleCreated()) totalRulesCreated++;
         }
-
         jdbc.update("""
             UPDATE import_batches SET processed_messages=?, successful_messages=?, review_messages=?,
             ignored_messages=?, duplicate_messages=?, failed_messages=?, accounts_created=?, rules_created=?, status='COMPLETED',
             completed_at=CURRENT_TIMESTAMP WHERE id=?""",
             messages.size(), confirmed, review, ignored, duplicates, failed, totalAccountsCreated, totalRulesCreated, batchId);
-
-        log.info("Android import complete: batchId={}, total={}, confirmed={}, review={}",
-            batchId, messages.size(), confirmed, review);
-
+        log.info("Android import complete: batchId={}, total={}, confirmed={}, review={}", batchId, messages.size(), confirmed, review);
         return new BatchResult(batchId, messages.size(), confirmed, review, ignored, duplicates, failed, totalAccountsCreated, totalRulesCreated);
     }
 
