@@ -239,4 +239,67 @@ public class ApiController {
             "failed", result.failed()
         ));
     }
+
+    @PostMapping("/import/resync")
+    public ResponseEntity<Map<String, Object>> resyncMessages() {
+        var result = importService.resyncRawMessages();
+        return ResponseEntity.ok(Map.of(
+            "batchId", result.batchId(),
+            "total", result.total(),
+            "confirmed", result.confirmed(),
+            "review", result.review(),
+            "ignored", result.ignored(),
+            "duplicates", result.duplicates(),
+            "failed", result.failed()
+        ));
+    }
+
+    @PostMapping("/import/android")
+    public ResponseEntity<Map<String, Object>> importAndroid(@Validated @RequestBody com.financetracker.ai.dto.AndroidImportRequest request) {
+        String source = request.source() != null ? request.source() : "ANDROID_SMS";
+        var result = importService.importAndroidMessages(source, request.messages());
+        return ResponseEntity.ok(Map.of(
+            "batchId", result.batchId(),
+            "total", result.total(),
+            "confirmed", result.confirmed(),
+            "review", result.review(),
+            "ignored", result.ignored(),
+            "duplicates", result.duplicates(),
+            "failed", result.failed(),
+            "accountsCreated", result.accountsCreated(),
+            "rulesCreated", result.rulesCreated()
+        ));
+    }
+
+    @GetMapping("/import/sync-stats")
+    public ResponseEntity<Map<String, Object>> getSyncStats() {
+        var stats = importService.getSyncStats();
+        return ResponseEntity.ok(Map.of(
+            "totalRawMessages", stats.totalRawMessages(),
+            "processedMessages", stats.processedMessages(),
+            "pendingMessages", stats.pendingMessages(),
+            "confirmedTransactions", stats.confirmedTransactions(),
+            "reviewTransactions", stats.reviewTransactions(),
+            "lastSyncTime", stats.lastSyncTime()
+        ));
+    }
+
+    @PostMapping("/import/file-sync")
+    public ResponseEntity<Map<String, Object>> importFileSync(@RequestBody Map<String, String> body) throws Exception {
+        String fileName = body.get("fileName");
+        String content = body.get("content");
+        if (content == null || content.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Content is required"));
+        }
+        var result = importService.importFromFile(fileName, content);
+        return ResponseEntity.ok(Map.of(
+            "batchId", result.batchId(),
+            "total", result.total(),
+            "confirmed", result.confirmed(),
+            "review", result.review(),
+            "ignored", result.ignored(),
+            "duplicates", result.duplicates(),
+            "failed", result.failed()
+        ));
+    }
 }

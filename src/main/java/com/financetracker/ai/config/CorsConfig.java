@@ -13,9 +13,13 @@ public class CorsConfig implements WebMvcConfigurer {
     private final List<String> allowedOrigins;
 
     public CorsConfig(
-            @Value("${app.cors.allowed-origins}") String allowedOrigins) {
+            @Value("${app.cors.allowed-origins:*}") String allowedOrigins) {
 
-        this.allowedOrigins = Arrays.stream(allowedOrigins.split(","))
+        String origins = allowedOrigins != null && !allowedOrigins.trim().isEmpty()
+            ? allowedOrigins
+            : "*";
+
+        this.allowedOrigins = Arrays.stream(origins.split(","))
                 .map(String::trim)
                 .filter(origin -> !origin.isBlank())
                 .toList();
@@ -23,9 +27,11 @@ public class CorsConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+        String[] originsArray = allowedOrigins.toArray(String[]::new);
 
+        // Use allowedOriginPatterns to support wildcards, Tailscale IPs, and mobile app origins
         registry.addMapping("/api/**")
-                .allowedOrigins(allowedOrigins.toArray(String[]::new))
+                .allowedOriginPatterns(originsArray)
                 .allowedMethods(
                         "GET",
                         "POST",
@@ -34,34 +40,21 @@ public class CorsConfig implements WebMvcConfigurer {
                         "PATCH",
                         "OPTIONS"
                 )
-                .allowedHeaders(
-                        "Authorization",
-                        "Content-Type",
-                        "Accept",
-                        "X-Requested-With",
-                        "X-CSRF-TOKEN"
-                )
+                .allowedHeaders("*")
                 .exposedHeaders(
                         "Content-Disposition"
                 )
                 .allowCredentials(false)
                 .maxAge(3600);
 
-        /*
-         * These endpoints are also used by the React frontend.
-         */
         registry.addMapping("/assistant/**")
-                .allowedOrigins(allowedOrigins.toArray(String[]::new))
+                .allowedOriginPatterns(originsArray)
                 .allowedMethods(
                         "GET",
                         "POST",
                         "OPTIONS"
                 )
-                .allowedHeaders(
-                        "Authorization",
-                        "Content-Type",
-                        "Accept"
-                )
+                .allowedHeaders("*")
                 .allowCredentials(false)
                 .maxAge(3600);
     }

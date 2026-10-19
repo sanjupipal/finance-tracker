@@ -80,6 +80,15 @@ export interface ImportResult {
   rulesCreated?: number;
 }
 
+export interface SyncStats {
+  totalRawMessages: number;
+  processedMessages: number;
+  pendingMessages: number;
+  confirmedTransactions: number;
+  reviewTransactions: number;
+  lastSyncTime: string;
+}
+
 export interface DashboardSummary {
   yearMonth: string;
   income: number;
