@@ -4,6 +4,8 @@ import { Link, NavLink } from 'react-router-dom';
 const items = [
   ['/dashboard', 'Dashboard'],
   ['/budget', 'Budget'],
+  ['/mailbox', 'Mailbox'],
+  ['/credit-cards', 'Credit Cards'],
   ['/transactions', 'Transactions'],
   ['/import', 'Import'],
   ['/review', 'Review'],
