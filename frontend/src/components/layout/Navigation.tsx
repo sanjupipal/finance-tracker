@@ -6,6 +6,7 @@ const items = [
   ['/budget', 'Budget'],
   ['/mailbox', 'Mailbox'],
   ['/credit-cards', 'Credit Cards'],
+  ['/subscriptions', 'Subscriptions'],
   ['/transactions', 'Transactions'],
   ['/import', 'Import'],
   ['/review', 'Review'],
