@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getCreditCards, createCreditCard, deleteCreditCard, CreditCard } from '../../services/api/creditCards';
+import { getCreditCards, createCreditCard, deleteCreditCard, recommendCreditCard, CreditCard, CardRecommendation } from '../../services/api/creditCards';
 import { Button, Card, EmptyState, ErrorState, LoadingState, PageTitle, Toast } from '../../components/common/ui';
 import { useToast } from '../../hooks';
 
@@ -20,6 +20,12 @@ export function CreditCardsPage() {
   const [billingCycleDay, setBillingCycleDay] = useState('15');
   const [rewardRules, setRewardRules] = useState('{"DINING": 0.05, "GROCERIES": 0.03, "DEFAULT": 0.01}');
 
+  // Recommendation widget state
+  const [recCategory, setRecCategory] = useState('DINING');
+  const [recAmount, setRecAmount] = useState('1500');
+  const [recommendations, setRecommendations] = useState<CardRecommendation[] | null>(null);
+  const [loadingRecs, setLoadingRecs] = useState(false);
+
   const cardsQuery = useQuery({ queryKey: ['credit-cards'], queryFn: getCreditCards });
 
   const createMutation = useMutation({
@@ -28,7 +34,6 @@ export function CreditCardsPage() {
       await client.invalidateQueries({ queryKey: ['credit-cards'] });
       show('Credit card added successfully.');
       setShowAddModal(false);
-      // Reset form
       setCardName('');
       setBankName('');
       setLast4('');
@@ -46,6 +51,19 @@ export function CreditCardsPage() {
     },
     onError: (e: Error) => show(e.message, 'error'),
   });
+
+  const handleRecommend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setLoadingRecs(true);
+      const res = await recommendCreditCard(recCategory, parseFloat(recAmount) || 1000);
+      setRecommendations(res);
+    } catch (err: any) {
+      show(err.message || 'Failed to fetch recommendation', 'error');
+    } finally {
+      setLoadingRecs(false);
+    }
+  };
 
   if (cardsQuery.isLoading) return <LoadingState />;
   if (cardsQuery.isError || !cardsQuery.data) return <ErrorState message="Unable to load credit cards." onRetry={() => cardsQuery.refetch()} />;
@@ -92,6 +110,77 @@ export function CreditCardsPage() {
           <div className="text-2xl font-bold mt-1">₹{totalAnnualFees.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
         </Card>
       </div>
+
+      {/* Which Card to Use Lookup Widget */}
+      <Card>
+        <div className="section-heading mb-3">
+          <h3>⚡ "Which Card to Use?" Checkout Lookup</h3>
+        </div>
+        <p className="muted mb-4">
+          Select a spending category and purchase amount to find out which active credit card in your portfolio yields the highest reward return.
+        </p>
+        <form onSubmit={handleRecommend} className="grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', alignItems: 'flex-end' }}>
+          <div>
+            <label className="block text-sm font-medium mb-1">Spending Category</label>
+            <select
+              className="w-full p-2 border rounded"
+              value={recCategory}
+              onChange={(e) => setRecCategory(e.target.value)}
+            >
+              <option value="DINING">Dining & Restaurants</option>
+              <option value="GROCERIES">Groceries & Supermarket</option>
+              <option value="SHOPPING">Online & Retail Shopping</option>
+              <option value="TRAVEL">Travel & Hotels</option>
+              <option value="FUEL">Fuel & Transit</option>
+              <option value="UTILITIES">Utilities & Bills</option>
+              <option value="DEFAULT">Other / General</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Purchase Amount (₹)</label>
+            <input
+              type="number"
+              step="1.00"
+              className="w-full p-2 border rounded"
+              value={recAmount}
+              onChange={(e) => setRecAmount(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <Button type="submit" disabled={loadingRecs || !cards.length}>
+              {loadingRecs ? 'Calculating...' : 'Find Best Card'}
+            </Button>
+          </div>
+        </form>
+
+        {recommendations !== null && (
+          <div className="mt-4 pt-4 border-t">
+            <h4 className="font-semibold mb-3">Recommended Cards for {recCategory} (₹{recAmount})</h4>
+            {recommendations.length === 0 ? (
+              <p className="text-muted text-sm">No active cards found. Add a card to get recommendations.</p>
+            ) : (
+              <div className="stack-sm">
+                {recommendations.map((rec, idx) => (
+                  <div key={rec.cardId} className={`p-3 rounded border flex-between ${idx === 0 ? 'bg-blue-50 border-blue-200' : 'bg-gray-50'}`}>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        {idx === 0 && <span className="status-pill bg-green-100 text-green-800 font-bold">Best Choice</span>}
+                        <strong>{rec.cardName}</strong> ({rec.bankName} •••• {rec.last4})
+                      </div>
+                      <div className="text-xs text-muted mt-1">Holder: {rec.holderName} • {rec.reason}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-bold text-primary">{(rec.rewardRate * 100).toFixed(1)}% Return</div>
+                      <div className="text-xs text-green-700 font-medium">Est. Reward: ₹{rec.estimatedRewardAmount.toFixed(2)}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </Card>
 
       {showAddModal && (
         <Card>

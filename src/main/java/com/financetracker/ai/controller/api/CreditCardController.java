@@ -2,6 +2,7 @@ package com.financetracker.ai.controller.api;
 
 import com.financetracker.ai.domain.entity.CreditCard;
 import com.financetracker.ai.service.CreditCardService;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
@@ -57,5 +59,12 @@ public class CreditCardController {
             return ResponseEntity.ok(Map.of("status", "SUCCESS", "id", id));
         }
         return ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/recommend")
+    public ResponseEntity<List<CreditCardService.CardRecommendation>> recommendCard(
+            @RequestParam String category,
+            @RequestParam(defaultValue = "1000") BigDecimal amount) {
+        return ResponseEntity.ok(creditCardService.recommendCard(category, amount));
     }
 }

@@ -15,6 +15,17 @@ export interface CreditCard {
   createdAt: string;
 }
 
+export interface CardRecommendation {
+  cardId: string;
+  cardName: string;
+  bankName: string;
+  holderName: string;
+  last4: string;
+  rewardRate: number;
+  estimatedRewardAmount: number;
+  reason: string;
+}
+
 const API_ROOT = import.meta.env.VITE_API_BASE_URL || '';
 
 export function getCreditCards(): Promise<CreditCard[]> {
@@ -38,4 +49,8 @@ export async function updateCreditCard(id: string, card: Partial<CreditCard>): P
 
 export function deleteCreditCard(id: string): Promise<void> {
   return deleteVoid(`/api/v1/credit-cards/${id}`);
+}
+
+export function recommendCreditCard(category: string, amount: number): Promise<CardRecommendation[]> {
+  return getJson<CardRecommendation[]>(`/api/v1/credit-cards/recommend?category=${encodeURIComponent(category)}&amount=${amount}`);
 }

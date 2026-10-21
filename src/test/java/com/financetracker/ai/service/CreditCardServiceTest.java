@@ -40,4 +40,18 @@ class CreditCardServiceTest {
         boolean deleted = creditCardService.deleteCard(created.getId());
         assertThat(deleted).isTrue();
     }
+
+    @Test
+    void cardRecommendationWorks() {
+        CreditCard card = new CreditCard(
+            null, "Regalia Gold", "HDFC Bank", "P01", "VISA", "4092", "12/28",
+            new BigDecimal("2500.00"), 15, "ACTIVE", "{\"DINING\": 0.05, \"DEFAULT\": 0.01}"
+        );
+        creditCardService.createCard(card);
+
+        var recs = creditCardService.recommendCard("DINING", new BigDecimal("5000"));
+        assertThat(recs).isNotEmpty();
+        assertThat(recs.get(0).rewardRate()).isEqualTo(0.05);
+        assertThat(recs.get(0).estimatedRewardAmount()).isEqualByComparingTo(new BigDecimal("250.00"));
+    }
 }

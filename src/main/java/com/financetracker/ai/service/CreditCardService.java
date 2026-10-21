@@ -1,8 +1,12 @@
 package com.financetracker.ai.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.financetracker.ai.domain.entity.CreditCard;
 import com.financetracker.ai.repository.jpa.CreditCardRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,10 +18,23 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CreditCardService {
     private final CreditCardRepository creditCardRepository;
+    private final ObjectMapper objectMapper;
 
-    public CreditCardService(CreditCardRepository creditCardRepository) {
+    public CreditCardService(CreditCardRepository creditCardRepository, ObjectMapper objectMapper) {
         this.creditCardRepository = creditCardRepository;
+        this.objectMapper = objectMapper;
     }
+
+    public record CardRecommendation(
+        String cardId,
+        String cardName,
+        String bankName,
+        String holderName,
+        String last4,
+        double rewardRate,
+        BigDecimal estimatedRewardAmount,
+        String reason
+    ) {}
 
     @Transactional(readOnly = true)
     public List<CreditCard> getAllCards() {
@@ -73,5 +90,44 @@ public class CreditCardService {
             return true;
         }
         return false;
+    }
+
+    @Transactional(readOnly = true)
+    public List<CardRecommendation> recommendCard(String category, BigDecimal amount) {
+        String catKey = category != null ? category.toUpperCase() : "DEFAULT";
+        List<CreditCard> activeCards = creditCardRepository.findByStatus("ACTIVE");
+        List<CardRecommendation> recommendations = new ArrayList<>();
+
+        for (CreditCard card : activeCards) {
+            double rate = 0.01; // default 1%
+            try {
+                if (card.getRewardRules() != null && !card.getRewardRules().isBlank()) {
+                    JsonNode rules = objectMapper.readTree(card.getRewardRules());
+                    if (rules.has(catKey)) {
+                        rate = rules.get(catKey).asDouble(0.01);
+                    } else if (rules.has("DEFAULT")) {
+                        rate = rules.get("DEFAULT").asDouble(0.01);
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("Error parsing reward rules for card: {}", card.getCardName(), e);
+            }
+
+            BigDecimal rewardAmt = amount.multiply(BigDecimal.valueOf(rate)).setScale(2, RoundingMode.HALF_UP);
+            String reason = String.format("Offers %.1f%% return for %s", rate * 100, category);
+            recommendations.add(new CardRecommendation(
+                card.getId(),
+                card.getCardName(),
+                card.getBankName(),
+                card.getHolderName(),
+                card.getLast4(),
+                rate,
+                rewardAmt,
+                reason
+            ));
+        }
+
+        recommendations.sort((a, b) -> Double.compare(b.rewardRate(), a.rewardRate()));
+        return recommendations;
     }
 }
