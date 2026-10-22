@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { createOrUpdateBudget, deleteBudget, getBudgets, getZeroBaseBudget } from '../../services/api/budgets';
 import { loadSettings } from '../../services/api/settings';
 import { Button, Card, ErrorState, LoadingState, PageTitle, Toast } from '../../components/common/ui';
-import { Input, Select } from '../../components/common/FormInput';
+import { FieldError, Input, Select } from '../../components/common/FormInput';
 import { useToast } from '../../hooks';
 
 const schema = z.object({
@@ -118,15 +118,21 @@ export function BudgetPage() {
       <Card>
         <h3 className="section-title">Set Category Budget</h3>
         <form className="form-grid" onSubmit={form.handleSubmit(onSubmit)}>
-          <Select {...form.register('categoryId')} aria-label="Category">
-            <option value="">Select Category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({c.groupType || 'General'})
-              </option>
-            ))}
-          </Select>
-          <Input type="number" step="0.01" placeholder="Monthly Limit (₹)" {...form.register('budgetAmount')} />
+          <div>
+            <Select {...form.register('categoryId')} aria-label="Category">
+              <option value="">Select Category</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.groupType || 'General'})
+                </option>
+              ))}
+            </Select>
+            <FieldError message={form.formState.errors.categoryId?.message} />
+          </div>
+          <div>
+            <Input type="number" step="0.01" placeholder="Monthly Limit (₹)" {...form.register('budgetAmount')} />
+            <FieldError message={form.formState.errors.budgetAmount?.message} />
+          </div>
           <Button type="submit" disabled={saveMutation.isPending}>
             {saveMutation.isPending ? 'Saving...' : 'Save Budget'}
           </Button>

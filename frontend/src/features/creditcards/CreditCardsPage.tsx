@@ -58,8 +58,9 @@ export function CreditCardsPage() {
       setLoadingRecs(true);
       const res = await recommendCreditCard(recCategory, parseFloat(recAmount) || 1000);
       setRecommendations(res);
-    } catch (err: any) {
-      show(err.message || 'Failed to fetch recommendation', 'error');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to fetch recommendation';
+      show(message, 'error');
     } finally {
       setLoadingRecs(false);
     }

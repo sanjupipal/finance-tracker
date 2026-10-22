@@ -58,7 +58,57 @@ export function TransactionsPage() {
       </div>
     </Card>
 
-    <Card><div className="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Merchant</th><th>Amount</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody>{transactions.map((t) => <tr key={t.id}><td>{t.txDate}</td><td>{t.type}</td><td>{t.merchant}</td><td className="strong">₹{t.amount.toLocaleString('en-IN')}</td><td>{t.categoryName || t.categoryId || '—'}</td><td><BadgeStatus value={t.status} /></td><td><Button variant="danger" onClick={() => setDeleteId(t.id)} disabled={remove.isPending}>Delete</Button></td></tr>)}</tbody></table>{!transactions.length ? <EmptyState message="No transactions found." /> : null}</div></Card>
+    <Card>
+      <div className="table-wrap desktop-table-view">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Merchant</th>
+              <th>Amount</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {transactions.map((t) => (
+              <tr key={t.id}>
+                <td>{t.txDate}</td>
+                <td>{t.type}</td>
+                <td>{t.merchant}</td>
+                <td className="strong">₹{t.amount.toLocaleString('en-IN')}</td>
+                <td>{t.categoryName || t.categoryId || '—'}</td>
+                <td><BadgeStatus value={t.status} /></td>
+                <td><Button variant="danger" onClick={() => setDeleteId(t.id)} disabled={remove.isPending}>Delete</Button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!transactions.length ? <EmptyState message="No transactions found." /> : null}
+      </div>
+
+      <div className="mobile-card-list">
+        {transactions.map((t) => (
+          <div key={t.id} className="mobile-card-item">
+            <div className="mobile-card-row">
+              <span className="font-bold">{t.merchant || 'Unknown Merchant'}</span>
+              <span className="strong text-brand-600">₹{t.amount.toLocaleString('en-IN')}</span>
+            </div>
+            <div className="mobile-card-row text-xs text-muted">
+              <span>{t.txDate} • {t.type}</span>
+              <BadgeStatus value={t.status} />
+            </div>
+            <div className="mobile-card-row">
+              <span className="text-xs text-slate-600">{t.categoryName || t.categoryId || 'Uncategorized'}</span>
+              <Button variant="danger" onClick={() => setDeleteId(t.id)} disabled={remove.isPending}>Delete</Button>
+            </div>
+          </div>
+        ))}
+        {!transactions.length ? <EmptyState message="No transactions found." /> : null}
+      </div>
+    </Card>
     {deleteId ? <ConfirmDialog title="Delete transaction?" description="This will permanently delete the selected transaction from the backend." confirmLabel="Delete" onCancel={() => setDeleteId(null)} onConfirm={() => remove.mutate(deleteId)} /> : null}
     {toast ? <Toast message={toast.message} type={toast.type} onClose={clear} /> : null}
   </div>;

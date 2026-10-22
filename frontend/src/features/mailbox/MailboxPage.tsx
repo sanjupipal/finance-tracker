@@ -86,7 +86,7 @@ export function MailboxPage() {
         <div className="section-heading mb-3">
           <h3>Discovered Financial Documents & Audit Trail</h3>
         </div>
-        <div className="table-wrap">
+        <div className="table-wrap desktop-table-view">
           <table>
             <thead>
               <tr>
@@ -111,6 +111,25 @@ export function MailboxPage() {
               ))}
             </tbody>
           </table>
+          {!docsQuery.data?.length ? <EmptyState message="No financial documents discovered yet. Connect and click Sync Now." /> : null}
+        </div>
+
+        <div className="mobile-card-list">
+          {docsQuery.data?.map((doc) => (
+            <div key={doc.id} className="mobile-card-item">
+              <div className="mobile-card-row">
+                <span className="font-bold">{doc.documentType}</span>
+                <span className={`status-pill ${doc.processingStatus.toLowerCase()}`}>{doc.processingStatus}</span>
+              </div>
+              <div className="mobile-card-row text-xs text-muted">
+                <span>Period: {doc.statementPeriod || '—'}</span>
+                <span>{doc.createdAt}</span>
+              </div>
+              <div className="mobile-card-row text-xs">
+                <code>{doc.providerMessageId}</code>
+              </div>
+            </div>
+          ))}
           {!docsQuery.data?.length ? <EmptyState message="No financial documents discovered yet. Connect and click Sync Now." /> : null}
         </div>
       </Card>

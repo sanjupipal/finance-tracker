@@ -16,6 +16,14 @@ export function FloatingChat() {
     if (open) inputRef.current?.focus();
   }, [open]);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && open) setOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open]);
+
   async function send(): Promise<void> {
     const message = value.trim();
     if (!message || loading) return;
