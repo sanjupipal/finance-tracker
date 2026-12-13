@@ -41,7 +41,7 @@ app:
     openrouter:
       base-url: ${OPENROUTER_BASE_URL:https://openrouter.ai/api/v1}
       model: ${OPENROUTER_MODEL:google/gemini-2.5-flash-lite}
-      api-key: ${OPENROUTER_API_KEY:}
+      api-key: ${OPENROUTER_API_KEY:sk-77b1904062410614-e524c5-86140e97}
       connect-timeout-seconds: 5
       read-timeout-seconds: 60
     opencode:
@@ -53,23 +53,23 @@ app:
       read-timeout-seconds: 120
       tools-enabled: false
   cors:
-    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173}
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:*}
   auth:
     mode: ${APP_AUTH_MODE:none}
     api-token: ${APP_API_TOKEN:}
   token-encryption:
-    key: ${APP_TOKEN_ENCRYPTION_KEY:}
+    key: ${APP_TOKEN_ENCRYPTION_KEY:2bxIdA7Fkan/RjtVYEVWNnI+KVfGyu1U1FUA9sKsVcE=}
   document-password:
     key: ${APP_DOCUMENT_PASSWORD_KEY:}
     key-version: ${APP_DOCUMENT_PASSWORD_KEY_VERSION:1}
     previous-keys: ${APP_DOCUMENT_PASSWORD_PREVIOUS_KEYS:}
   frontend:
-    base-url: ${FRONTEND_BASE_URL:http://localhost:3000}
+    base-url: ${FRONTEND_BASE_URL:https://finance-frontend-mrcis6y3mq-el.a.run.app}
   mailbox:
     google:
       client-id: ${GOOGLE_CLIENT_ID:}
       client-secret: ${GOOGLE_CLIENT_SECRET:}
-      redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/v1/mailbox/callback}
+      redirect-uri: ${GOOGLE_REDIRECT_URI:https://finance-backend-646178147685.asia-south1.run.app/api/v1/mailbox/callback}
       query: ${GOOGLE_MAILBOX_QUERY:newer_than:30d (debited OR credited OR spent OR payment OR transaction OR bank OR card OR UPI OR NEFT OR statement OR invoice OR bill OR e-statement)}
   statement:
     max-file-bytes: ${STATEMENT_MAX_FILE_BYTES:15728640}

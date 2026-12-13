@@ -1,0 +1,423 @@
+========== PROJECT ROOT ==========
+/home/sanju/Desktop/Fnc-app
+
+========== DIRECTORY STRUCTURE ==========
+.
+├── AGENTS.md
+├── android-sms-sync
+│   ├── app
+│   │   ├── build.gradle.kts
+│   │   └── src
+│   │       └── main
+│   │           ├── AndroidManifest.xml
+│   │           ├── java
+│   │           └── res
+│   ├── build.gradle.kts
+│   ├── gradle
+│   │   ├── libs.versions.toml
+│   │   └── wrapper
+│   │       └── gradle-wrapper.properties
+│   ├── local.properties
+│   ├── README.md
+│   └── settings.gradle.kts
+├── API_RESPONSE_STANDARDIZATION_REPORT.md
+├── ARCHITECTURE_REFACTORING_REPORT.md
+├── .backups
+│   └── finance-tracker-ai.db.pre-cleanup.bak
+├── build.gradle.kts
+├── checkstyle.xml
+├── .claude
+│   ├── agents
+│   │   ├── backend-engineer.md
+│   │   ├── backend-technical-lead.md
+│   │   ├── code-reviewer.md
+│   │   ├── database-engineer.md
+│   │   ├── frontend-engineer.md
+│   │   ├── frontend-technical-lead.md
+│   │   ├── lead-engineer.md
+│   │   ├── product-owner.md
+│   │   ├── qa-engineer.md
+│   │   ├── qa-lead.md
+│   │   ├── release-manager.md
+│   │   ├── scrum-master.md
+│   │   ├── security-reviewer.md
+│   │   └── solution-architect.md
+│   ├── CLAUDE.md
+│   ├── governance
+│   │   ├── DECISION_MATRIX.md
+│   │   ├── DEFINITION_OF_DONE.md
+│   │   └── DEFINITION_OF_READY.md
+│   ├── memory
+│   │   ├── architecture.md
+│   │   ├── changelog.md
+│   │   ├── development-workflow.md
+│   │   ├── engineering-decisions.md
+│   │   ├── known-issues.md
+│   │   └── tech-stack.md
+│   ├── MEMORY.md
+│   ├── README.md
+│   ├── reports
+│   │   ├── architecture
+│   │   │   └── initial-audit-report.md
+│   │   ├── quality
+│   │   │   └── final-configuration-audit.md
+│   │   ├── releases
+│   │   │   └── .gitkeep
+│   │   └── security
+│   │       └── .gitkeep
+│   ├── settings.local.json
+│   ├── skills
+│   │   ├── build-deploy-validator
+│   │   │   └── SKILL.md
+│   │   ├── finance-domain-rules
+│   │   │   └── SKILL.md
+│   │   ├── fullstack-feature
+│   │   │   └── SKILL.md
+│   │   ├── react-ui-engineering
+│   │   │   └── SKILL.md
+│   │   ├── security-and-code-review
+│   │   │   └── SKILL.md
+│   │   ├── spring-boot-engineering
+│   │   │   └── SKILL.md
+│   │   ├── sqlite-flyway-dba
+│   │   │   └── SKILL.md
+│   │   └── test-and-debug
+│   │       └── SKILL.md
+│   ├── templates
+│   │   ├── architecture-decision.md
+│   │   ├── backlog-item.md
+│   │   └── sprint-management.md
+│   └── worktrees
+│       └── ios-capacitor-worktree
+├── CLAUDE.md
+├── CLEANUP_REPORT
+│   ├── API_RESPONSE_AUDIT.md
+│   ├── CODEBASE_INVENTORY.md
+│   ├── DATABASE_AUDIT.md
+│   ├── DEPENDENCY_AUDIT.md
+│   └── OBSOLETE_CODE_REPORT.md
+├── code
+├── CURRENT_FEATURE_AUDIT.md
+├── DATABASE_CLEANUP_REPORT.md
+├── DEPENDENCY_CLEANUP_REPORT.md
+├── deployment
+│   ├── docker
+│   │   └── worker.Dockerfile
+│   └── gcp
+│       ├── backup.sh
+│       ├── deployment.env.example
+│       ├── deploy.sh
+│       ├── firebase.json
+│       ├── restore.sh
+│       ├── rollback.sh
+│       └── scripts
+│           ├── build-and-push.sh
+│           ├── deploy-backend.sh
+│           ├── deploy-frontend.sh
+│           ├── deploy-report.sh
+│           ├── deploy-worker.sh
+│           ├── preflight.sh
+│           ├── smoke-test.sh
+│           └── verify-deployment.sh
+├── DESIGN_SYSTEM.md
+├── docker-compose.yml
+├── Dockerfile
+├── .dockerignore
+├── docs
+│   └── IOS_SMS_EXTRACTION.md
+├── .env.example
+├── FEATURE_DECISION_MATRIX.md
+├── FEATURE_INTEGRATION_MATRIX.md
+├── FINAL_CLEANUP_SUMMARY.md
+├── finance-tracker-ai.db
+├── frontend
+│   ├── Dockerfile
+│   ├── .dockerignore
+│   ├── .env
+│   ├── .env.example
+│   ├── eslint.config.js
+│   ├── .gitignore
+│   ├── IMPLEMENTATION-REPORT.md
+│   ├── index.html
+│   ├── nginx.conf
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── .prettierrc.json
+│   ├── README.md
+│   ├── src
+│   │   ├── app
+│   │   │   ├── App.tsx
+│   │   │   └── router.tsx
+│   │   ├── components
+│   │   │   ├── common
+│   │   │   │   ├── FloatingChat.tsx
+│   │   │   │   ├── FormInput.tsx
+│   │   │   │   ├── QuickAddDrawer.tsx
+│   │   │   │   └── ui.tsx
+│   │   │   └── layout
+│   │   │       ├── AppShell.tsx
+│   │   │       └── Navigation.tsx
+│   │   ├── context
+│   │   │   ├── AssistantContext.tsx
+│   │   │   └── UserPreferencesContext.tsx
+│   │   ├── features
+│   │   │   ├── assistant
+│   │   │   │   └── AssistantPage.tsx
+│   │   │   ├── dashboard
+│   │   │   │   └── DashboardPage.tsx
+│   │   │   ├── insights
+│   │   │   │   └── InsightsPage.tsx
+│   │   │   ├── planning
+│   │   │   │   ├── BillsPanel.tsx
+│   │   │   │   ├── BudgetsPanel.tsx
+│   │   │   │   ├── GoalsPanel.tsx
+│   │   │   │   └── PlanningPage.tsx
+│   │   │   ├── settings
+│   │   │   │   ├── BankPasswordsCard.tsx
+│   │   │   │   ├── components
+│   │   │   │   ├── sections
+│   │   │   │   └── SettingsPage.tsx
+│   │   │   ├── transactions
+│   │   │   │   ├── GmailTelemetryCard.tsx
+│   │   │   │   ├── LedgerPanel.tsx
+│   │   │   │   ├── ReviewPanel.tsx
+│   │   │   │   ├── SourcesPanel.tsx
+│   │   │   │   ├── StatementWizardParts.tsx
+│   │   │   │   ├── StatementWizard.tsx
+│   │   │   │   └── TransactionsPage.tsx
+│   │   │   └── wealth
+│   │   │       ├── AccountsPanel.tsx
+│   │   │       ├── CreditCardsPanel.tsx
+│   │   │       ├── InvestmentsPanel.tsx
+│   │   │       └── WealthPage.tsx
+│   │   ├── hooks.ts
+│   │   ├── main.tsx
+│   │   ├── plugins
+│   │   │   └── sms-import.ts
+│   │   ├── services
+│   │   │   ├── api
+│   │   │   │   ├── bankPasswords.ts
+│   │   │   │   ├── bills.ts
+│   │   │   │   ├── budgets.ts
+│   │   │   │   ├── chat.ts
+│   │   │   │   ├── creditCards.ts
+│   │   │   │   ├── dashboard.ts
+│   │   │   │   ├── goals.ts
+│   │   │   │   ├── imports.ts
+│   │   │   │   ├── investments.ts
+│   │   │   │   ├── mailbox.ts
+│   │   │   │   ├── review.ts
+│   │   │   │   ├── settingsCenter.ts
+│   │   │   │   ├── settings.ts
+│   │   │   │   ├── statements.ts
+│   │   │   │   ├── subscriptions.ts
+│   │   │   │   └── transactions.ts
+│   │   │   └── http
+│   │   │       └── client.ts
+│   │   ├── styles
+│   │   │   ├── base.css
+│   │   │   ├── components.css
+│   │   │   ├── index.css
+│   │   │   └── tokens.css
+│   │   ├── types
+│   │   │   └── domain.ts
+│   │   ├── utils
+│   │   │   └── format.ts
+│   │   └── vite-env.d.ts
+│   ├── tests
+│   │   ├── api.test.ts
+│   │   ├── ledger_select_all.test.tsx
+│   │   ├── settings_center.test.tsx
+│   │   ├── vault_gmail.test.tsx
+│   │   └── wizard.e2e.test.tsx
+│   ├── tsconfig.app.json
+│   ├── tsconfig.json
+│   ├── tsconfig.node.json
+│   ├── vite.config.ts
+│   └── vitest.config.ts
+├── GCP_DEPLOYMENT
+│   ├── 01_EXISTING_IMPLEMENTATION_AUDIT.md
+│   ├── 02_DEPLOYMENT_READINESS_REPORT.md
+│   ├── 03_ARCHITECTURE_GAP_ANALYSIS.md
+│   ├── 04_DATABASE_MIGRATION_PLAN.md
+│   ├── 05_SECURITY_AUDIT.md
+│   ├── 06_DOCKER_AUDIT.md
+│   ├── 07_GMAIL_OAUTH_READINESS.md
+│   ├── 08_PERSISTENT_STORAGE_AUDIT.md
+│   ├── 09_GCP_RESOURCE_PLAN.md
+│   ├── 10_DEPLOYMENT_RUNBOOK.md
+│   ├── 11_TESTING_REPORT.md
+│   ├── 12_PRODUCTION_ACCEPTANCE_REPORT.md
+│   ├── 13_DEPLOYMENT_SCRIPTS.md
+│   └── 14_COST_ESTIMATION.md
+├── .gitignore
+├── GMAIL_FINANCIAL_SECURITY_DOCS
+│   ├── 01_GMAIL_SYNC_AUDIT.md
+│   ├── 02_FINANCIAL_CLASSIFICATION_AUDIT.md
+│   ├── 03_ATTACHMENT_EXTRACTION_AUDIT.md
+│   ├── 04_APPLICATION_SECURITY_AUDIT.md
+│   ├── 05_FINANCIAL_EMAIL_RESEARCH.md
+│   ├── 06_BANK_TEMPLATE_SUPPORT_MATRIX.md
+│   ├── 07_BANK_PDF_PASSWORD_RESEARCH.md
+│   ├── 08_FINANCIAL_TRANSACTION_DATA_MODEL.md
+│   ├── 09_GMAIL_SYNC_ARCHITECTURE.md
+│   ├── 10_FINANCIAL_CLASSIFICATION_ARCHITECTURE.md
+│   ├── 11_PASSWORD_VAULT_SECURITY_DESIGN.md
+│   ├── 12_API_AND_WEB_SECURITY_HARDENING.md
+│   ├── 13_EMAIL_PARSING_TEST_REPORT.md
+│   ├── 14_GMAIL_SYNC_COMPLETENESS_REPORT.md
+│   ├── 15_PDF_PASSWORD_VAULT_TEST_REPORT.md
+│   ├── 16_SECURITY_PENETRATION_TEST_REPORT.md
+│   ├── 17_REGRESSION_TEST_REPORT.md
+│   ├── 18_DEPLOYMENT_RUNBOOK.md
+│   ├── 19_REMAINING_RISKS_AND_GAP_REPORT.md
+│   └── 20_FINAL_PRODUCTION_SIGN_OFF.md
+├── gmail-sync-validation-report.html
+├── gradle
+│   └── wrapper
+│       ├── gradle-wrapper.jar
+│       └── gradle-wrapper.properties
+├── gradlew
+├── gradlew.bat
+├── IMPLEMENTATION_ROADMAP.md
+├── INFORMATION_ARCHITECTURE.md
+├── local.properties
+├── memorycache=shared
+├── MIGRATION_AND_BACKUP_REPORT.md
+├── OBSOLETE_CODE_REMOVAL_REPORT.md
+├── .opencode-backups
+│   └── opencode.json.20260914-175311.bak
+├── opencode.json
+├── opencode.json.before-ollama-fix.20260914-175854.bak
+├── PHASE2_VALIDATION_REPORTS
+│   ├── 01_INDEPENDENT_AUDIT_REPORT.md
+│   ├── 02_BANK_TEST_COVERAGE_MATRIX.md
+│   ├── 03_SYNTHETIC_CORPUS_GUIDE.md
+│   ├── 04_FINANCIAL_ACCURACY_BENCHMARK.md
+│   ├── 05_DUPLICATE_DETECTION_BENCHMARK.md
+│   ├── 06_RECONCILIATION_AND_CC_BENCHMARK.md
+│   ├── 07_PERFORMANCE_REPORT.md
+│   ├── 08_SECURITY_REVIEW.md
+│   ├── 09_E2E_TEST_REPORT.md
+│   ├── 10_REMAINING_DEFECTS.md
+│   ├── 11_PRODUCTION_READINESS_DECISION.md
+│   └── README.md
+├── PRODUCT_DISCOVERY.md
+├── PRODUCT_VISION.md
+├── project-structure.txt
+├── QA_DOCUMENTATION
+│   ├── API_INVENTORY.md
+│   ├── APPLICATION_INVENTORY.md
+│   ├── DEFECT_REGISTER.md
+│   ├── DEPLOYMENT_ARCHITECTURE.md
+│   ├── DEPLOYMENT_REPORT.md
+│   ├── EXECUTION_LOG.md
+│   ├── FEATURE_MATRIX.md
+│   ├── PRODUCTION_READINESS_REPORT.md
+│   └── TEST_STRATEGY.md
+├── QA_VALIDATION_REPORT.md
+├── README-FINAL.md
+├── README.md
+├── redeploy-backend.sh
+├── redesign-specification.html
+├── REGRESSION_TEST_REPORT.md
+├── reports
+│   └── implementation
+│       ├── agent-discussions
+│       │   └── phase1-discovery-and-debate.md
+│       ├── baseline-audit.md
+│       ├── FINAL_IMPLEMENTATION_REPORT.md
+│       └── PRODUCT_REQUIREMENTS.md
+├── scripts
+│   ├── android_sms_sync.py
+│   └── extract_sms.py
+├── SETTINGS_CENTER_DOCS
+│   ├── 01_SETTINGS_AUDIT.md
+│   ├── 02_EXISTING_SETTINGS_INVENTORY.md
+│   ├── 03_SETTINGS_ARCHITECTURE.md
+│   ├── 04_SETTINGS_GAP_ANALYSIS.md
+│   ├── 05_SETTINGS_QA_REPORT.md
+│   └── 06_FINAL_SETTINGS_SIGN_OFF.md
+├── settings.gradle.kts
+├── setup-opencode-ollama.sh
+├── src
+│   ├── main
+│   │   ├── java
+│   │   │   └── com
+│   │   │       └── financetracker
+│   │   └── resources
+│   │       ├── application-docker.yml
+│   │       ├── application.yml
+│   │       ├── db
+│   │       │   └── migration
+│   │       ├── META-INF
+│   │       │   └── services
+│   │       └── prompts
+│   └── test
+│       ├── java
+│       │   └── com
+│       │       └── financetracker
+│       └── resources
+├── STATEMENT_ENGINE_DOCS
+│   ├── 01_EXISTING_IMPLEMENTATION_AUDIT.md
+│   ├── 02_PARSER_RESEARCH_COMPARISON.md
+│   ├── 03_ARCHITECTURE_DIAGRAM.md
+│   ├── 04_PARSER_SUPPORT_MATRIX.md
+│   ├── 05_EDGE_CASE_COVERAGE_MATRIX.md
+│   ├── 06_DATABASE_MIGRATION_SUMMARY.md
+│   ├── 07_BACKEND_API_DOCUMENTATION.md
+│   ├── 08_FRONTEND_WORKFLOW_DOCUMENTATION.md
+│   ├── 09_AUTOMATED_TEST_REPORT.md
+│   ├── 10_ACCURACY_AND_RECONCILIATION_REPORT.md
+│   ├── 11_PERFORMANCE_AND_MEMORY_REPORT.md
+│   ├── 12_DEPLOYMENT_REPORT.md
+│   ├── 13_REMAINING_LIMITATIONS.md
+│   ├── 14_FILE_INVENTORY_AND_MEMORY_NOTES.md
+│   └── README.md
+├── tests
+│   ├── api
+│   │   ├── live-qa-results.json
+│   │   └── run_live_qa.py
+│   ├── e2e
+│   │   ├── e2e-results.json
+│   │   ├── package.json
+│   │   ├── package-lock.json
+│   │   └── run_browser_e2e.mjs
+│   ├── fixtures
+│   ├── integration
+│   ├── performance
+│   └── security
+├── ui-ux-audit-report.html
+├── USER_JOURNEYS.md
+├── UX_DESIGN_GUIDELINES.md
+└── vscode_cli.tar.gz
+
+98 directories, 291 files
+
+========== BACKEND CONFIGURATION FILES ==========
+./Dockerfile
+./android-sms-sync/app/build.gradle.kts
+./android-sms-sync/build.gradle.kts
+./build.gradle.kts
+./build/resources/main/application-docker.yml
+./build/resources/main/application.yml
+./build/tmp/.cache/expanded/zip_cde35f471dab581134460fc9a50e2c59/META-INF/maven/org.jacoco/org.jacoco.agent/pom.xml
+./docker-compose.yml
+./frontend/Dockerfile
+./gradlew
+./src/main/resources/application-docker.yml
+./src/main/resources/application.yml
+
+========== GIT STATUS ==========
+## main...origin/main [ahead 11]
+D  .claude.zip
+ M frontend/Dockerfile
+ M frontend/nginx.conf
+ M src/main/java/com/financetracker/ai/config/CorsConfig.java
+?? GCP_DEPLOYMENT/
+?? code
+?? deployment/
+?? project-structure.txt
+?? redeploy-backend.sh
+?? scripts/__pycache__/
+?? vscode_cli.tar.gz

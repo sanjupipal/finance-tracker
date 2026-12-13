@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+
+echo "=== Deploying Frontend to Firebase Hosting ==="
+
+# Build frontend
+cd frontend
+npm ci
+npm run build
+
+# Deploy to Firebase Hosting
+firebase deploy --only hosting
+
+echo "✅ Frontend deployed to Firebase Hosting"
