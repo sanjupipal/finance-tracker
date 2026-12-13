@@ -61,12 +61,18 @@ public class Investment {
 
     public String getId() { return id; }
     public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
     public String getType() { return type; }
+    public void setType(String type) { this.type = type; }
     public BigDecimal getContributionAmount() { return contributionAmount; }
+    public void setContributionAmount(BigDecimal contributionAmount) { this.contributionAmount = contributionAmount; }
     public LocalDate getInvestmentDate() { return investmentDate; }
+    public void setInvestmentDate(LocalDate investmentDate) { this.investmentDate = investmentDate; }
     public String getPersonId() { return personId; }
+    public void setPersonId(String personId) { this.personId = personId; }
     public Person getPerson() { return person; }
     public String getAccountId() { return accountId; }
+    public void setAccountId(String accountId) { this.accountId = accountId; }
     public Account getAccount() { return account; }
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }

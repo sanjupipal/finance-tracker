@@ -1,0 +1,60 @@
+# Known Issues & Active Technical Debt
+
+> Track verified bugs, configuration hazards, environment limits, and technical debt. Never include actual secret values here.
+
+---
+
+## ISS-001: Checkstyle Tasks Fail in Offline Gradle Mode *(Resolved 2026-12-11)*
+- **Severity:** Low (environment / build tooling)
+- **Affected component:** `build.gradle.kts` (`checkstyle` 10.12.5)
+- **Status:** **Resolved** — Checkstyle plugin artifacts are now cached locally; `./gradlew checkstyleMain checkstyleTest --offline --no-daemon` passed on 2026-12-11.
+
+---
+
+## ISS-002: Hardcoded Fallback Credentials in Application & Compose Config *(Resolved 2026-12-11)*
+- **Severity:** High (security)
+- **Affected component:** `src/main/resources/application.yml`, `src/main/resources/application-docker.yml`, `docker-compose.yml`
+- **Status:** **Resolved** — Hardcoded credential fallbacks replaced with empty defaults `""`; `APP_TOKEN_ENCRYPTION_KEY` (AES-256-GCM) and `APP_API_TOKEN` added via environment variables.
+
+---
+
+## ISS-003: Permissive / Destructive Flyway Flags in `application.yml` *(Resolved 2026-12-11)*
+- **Severity:** High (data integrity)
+- **Affected component:** `src/main/resources/application.yml` (`spring.flyway`)
+- **Status:** **Resolved** — Set `validate-on-migrate: true`, `out-of-order: false`, `clean-on-validation-error: false`. Note: if running tests with `jdbc:sqlite::memory:?cache=shared`, ensure no stray `:memory:?cache=shared` file exists in the repo root before running (`rm -f ':memory:?cache=shared'`).
+
+---
+
+## ISS-004: JPA Entities Exposed Directly in Newer Controllers & Hardcoded OAuth Redirect *(Resolved 2026-12-11)*
+- **Severity:** Medium (architecture / API boundary)
+- **Affected component:** `CreditCardController.java`, `MailboxController.java`, `OAuthCallbackController.java`
+- **Status:** **Resolved** — Replaced entity parameters/responses with record DTOs + `DtoMapper` (`CreditCardDto`, `SourceDocumentView`, `MailboxActionRequest`) and parameterized `app.frontend.base-url`.
+
+---
+
+## ISS-007: Live Runtime Integrations Unavailable in Sandbox Environment
+- **Severity:** Medium (environment / verification limit)
+- **Affected component:** Docker Engine (`/var/run/docker.sock`), Google OAuth / Gmail live API, live LLM provider latency, Android Gradle / iOS Xcode native builds.
+- **Description:** Docker daemon is not running on the host in this session (`docker compose config --quiet` passed, `docker compose up` could not run); live Gmail OAuth and live LLM API calls require runtime credentials and network.
+- **Status:** Open (external environment dependency)
+
+---
+
+## ISS-005: Deprecated `@MockBean` in `DashboardServiceTest`
+- **Severity:** Low (maintainability)
+- **Affected component:** `src/test/java/com/financetracker/ai/service/DashboardServiceTest.java`
+- **Description:** Uses `org.springframework.boot.test.mock.mockito.MockBean`, which is deprecated for removal in Spring Boot 3.4 (emits compiler warning). Note: `DashboardServiceTest` itself **passes** (2/2 tests); older docs claiming it fails are obsolete.
+- **Reproduction:** `./gradlew clean test --offline --no-daemon`
+- **Status:** Open
+- **Proposed resolution:** Replace `@MockBean` with `@MockitoBean` (`org.springframework.test.context.bean.override.mockito.MockitoBean`).
+- **Verification evidence:** Compiler warning observed in `:compileTestJava` on 2026-12-11; tests pass 2/2.
+
+---
+
+## ISS-006: Stale Root Documentation (`README.md`, `AGENTS.md`) & Prunable Git Worktree
+- **Severity:** Low (documentation / repo hygiene)
+- **Affected component:** `README.md`, `AGENTS.md`, `.claude/worktrees/ios-capacitor-worktree`
+- **Description:** `README.md` and `AGENTS.md` still reference Gradle 8.11.1, Spring AI/Ollama, `V1–V7`, `/budget` as a placeholder, and 2 failing tests. Additionally, `.claude/worktrees/ios-capacitor-worktree` is registered in `git worktree list` as `prunable` (empty directory).
+- **Status:** Open (not modified during `.claude/` restructuring to keep changes scoped)
+- **Proposed resolution:** Update `README.md` / `AGENTS.md` in a dedicated docs PR and run `git worktree prune` when ready.
+- **Verification evidence:** Verified via `git worktree list` and source inspection on 2026-12-11.

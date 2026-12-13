@@ -10,10 +10,58 @@ export class ApiError extends Error {
 }
 
 const API_ROOT = import.meta.env.VITE_API_BASE_URL || '';
+const TOKEN_KEY = 'finance-tracker-api-token';
 
 function resolveUrl(path: string): string {
   if (/^https?:\/\//.test(path)) return path;
   return `${API_ROOT}${path}`;
+}
+
+function authHeaders(extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = { ...(extra || {}) };
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    const token = window.sessionStorage.getItem(TOKEN_KEY);
+    if (token) headers['X-Api-Key'] = token;
+  }
+  return headers;
+}
+
+function extractServerMessage(details: string): string | null {
+  if (!details) return null;
+  try {
+    const parsed = JSON.parse(details) as Record<string, unknown>;
+    if (parsed.error && typeof parsed.error === 'object' && !Array.isArray(parsed.error)) {
+      const errObj = parsed.error as { details?: unknown[] };
+      if (Array.isArray(errObj.details) && errObj.details.length) {
+        return errObj.details.slice(0, 3).map((d) => String(d)).join('; ');
+      }
+    }
+    if (typeof parsed.error === 'string' && parsed.error.trim()) return parsed.error.trim();
+    if (typeof parsed.message === 'string' && parsed.message.trim()) return parsed.message.trim();
+    if (parsed.errors && typeof parsed.errors === 'object') {
+      const vals = Array.isArray(parsed.errors)
+        ? parsed.errors.map((e) => String(e))
+        : Object.entries(parsed.errors as Record<string, unknown>).map(([k, v]) => `${k}: ${String(v)}`);
+      if (vals.length) return vals.slice(0, 3).join('; ');
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+async function unwrapResponse<T>(response: Response): Promise<T> {
+  const payload: unknown = await response.json();
+  if (
+    payload
+    && typeof payload === 'object'
+    && !Array.isArray(payload)
+    && 'success' in payload
+    && 'data' in payload
+  ) {
+    return (payload as { data: T }).data;
+  }
+  return payload as T;
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
@@ -23,7 +71,8 @@ async function toApiError(response: Response): Promise<ApiError> {
   } catch {
     details = '';
   }
-  const message =
+  const serverMsg = response.status < 500 ? extractServerMessage(details) : null;
+  const fallback =
     response.status === 400
       ? 'The request is invalid. Please check the entered values.'
       : response.status === 401
@@ -37,44 +86,66 @@ async function toApiError(response: Response): Promise<ApiError> {
               : response.status >= 500
                 ? 'The server could not complete the request.'
                 : 'The request could not be completed.';
-  return new ApiError(message, response.status, details.slice(0, 1000));
+  return new ApiError((serverMsg || fallback).slice(0, 280), response.status, details.slice(0, 1000));
 }
 
 export async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(resolveUrl(path), {
     credentials: 'same-origin',
-    headers: { Accept: 'application/json' },
+    headers: authHeaders({ Accept: 'application/json' }),
   });
   if (!response.ok) throw await toApiError(response);
-  return response.json() as Promise<T>;
+  return unwrapResponse<T>(response);
 }
 
 export async function postJson<T>(path: string, payload: unknown): Promise<T> {
   const response = await fetch(resolveUrl(path), {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json', Accept: 'application/json' }),
     body: JSON.stringify(payload),
   });
   if (!response.ok) throw await toApiError(response);
-  return response.json() as Promise<T>;
+  return unwrapResponse<T>(response);
+}
+
+export async function patchJson<T>(path: string, payload: unknown): Promise<T> {
+  const response = await fetch(resolveUrl(path), {
+    method: 'PATCH',
+    credentials: 'same-origin',
+    headers: authHeaders({ 'Content-Type': 'application/json', Accept: 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await toApiError(response);
+  return unwrapResponse<T>(response);
+}
+
+export async function putJson<T>(path: string, payload: unknown): Promise<T> {
+  const response = await fetch(resolveUrl(path), {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: authHeaders({ 'Content-Type': 'application/json', Accept: 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await toApiError(response);
+  return unwrapResponse<T>(response);
 }
 
 export async function postNoBodyJson<T>(path: string): Promise<T> {
   const response = await fetch(resolveUrl(path), {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { Accept: 'application/json' },
+    headers: authHeaders({ Accept: 'application/json' }),
   });
   if (!response.ok) throw await toApiError(response);
-  return response.json() as Promise<T>;
+  return unwrapResponse<T>(response);
 }
 
 export async function postVoid(path: string): Promise<void> {
   const response = await fetch(resolveUrl(path), {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { Accept: 'application/json' },
+    headers: authHeaders({ Accept: 'application/json' }),
   });
   if (!response.ok) throw await toApiError(response);
 }
@@ -83,6 +154,7 @@ export async function deleteVoid(path: string): Promise<void> {
   const response = await fetch(resolveUrl(path), {
     method: 'DELETE',
     credentials: 'same-origin',
+    headers: authHeaders(),
   });
   if (!response.ok) throw await toApiError(response);
 }
@@ -98,8 +170,9 @@ export async function postForm<T>(
   const response = await fetch(resolveUrl(path), {
     method: 'POST',
     credentials: 'same-origin',
+    headers: authHeaders(),
     body: form,
   });
   if (!response.ok) throw await toApiError(response);
-  return response.json() as Promise<T>;
+  return unwrapResponse<T>(response);
 }

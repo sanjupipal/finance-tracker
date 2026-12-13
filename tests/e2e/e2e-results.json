@@ -1,0 +1,390 @@
+{
+  "routeChecks": [
+    {
+      "viewport": "desktop-1920",
+      "route": "/",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 330,
+      "detail": "len=330, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1920",
+      "route": "/dashboard",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1849,
+      "detail": "len=1849, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1920",
+      "route": "/budget",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 651,
+      "detail": "len=651, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1920",
+      "route": "/transactions",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1216,
+      "detail": "len=1216, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1920",
+      "route": "/credit-cards",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 735,
+      "detail": "len=735, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1920",
+      "route": "/investments",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 306,
+      "detail": "len=306, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1920",
+      "route": "/goals",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 174,
+      "detail": "len=174, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1920",
+      "route": "/subscriptions",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1122,
+      "detail": "len=1122, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1920",
+      "route": "/mailbox",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 5995,
+      "detail": "len=5995, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1920",
+      "route": "/import",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 712,
+      "detail": "len=712, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1920",
+      "route": "/review",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 457,
+      "detail": "len=457, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1920",
+      "route": "/assistant",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 673,
+      "detail": "len=673, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1920",
+      "route": "/settings",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1241,
+      "detail": "len=1241, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1366",
+      "route": "/dashboard",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1849,
+      "detail": "len=1849, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1366",
+      "route": "/transactions",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1216,
+      "detail": "len=1216, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1366",
+      "route": "/assistant",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 673,
+      "detail": "len=673, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1366",
+      "route": "/subscriptions",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1122,
+      "detail": "len=1122, overflow=0px"
+    },
+    {
+      "viewport": "desktop-1366",
+      "route": "/budget",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 651,
+      "detail": "len=651, overflow=0px"
+    },
+    {
+      "viewport": "tablet-768",
+      "route": "/dashboard",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1851,
+      "detail": "len=1851, overflow=0px"
+    },
+    {
+      "viewport": "tablet-768",
+      "route": "/transactions",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1218,
+      "detail": "len=1218, overflow=0px"
+    },
+    {
+      "viewport": "tablet-768",
+      "route": "/assistant",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 675,
+      "detail": "len=675, overflow=0px"
+    },
+    {
+      "viewport": "tablet-768",
+      "route": "/subscriptions",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1124,
+      "detail": "len=1124, overflow=0px"
+    },
+    {
+      "viewport": "tablet-768",
+      "route": "/budget",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 653,
+      "detail": "len=653, overflow=0px"
+    },
+    {
+      "viewport": "mobile-390",
+      "route": "/",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 311,
+      "detail": "len=311, overflow=0px"
+    },
+    {
+      "viewport": "mobile-390",
+      "route": "/dashboard",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1830,
+      "detail": "len=1830, overflow=0px"
+    },
+    {
+      "viewport": "mobile-390",
+      "route": "/budget",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 632,
+      "detail": "len=632, overflow=0px"
+    },
+    {
+      "viewport": "mobile-390",
+      "route": "/transactions",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1152,
+      "detail": "len=1152, overflow=0px"
+    },
+    {
+      "viewport": "mobile-390",
+      "route": "/credit-cards",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 716,
+      "detail": "len=716, overflow=0px"
+    },
+    {
+      "viewport": "mobile-390",
+      "route": "/investments",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 287,
+      "detail": "len=287, overflow=0px"
+    },
+    {
+      "viewport": "mobile-390",
+      "route": "/goals",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 155,
+      "detail": "len=155, overflow=0px"
+    },
+    {
+      "viewport": "mobile-390",
+      "route": "/subscriptions",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1103,
+      "detail": "len=1103, overflow=0px"
+    },
+    {
+      "viewport": "mobile-390",
+      "route": "/mailbox",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 5976,
+      "detail": "len=5976, overflow=0px"
+    },
+    {
+      "viewport": "mobile-390",
+      "route": "/import",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 693,
+      "detail": "len=693, overflow=0px"
+    },
+    {
+      "viewport": "mobile-390",
+      "route": "/review",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 438,
+      "detail": "len=438, overflow=0px"
+    },
+    {
+      "viewport": "mobile-390",
+      "route": "/assistant",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 654,
+      "detail": "len=654, overflow=0px"
+    },
+    {
+      "viewport": "mobile-390",
+      "route": "/settings",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1222,
+      "detail": "len=1222, overflow=0px"
+    },
+    {
+      "viewport": "mobile-360",
+      "route": "/dashboard",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1830,
+      "detail": "len=1830, overflow=0px"
+    },
+    {
+      "viewport": "mobile-360",
+      "route": "/transactions",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1152,
+      "detail": "len=1152, overflow=0px"
+    },
+    {
+      "viewport": "mobile-360",
+      "route": "/assistant",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 654,
+      "detail": "len=654, overflow=0px"
+    },
+    {
+      "viewport": "mobile-360",
+      "route": "/subscriptions",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 1103,
+      "detail": "len=1103, overflow=0px"
+    },
+    {
+      "viewport": "mobile-360",
+      "route": "/budget",
+      "passed": true,
+      "overflowPx": 0,
+      "textLen": 632,
+      "detail": "len=632, overflow=0px"
+    }
+  ],
+  "workflowChecks": [
+    {
+      "name": "Browser reload, back/forward, and unknown-route fallback",
+      "passed": true,
+      "detail": "dash=Household Financial Overview, back=true, fwd=true, 404Fallback=true"
+    },
+    {
+      "name": "Mobile hamburger drawer opens navigation links",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "UI Create Manual Transaction persists in table",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "UI Filtered Search shows created transaction with date & merchant",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "UI Transaction Inspect / Split Drawer opens cleanly",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "UI Delete Transaction removes row after confirmation",
+      "passed": true,
+      "detail": "remaining=0"
+    },
+    {
+      "name": "UI SMS Paste Import processes message",
+      "passed": true,
+      "detail": "IMPORT SMS, CSV & PDF STATEMENTS\nSYNC STATUS\nSYNC ALL MESSAGES\nRAW MESSAGES\n49\nPROCESSED\n21\nPENDING\n28\nCONFIRMED TXNS\n1\nREVIEW NEEDED\n1\nLAST"
+    },
+    {
+      "name": "UI Dashboard renders INR metrics, Safe-to-Spend & Financial Year selector",
+      "passed": true,
+      "detail": "Household Financial Overview\n\nFY 2026-27 (2026-04-01 to 2027-03-31) · FY 2026-27\n\nAsk Finance AI\nCash Verified\nDay\nWeek\nMonth\nQuarter\nFinanc"
+    },
+    {
+      "name": "UI Bills CRUD creates and deletes recurring bill",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "UI Hybrid RAG Assistant returns grounded response with route/scope badge",
+      "passed": true,
+      "detail": "Hybrid RAG Financial Assistant\nAsk Your Financial Data\nNew Conversation\nHow much did I spend this month?\nHow much salary did I receive this "
+    },
+    {
+      "name": "Zero uncaught console/page errors during E2E workflows",
+      "passed": true,
+      "detail": "[]"
+    }
+  ],
+  "failures": []
+}

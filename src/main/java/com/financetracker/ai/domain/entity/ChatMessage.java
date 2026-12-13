@@ -26,8 +26,8 @@ import org.hibernate.type.SqlTypes;
         name = "chat_messages",
         indexes = {
                 @Index(
-                        name = "idx_chat_message_conversation_created",
-                        columnList = "conversation_id, created_at"
+                        name = "idx_chat_msg_conv_seq",
+                        columnList = "conversation_id, seq_no, created_at_ms"
                 )
         }
 )
@@ -71,11 +71,25 @@ public class ChatMessage {
     )
     private String content;
 
+    @Column(name = "created_at_ms", nullable = false)
+    private Long createdAtMs;
+
+    @Column(name = "seq_no", nullable = false)
+    private Integer seqNo;
+
+    @Column(name = "metadata_json", columnDefinition = "TEXT")
+    private String metadataJson;
+
     @PrePersist
     protected void onCreate() {
         if (id == null) {
             id = UUID.randomUUID();
         }
-
+        if (createdAtMs == null) {
+            createdAtMs = System.currentTimeMillis();
+        }
+        if (seqNo == null) {
+            seqNo = 0;
+        }
     }
 }

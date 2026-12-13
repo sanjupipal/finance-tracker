@@ -1,26 +1,40 @@
 ---
 name: sqlite-flyway-dba
-description: Guidelines for managing SQLite database schema, Flyway migrations (V1–V7+), JPA entity validation (`ddl-auto=validate`), and data integrity.
+description: Use when designing SQLite tables/indexes, writing Flyway migrations, or validating JPA entities under ddl-auto=validate.
 ---
 
 # SQLite & Flyway DBA
 
-Use this skill when modifying database schema, adding tables/columns, writing Flyway migrations, or debugging persistence issues in Finance Tracker AI.
+## Scope
+Flyway SQL scripts in `src/main/resources/db/migration/` and JPA entity mappings in `src/main/java/com/financetracker/ai/domain/entity/`.
 
-## Database & Migration Rules
+## Prerequisites & Required References
+- Inspect the full existing migration directory `src/main/resources/db/migration/` (`V1` through `V11` as of 2026-12-11 — always check the directory dynamically for the latest `V<n>`).
+- Read [known-issues.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/known-issues.md) (`ISS-003` regarding `application.yml` Flyway settings).
 
-1. **Single Source of Truth**:
-   - SQLite is the persistent database (`jdbc:sqlite:finance-tracker-ai.db` locally, `/app/data/finance-tracker-ai.db` in Docker).
-   - `spring.jpa.hibernate.ddl-auto=validate` is strictly enforced. Hibernate **never** creates or alters schema; startup fails if JPA entities do not match the database schema exactly.
+## Workflow
+1. List `src/main/resources/db/migration/` to determine the highest existing `V<n>` version.
+2. Create a new migration `V<next>__<short_description>.sql` using SQLite-compatible DDL.
+3. Update or add the corresponding JPA entity (`BaseEntity` for `Person`, `Account`, `Transaction`; standalone `@Id` for other entities).
+4. Verify Hibernate `ddl-auto=validate` and Flyway execution via `@DataJpaTest` repository tests.
 
-2. **Flyway Migrations**:
-   - All schema and seed changes must be added as a new versioned migration script: `src/main/resources/db/migration/V<next>__<description>.sql` (following existing `V1`–`V7` files).
-   - **Never edit an already-applied migration** because Flyway validates checksums.
+## Implementation Standards
+- Use explicit primary keys (`VARCHAR(36)` / `VARCHAR(50)`), `NOT NULL`, foreign keys, `UNIQUE` constraints, and indexes where queried.
+- Store monetary columns with `DECIMAL(15, 2)` (or `DECIMAL(12, 2)` as established in `V11__credit_cards.sql`) mapped to Java `BigDecimal`.
+- Account for SQLite `ALTER TABLE` limitations (no `DROP COLUMN` in older assumptions / avoid destructive table rebuilds without data preservation).
 
-3. **Entity Design**:
-   - Only `Person`, `Account`, and `Transaction` extend `BaseEntity` (`@MappedSuperclass` with `id`, `createdAt`, `updatedAt`).
-   - Other entities (`Goal`, `Investment`, `MerchantRule`, `Category`, `ImportBatch`, `ChatConversation`, `ChatMessage`) declare their own `@Id` (often UUID strings or custom IDs). Follow the closest existing entity pattern.
+## Restrictions
+- **Never edit or delete an already-applied Flyway migration** (`V1`–`V11+`).
+- Never reset or delete a user's persistent `finance-tracker-ai.db` as a debugging shortcut.
+- Never relax `spring.jpa.hibernate.ddl-auto=validate`.
 
-4. **Verification & Testing**:
-   - Test migrations against a clean database volume (`docker compose down -v`) and verify entity validation on startup.
-   - Update README.md migration tables and schema notes whenever schema changes.
+## Verification Commands
+```bash
+./gradlew test --tests "com.financetracker.ai.repository.jpa.*" --offline --no-daemon
+```
+
+## Failure Handling
+If Hibernate schema validation fails (`SchemaManagementException`), compare column names, types, and nullability between the JPA entity and the cumulative Flyway DDL and fix the entity or new migration before applying.
+
+## Expected Deliverables
+New `V<next>__*.sql` migration, aligned JPA entity, and passing repository slice test output.

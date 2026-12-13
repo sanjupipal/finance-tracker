@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /** Validated input boundary for manual transaction creation. */
 public record CreateTransactionRequest(
@@ -24,5 +25,12 @@ public record CreateTransactionRequest(
     @Size(max = 50) String categoryId,
     @Size(max = 36) String personId,
     @Size(max = 36) String accountId,
-    @Size(max = 1000) String notes
-) {}
+    @Size(max = 1000) String notes,
+    LocalDateTime txDate
+) {
+    public CreateTransactionRequest(
+            BigDecimal amount, String type, String merchant,
+            String categoryId, String personId, String accountId, String notes) {
+        this(amount, type, merchant, categoryId, personId, accountId, notes, null);
+    }
+}

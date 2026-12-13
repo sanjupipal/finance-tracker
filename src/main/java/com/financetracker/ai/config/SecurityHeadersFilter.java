@@ -43,6 +43,24 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
                 "camera=(), microphone=(), geolocation=()"
         );
 
+        response.setHeader(
+                "Content-Security-Policy",
+                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                        + "img-src 'self' data:; connect-src 'self'; frame-ancestors 'self';"
+        );
+
+        String proto = request.getHeader("X-Forwarded-Proto");
+        if (request.isSecure() || "https".equalsIgnoreCase(proto)) {
+            response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+        }
+
+        String path = request.getRequestURI();
+        if (path != null && (path.startsWith("/api/") || path.startsWith("/assistant/")
+                || path.startsWith("/settings/"))) {
+            response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+            response.setHeader("Pragma", "no-cache");
+        }
+
         chain.doFilter(request, response);
     }
 }

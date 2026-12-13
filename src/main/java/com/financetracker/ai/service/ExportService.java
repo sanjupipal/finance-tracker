@@ -3,6 +3,7 @@ package com.financetracker.ai.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.financetracker.ai.repository.ReferenceRepository;
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -14,10 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Service
 public class ExportService {
-    private static final Set<String> TYPES =
-        Set.of("INCOME", "EXPENSE", "INVESTMENT", "TRANSFER", "REFUND", "UNKNOWN");
+    private static final Set<String> TYPES = Set.of(
+            "INCOME", "EXPENSE", "INVESTMENT", "TRANSFER", "REFUND",
+            "CASH_WITHDRAWAL", "CASH_DEPOSIT", "CC_PAYMENT", "LOAN_REPAYMENT", "UNKNOWN");
     private static final Set<String> STATUSES =
-        Set.of("CONFIRMED", "NEEDS_REVIEW", "REJECTED", "DUPLICATE");
+            Set.of("CONFIRMED", "NEEDS_REVIEW", "REJECTED", "DUPLICATE");
 
     public record ImportResult(int imported, int skipped) {}
 
@@ -35,16 +37,26 @@ public class ExportService {
         return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(exportAllMap());
     }
 
-    /** Structured backup of all 7 tables, for both Thymeleaf and JSON endpoints. */
+    /**
+     * Structured backup allowlist. Explicitly excludes mailbox_connections (OAuth tokens)
+     * and raw credentials from exports.
+     */
     public Map<String, Object> exportAllMap() {
-        return Map.of(
-            "persons", jdbc.queryForList("SELECT * FROM persons"),
-            "accounts", jdbc.queryForList("SELECT * FROM accounts"),
-            "categories", jdbc.queryForList("SELECT * FROM categories"),
-            "transactions", jdbc.queryForList("SELECT * FROM transactions"),
-            "goals", jdbc.queryForList("SELECT * FROM goals"),
-            "investments", jdbc.queryForList("SELECT * FROM investments"),
-            "merchant_rules", jdbc.queryForList("SELECT * FROM merchant_rules"));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("persons", jdbc.queryForList("SELECT * FROM persons"));
+        out.put("accounts", jdbc.queryForList("SELECT * FROM accounts"));
+        out.put("categories", jdbc.queryForList("SELECT * FROM categories"));
+        out.put("transactions", jdbc.queryForList("SELECT * FROM transactions"));
+        out.put("transaction_splits", jdbc.queryForList("SELECT * FROM transaction_splits"));
+        out.put("tags", jdbc.queryForList("SELECT * FROM tags"));
+        out.put("transaction_tags", jdbc.queryForList("SELECT * FROM transaction_tags"));
+        out.put("goals", jdbc.queryForList("SELECT * FROM goals"));
+        out.put("investments", jdbc.queryForList("SELECT * FROM investments"));
+        out.put("merchant_rules", jdbc.queryForList("SELECT * FROM merchant_rules"));
+        out.put("budgets", jdbc.queryForList("SELECT * FROM budgets"));
+        out.put("bills", jdbc.queryForList("SELECT * FROM bills"));
+        out.put("credit_cards", jdbc.queryForList("SELECT * FROM credit_cards"));
+        return out;
     }
 
     @Transactional
@@ -67,14 +79,19 @@ public class ExportService {
             Integer c = jdbc.queryForObject("SELECT COUNT(*) FROM transactions WHERE id=?",
                 Integer.class, String.valueOf(t.get("id")));
             if (c != null && c > 0) {
-                skipped++; // idempotent re-import
+                skipped++;
                 continue;
             }
-            jdbc.update("INSERT INTO transactions (id, tx_date, amount, currency, type, merchant, category_id, person_id, account_id, source, confidence, status, notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            jdbc.update("""
+                INSERT INTO transactions (id, tx_date, amount, currency, type, subtype, merchant,
+                category_id, person_id, account_id, payment_method, reference_id, tx_hash,
+                source, confidence, status, notes, is_split)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 t.get("id"), t.get("tx_date"), t.get("amount"), t.getOrDefault("currency", "INR"),
-                t.get("type"), t.get("merchant"), t.get("category_id"), t.get("person_id"),
-                t.get("account_id"), t.getOrDefault("source", "MANUAL"), t.getOrDefault("confidence", 1.0),
-                t.getOrDefault("status", "CONFIRMED"), t.get("notes"));
+                t.get("type"), t.get("subtype"), t.get("merchant"), t.get("category_id"),
+                t.get("person_id"), t.get("account_id"), t.get("payment_method"), t.get("reference_id"),
+                t.get("tx_hash"), t.getOrDefault("source", "MANUAL"), t.getOrDefault("confidence", 1.0),
+                t.getOrDefault("status", "CONFIRMED"), t.get("notes"), t.getOrDefault("is_split", false));
             imported++;
         }
         return new ImportResult(imported, skipped);

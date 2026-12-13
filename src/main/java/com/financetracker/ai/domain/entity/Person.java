@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "persons")
@@ -20,6 +21,30 @@ public class Person extends BaseEntity {
 
     @Column(name = "active", nullable = false)
     private boolean active = true;
+
+    @Column(name = "relationship", length = 60)
+    private String relationship = "MEMBER";
+
+    @Column(name = "income_type", length = 30, nullable = false)
+    private String incomeType = "FIXED_SALARY";
+
+    @Column(name = "income_frequency", length = 20, nullable = false)
+    private String incomeFrequency = "MONTHLY";
+
+    @Column(name = "household_contribution_pct", columnDefinition = "DECIMAL(5, 2)")
+    private BigDecimal householdContributionPct = new BigDecimal("100.00");
+
+    @Column(name = "employment_status", length = 40)
+    private String employmentStatus = "EMPLOYED";
+
+    @Column(name = "is_primary", nullable = false)
+    private boolean primaryMember = false;
+
+    @Column(name = "notes", length = 500)
+    private String notes;
+
+    @Column(name = "archived_at")
+    private LocalDateTime archivedAt;
 
     protected Person() {}
 
@@ -38,4 +63,20 @@ public class Person extends BaseEntity {
     public String getCurrency() { return currency; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+    public String getRelationship() { return relationship; }
+    public void setRelationship(String relationship) { this.relationship = relationship; }
+    public String getIncomeType() { return incomeType; }
+    public void setIncomeType(String incomeType) { this.incomeType = incomeType; }
+    public String getIncomeFrequency() { return incomeFrequency; }
+    public void setIncomeFrequency(String incomeFrequency) { this.incomeFrequency = incomeFrequency; }
+    public BigDecimal getHouseholdContributionPct() { return householdContributionPct; }
+    public void setHouseholdContributionPct(BigDecimal v) { this.householdContributionPct = v; }
+    public String getEmploymentStatus() { return employmentStatus; }
+    public void setEmploymentStatus(String employmentStatus) { this.employmentStatus = employmentStatus; }
+    public boolean isPrimaryMember() { return primaryMember; }
+    public void setPrimaryMember(boolean primaryMember) { this.primaryMember = primaryMember; }
+    public String getNotes() { return notes; }
+    public void setNotes(String notes) { this.notes = notes; }
+    public LocalDateTime getArchivedAt() { return archivedAt; }
+    public void setArchivedAt(LocalDateTime archivedAt) { this.archivedAt = archivedAt; }
 }

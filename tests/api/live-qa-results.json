@@ -1,0 +1,226 @@
+[
+  {
+    "suite": "API",
+    "name": "GET /api/v1/health via Nginx proxy",
+    "passed": true,
+    "detail": "status=200, body={\"db\":\"UP\",\"status\":\"UP\"}",
+    "latency_ms": 8.14
+  },
+  {
+    "suite": "Security",
+    "name": "Nginx SPA security headers & CSP present",
+    "passed": true,
+    "detail": "headers=['server', 'date', 'content-type', 'content-length', 'last-modified', 'connection', 'etag', 'x-content-type-options', 'x-frame-options', 'referrer-policy', 'permissions-policy', 'content-security-policy', 'accept-ranges']",
+    "latency_ms": 1.01
+  },
+  {
+    "suite": "Security",
+    "name": "API Cache-Control: no-store header",
+    "passed": true,
+    "detail": "cache-control=no-store, no-cache, must-revalidate",
+    "latency_ms": null
+  },
+  {
+    "suite": "API",
+    "name": "GET /dashboard/overview (MONTH)",
+    "passed": true,
+    "detail": "status=200",
+    "latency_ms": 19.76
+  },
+  {
+    "suite": "API",
+    "name": "GET /dashboard/overview (FY)",
+    "passed": true,
+    "detail": "status=200",
+    "latency_ms": 15.98
+  },
+  {
+    "suite": "API",
+    "name": "GET /dashboard/overview (QUARTER)",
+    "passed": true,
+    "detail": "status=200",
+    "latency_ms": 21.42
+  },
+  {
+    "suite": "API",
+    "name": "GET /dashboard/overview (DAY)",
+    "passed": true,
+    "detail": "status=200",
+    "latency_ms": 29.43
+  },
+  {
+    "suite": "API",
+    "name": "Invalid CUSTOM date range rejected (400)",
+    "passed": true,
+    "detail": "status=400",
+    "latency_ms": 4.21
+  },
+  {
+    "suite": "API",
+    "name": "PATCH /accounts/{id}/balance updates liquid balance",
+    "passed": true,
+    "detail": "status=200",
+    "latency_ms": 14.72
+  },
+  {
+    "suite": "DB_Math",
+    "name": "Safe-to-Spend reflects BALANCE_BACKED mode",
+    "passed": true,
+    "detail": "mode=BALANCE_BACKED, cash=25000.0",
+    "latency_ms": null
+  },
+  {
+    "suite": "API",
+    "name": "Negative transaction amount rejected (400)",
+    "passed": true,
+    "detail": "status=400",
+    "latency_ms": null
+  },
+  {
+    "suite": "API",
+    "name": "POST /transactions creates CONFIRMED tx",
+    "passed": true,
+    "detail": "id=8c587c02-99dc-4d68-841f-bd471cbcfc17",
+    "latency_ms": 19.45
+  },
+  {
+    "suite": "DB_Math",
+    "name": "Split sum mismatch rejected (400)",
+    "passed": true,
+    "detail": "status=400",
+    "latency_ms": null
+  },
+  {
+    "suite": "DB_Math",
+    "name": "Negative split item rejected (400)",
+    "passed": true,
+    "detail": "status=400",
+    "latency_ms": null
+  },
+  {
+    "suite": "API",
+    "name": "PUT /transactions/{id}/splits persists 2 splits",
+    "passed": true,
+    "detail": "status=200",
+    "latency_ms": 23.21
+  },
+  {
+    "suite": "DB_Math",
+    "name": "Editing amount of split tx blocked until splits cleared",
+    "passed": true,
+    "detail": "status=400",
+    "latency_ms": null
+  },
+  {
+    "suite": "DB_Integrity",
+    "name": "Tag update & slug deduplication without flush collision",
+    "passed": true,
+    "detail": "tags=['tax', 'work']",
+    "latency_ms": null
+  },
+  {
+    "suite": "API",
+    "name": "POST /transactions/search returns camelCase TransactionResponse",
+    "passed": true,
+    "detail": "count=1",
+    "latency_ms": 11.65
+  },
+  {
+    "suite": "Security",
+    "name": "SQL injection payload in merchant search safe (0 rows, 200)",
+    "passed": true,
+    "detail": "status=200",
+    "latency_ms": null
+  },
+  {
+    "suite": "Ingestion",
+    "name": "CSV statement upload extracts transaction",
+    "passed": true,
+    "detail": "res={'batchId': '65f2b700-fc52-4c94-8989-d8e24ae691d5', 'total': 1, 'failed': 0, 'confirmed': 1, 'review': 0, 'ignored': 0, 'duplicates': 0}",
+    "latency_ms": 59.89
+  },
+  {
+    "suite": "Ingestion",
+    "name": "CSV re-upload deduplicates cleanly without 500",
+    "passed": true,
+    "detail": "res={'batchId': 'd283fe96-e835-4fbd-a76f-01772bd09a34', 'total': 1, 'failed': 0, 'confirmed': 0, 'review': 0, 'ignored': 0, 'duplicates': 1}",
+    "latency_ms": null
+  },
+  {
+    "suite": "Security",
+    "name": "Disallowed file upload extension (.exe) rejected (400)",
+    "passed": true,
+    "detail": "status=400",
+    "latency_ms": null
+  },
+  {
+    "suite": "API",
+    "name": "POST /bills creates tracked bill",
+    "passed": true,
+    "detail": "id=73b9899d-8096-4034-99bf-938cdbbaba0b",
+    "latency_ms": 10.72
+  },
+  {
+    "suite": "API",
+    "name": "POST /bills/{id}/mark-paid advances due date",
+    "passed": true,
+    "detail": "nextDueDate=2027-01-25",
+    "latency_ms": null
+  },
+  {
+    "suite": "API",
+    "name": "CreditCard validation rejects non-4-digit last4 (400)",
+    "passed": true,
+    "detail": "status=400",
+    "latency_ms": null
+  },
+  {
+    "suite": "API",
+    "name": "Budget create + copy-previous month",
+    "passed": true,
+    "detail": "create=200, copy=200",
+    "latency_ms": null
+  },
+  {
+    "suite": "Ingestion",
+    "name": "Mailbox demo connect -> sync -> disconnect+purge",
+    "passed": true,
+    "detail": "sync={\"messagesDiscovered\":2,\"demo\":true,\"messagesProcessed\":2,\"messagesSkipped\":0,\"status\":\"SUCCESS\",\"statementsProcessed\":2",
+    "latency_ms": null
+  },
+  {
+    "suite": "RAG",
+    "name": "POST /assistant/ask Type A structured spending query",
+    "passed": true,
+    "detail": "route=TYPE_A",
+    "latency_ms": 47.31
+  },
+  {
+    "suite": "RAG",
+    "name": "POST /api/v1/chat/widget Safe-to-Spend query",
+    "passed": true,
+    "detail": "route=TYPE_A",
+    "latency_ms": 47.71
+  },
+  {
+    "suite": "DB_Integrity",
+    "name": "GET /settings/export excludes OAuth tokens",
+    "passed": true,
+    "detail": "keys=['investments', 'transactions', 'bills', 'categories', 'persons', 'accounts', 'budgets', 'goals', 'merchant_rules']",
+    "latency_ms": 6.54
+  },
+  {
+    "suite": "API",
+    "name": "DELETE /transactions/{id} returns 204",
+    "passed": true,
+    "detail": "status=204",
+    "latency_ms": null
+  },
+  {
+    "suite": "Performance",
+    "name": "30 concurrent read requests (10 threads)",
+    "passed": true,
+    "detail": "errors=0, p50=31.9ms, p95=66.3ms, max=73.2ms, wall=138.8ms",
+    "latency_ms": 66.3
+  }
+]

@@ -1,10 +1,14 @@
 package com.financetracker.ai.service;
 
 import com.financetracker.ai.domain.entity.Transaction;
+import com.financetracker.ai.dto.BulkTransactionRequest;
 import com.financetracker.ai.dto.CreateTransactionRequest;
 import com.financetracker.ai.dto.DtoMapper;
+import com.financetracker.ai.dto.SplitItemRequest;
 import com.financetracker.ai.dto.TransactionResponse;
 import com.financetracker.ai.dto.TransactionSearchRequest;
+import com.financetracker.ai.dto.UpdateTransactionRequest;
+import com.financetracker.ai.exception.ResourceNotFoundException;
 import com.financetracker.ai.repository.ReferenceRepository;
 import com.financetracker.ai.repository.TransactionRepository;
 import com.financetracker.ai.repository.jpa.JpaTransactionRepository;
@@ -16,6 +20,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,43 +32,65 @@ public class TransactionService {
     private final TransactionRepository repo;
     private final JpaTransactionRepository jpa;
     private final ReferenceRepository refs;
+    private final TransactionDetailHelper helper;
+    private EntityCleanupService cleanup;
+
+    @Autowired(required = false)
+    public void setCleanup(EntityCleanupService cleanup) { this.cleanup = cleanup; }
 
     public TransactionService(TransactionRepository repo, JpaTransactionRepository jpa,
             ReferenceRepository refs) {
+        this(repo, jpa, refs, null);
+    }
+
+    @Autowired
+    public TransactionService(TransactionRepository repo, JpaTransactionRepository jpa,
+            ReferenceRepository refs, TransactionDetailHelper helper) {
         this.repo = repo;
         this.jpa = jpa;
         this.refs = refs;
+        this.helper = helper;
     }
 
-    /**
-     * Dynamic filtered search still uses the JdbcTemplate repository.
-     * Migrates to JPA Specifications in a later phase.
-     */
     @Transactional(readOnly = true)
     public List<Map<String, Object>> search(TransactionSearchRequest req) {
         int limit = req.limit() <= 0 ? 100 : req.limit();
         return repo.search(req.merchant(), req.categoryId(), req.personId(), req.accountId(),
-            req.status(), req.fromDate(), req.toDate(), limit);
+                req.status(), req.fromDate(), req.toDate(), req.type(), req.tag(), req.ids(), limit);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TransactionResponse> searchResponses(TransactionSearchRequest req) {
+        List<Map<String, Object>> rows = search(req);
+        List<String> ids = rows.stream()
+                .map(r -> String.valueOf(r.get("id")))
+                .toList();
+        if (ids.isEmpty()) return List.of();
+        Map<String, Transaction> byId = new java.util.HashMap<>();
+        jpa.findAllById(ids).forEach(t -> byId.put(t.getId(), t));
+        return ids.stream()
+                .map(byId::get)
+                .filter(java.util.Objects::nonNull)
+                .map(this::toView)
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public List<TransactionResponse> reviewQueue() {
-        return jpa.findByStatus("NEEDS_REVIEW").stream().map(DtoMapper::toResponse).toList();
+        return jpa.findByStatus("NEEDS_REVIEW").stream().map(this::toView).toList();
     }
 
     @Transactional(readOnly = true)
     public List<TransactionResponse> listRecent(int limit) {
-        return jpa.findAll(
-                org.springframework.data.domain.PageRequest.of(0, Math.max(1, Math.min(limit, 500)),
-                    org.springframework.data.domain.Sort.by(
-                        org.springframework.data.domain.Sort.Direction.DESC, "txDate")))
-            .map(DtoMapper::toResponse)
+        return jpa.findAll(PageRequest.of(0, Math.max(1, Math.min(limit, 500)),
+                Sort.by(Sort.Direction.DESC, "txDate")))
+            .map(this::toView)
             .toList();
     }
 
     @Transactional(readOnly = true)
     public Optional<TransactionResponse> findById(String id) {
-        return jpa.findById(id).map(DtoMapper::toResponse);
+        return jpa.findById(id).map(this::toView);
     }
 
     @Transactional
@@ -69,19 +98,9 @@ public class TransactionService {
         if (req.amount() == null || req.amount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Amount must be positive");
         }
-        if (req.categoryId() != null && !req.categoryId().isBlank()
-                && !refs.categoryExists(req.categoryId())) {
-            throw new IllegalArgumentException("Unknown category: " + req.categoryId());
-        }
-        if (req.personId() != null && !req.personId().isBlank()
-                && !refs.personExists(req.personId())) {
-            throw new IllegalArgumentException("Unknown person: " + req.personId());
-        }
-        if (req.accountId() != null && !req.accountId().isBlank()
-                && !refs.accountExists(req.accountId())) {
-            throw new IllegalArgumentException("Unknown account: " + req.accountId());
-        }
-        var tx = new Transaction(UUID.randomUUID().toString(), LocalDateTime.now(),
+        validateRefs(req.categoryId(), req.personId(), req.accountId());
+        LocalDateTime txDate = req.txDate() != null ? req.txDate() : LocalDateTime.now();
+        var tx = new Transaction(UUID.randomUUID().toString(), txDate,
             req.amount().setScale(2, RoundingMode.HALF_UP), req.type(), "MANUAL", "CONFIRMED");
         tx.setMerchant(req.merchant());
         tx.setCategoryId(blankToNull(req.categoryId()));
@@ -89,31 +108,117 @@ public class TransactionService {
         tx.setAccountId(blankToNull(req.accountId()));
         tx.setConfidence(BigDecimal.ONE);
         tx.setNotes(req.notes());
-        return DtoMapper.toResponse(jpa.save(tx));
+        return toView(jpa.save(tx));
     }
 
-    private static String blankToNull(String v) {
-        return v == null || v.isBlank() ? null : v;
+    /** Updates NEEDS_REVIEW or CONFIRMED transactions and persists user-correction MerchantRules. */
+    @Transactional
+    public TransactionResponse update(String id, UpdateTransactionRequest req) {
+        Transaction tx = jpa.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found: " + id));
+        validateRefs(req.categoryId(), req.personId(), req.accountId());
+        if (req.txDate() != null) tx.setTxDate(req.txDate());
+        if (req.amount() != null) {
+            BigDecimal nextAmt = req.amount().setScale(2, RoundingMode.HALF_UP);
+            if (tx.isSplit() && tx.getAmount() != null
+                    && tx.getAmount().setScale(2, RoundingMode.HALF_UP).compareTo(nextAmt) != 0) {
+                throw new IllegalArgumentException(
+                        "Clear or update transaction splits before changing transaction amount");
+            }
+            tx.setAmount(nextAmt);
+        }
+        if (req.type() != null && !req.type().isBlank()) tx.setType(req.type());
+        if (req.subtype() != null) tx.setSubtype(blankToNull(req.subtype()));
+        if (req.merchant() != null) tx.setMerchant(blankToNull(req.merchant()));
+        if (req.categoryId() != null) tx.setCategoryId(blankToNull(req.categoryId()));
+        if (req.personId() != null) tx.setPersonId(blankToNull(req.personId()));
+        if (req.accountId() != null) tx.setAccountId(blankToNull(req.accountId()));
+        if (req.linkedTransactionId() != null) tx.setLinkedTransactionId(blankToNull(req.linkedTransactionId()));
+        if (req.notes() != null) tx.setNotes(req.notes());
+        if (req.status() != null && !req.status().isBlank()) tx.setStatus(req.status());
+
+        jpa.save(tx);
+        if (helper != null) {
+            if (req.tags() != null) helper.setTagsInternal(id, req.tags());
+            if (Boolean.TRUE.equals(req.saveRule()) && tx.getMerchant() != null
+                    && !tx.getMerchant().isBlank() && tx.getCategoryId() != null) {
+                helper.upsertRule(tx.getMerchant(), tx.getCategoryId());
+            }
+        }
+        return toView(tx);
     }
 
     @Transactional
-    public void approve(String id) {
-        transition(id, "CONFIRMED", null);
+    public TransactionResponse setSplits(String id, List<SplitItemRequest> items) {
+        if (helper == null) throw new IllegalStateException("Split helper unavailable");
+        Transaction tx = jpa.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found: " + id));
+        return helper.replaceSplits(tx, items);
     }
 
     @Transactional
-    public void reject(String id) {
-        transition(id, "REJECTED", null);
+    public TransactionResponse setTags(String id, List<String> tags) {
+        if (helper == null) throw new IllegalStateException("Tag helper unavailable");
+        Transaction tx = jpa.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found: " + id));
+        helper.setTagsInternal(id, tags);
+        return toView(tx);
     }
 
     @Transactional
-    public void recategorize(String id, String categoryId) {
+    public Map<String, Object> bulkAction(BulkTransactionRequest req) {
+        int updated = 0;
+        for (String id : req.transactionIds()) {
+            if ("DELETE".equals(req.action())) {
+                if (repo.exists(id)) {
+                    if (cleanup != null) cleanup.deleteTransactionSafely(id);
+                    else repo.deleteById(id);
+                    updated++;
+                }
+                continue;
+            }
+            Optional<Transaction> opt = jpa.findById(id);
+            if (opt.isEmpty()) continue;
+            Transaction tx = opt.get();
+            switch (req.action()) {
+                case "CATEGORIZE" -> {
+                    if (req.categoryId() == null || !refs.categoryExists(req.categoryId())) {
+                        throw new IllegalArgumentException("Valid categoryId is required");
+                    }
+                    tx.setCategoryId(req.categoryId());
+                    tx.setStatus("CONFIRMED");
+                }
+                case "CONFIRM" -> tx.setStatus("CONFIRMED");
+                case "SET_TYPE" -> {
+                    if (req.type() == null || req.type().isBlank()) {
+                        throw new IllegalArgumentException("type is required");
+                    }
+                    tx.setType(req.type());
+                }
+                default -> throw new IllegalArgumentException("Unsupported action: " + req.action());
+            }
+            jpa.save(tx);
+            updated++;
+        }
+        return Map.of("updated", updated, "action", req.action());
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getSourceEvidence(String id) {
+        Transaction tx = jpa.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found: " + id));
+        return helper != null ? helper.sourceEvidence(tx) : Map.of("transactionId", tx.getId());
+    }
+
+    @Transactional public void approve(String id) { transition(id, "CONFIRMED", null); }
+    @Transactional public void reject(String id) { transition(id, "REJECTED", null); }
+    @Transactional public void recategorize(String id, String categoryId) {
         transition(id, "CONFIRMED", categoryId);
     }
 
     private void transition(String id, String status, String categoryId) {
         Transaction tx = jpa.findById(id)
-            .orElseThrow(() -> new IllegalArgumentException("Transaction not found: " + id));
+            .orElseThrow(() -> new ResourceNotFoundException("Transaction not found: " + id));
         if (!"NEEDS_REVIEW".equals(tx.getStatus())) {
             throw new IllegalStateException("Only NEEDS_REVIEW transactions can transition, was: " + tx.getStatus());
         }
@@ -124,22 +229,30 @@ public class TransactionService {
 
     @Transactional
     public void delete(String id) {
-        if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("Transaction ID must not be blank");
-        }
-
-        if (!repo.exists(id)) {
-            throw new IllegalArgumentException(
-                    "Transaction not found: " + id
-            );
-        }
-
-        int deleted = repo.deleteById(id);
-
-        if (deleted != 1) {
-            throw new IllegalStateException(
-                    "Unable to delete transaction: " + id
-            );
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("Transaction ID must not be blank");
+        if (!repo.exists(id)) throw new ResourceNotFoundException("Transaction not found: " + id);
+        if (cleanup != null) {
+            cleanup.deleteTransactionSafely(id);
+        } else if (repo.deleteById(id) != 1) {
+            throw new IllegalStateException("Unable to delete transaction: " + id);
         }
     }
+
+    private void validateRefs(String cat, String person, String account) {
+        if (cat != null && !cat.isBlank() && !refs.categoryExists(cat)) {
+            throw new IllegalArgumentException("Unknown category: " + cat);
+        }
+        if (person != null && !person.isBlank() && !refs.personExists(person)) {
+            throw new IllegalArgumentException("Unknown person: " + person);
+        }
+        if (account != null && !account.isBlank() && !refs.accountExists(account)) {
+            throw new IllegalArgumentException("Unknown account: " + account);
+        }
+    }
+
+    private TransactionResponse toView(Transaction tx) {
+        return helper != null ? helper.enrich(tx) : DtoMapper.toResponse(tx);
+    }
+
+    private static String blankToNull(String v) { return v == null || v.isBlank() ? null : v; }
 }

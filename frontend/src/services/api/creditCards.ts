@@ -1,4 +1,4 @@
-import { getJson, postJson, deleteVoid } from '../http/client';
+import { getJson, postJson, putJson, deleteVoid } from '../http/client';
 
 export interface CreditCard {
   id: string;
@@ -12,6 +12,11 @@ export interface CreditCard {
   billingCycleDay?: number;
   status: string;
   rewardRules?: string;
+  accountId?: string | null;
+  statementBalance?: number | null;
+  minDue?: number | null;
+  dueDay?: number | null;
+  creditLimit?: number | null;
   createdAt: string;
 }
 
@@ -26,8 +31,6 @@ export interface CardRecommendation {
   reason: string;
 }
 
-const API_ROOT = import.meta.env.VITE_API_BASE_URL || '';
-
 export function getCreditCards(): Promise<CreditCard[]> {
   return getJson<CreditCard[]>('/api/v1/credit-cards');
 }
@@ -36,21 +39,23 @@ export function createCreditCard(card: Partial<CreditCard>): Promise<CreditCard>
   return postJson<CreditCard>('/api/v1/credit-cards', card);
 }
 
-export async function updateCreditCard(id: string, card: Partial<CreditCard>): Promise<CreditCard> {
-  const response = await fetch(`${API_ROOT}/api/v1/credit-cards/${id}`, {
-    method: 'PUT',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(card),
-  });
-  if (!response.ok) throw new Error('Failed to update credit card');
-  return response.json() as Promise<CreditCard>;
+export function updateCreditCard(id: string, card: Partial<CreditCard>): Promise<CreditCard> {
+  return putJson<CreditCard>(`/api/v1/credit-cards/${encodeURIComponent(id)}`, card);
 }
 
 export function deleteCreditCard(id: string): Promise<void> {
-  return deleteVoid(`/api/v1/credit-cards/${id}`);
+  return deleteVoid(`/api/v1/credit-cards/${encodeURIComponent(id)}`);
+}
+
+export function recordCardPayment(
+  id: string,
+  payload: { amount: number; sourceAccountId?: string; paymentDate?: string; notes?: string },
+): Promise<CreditCard> {
+  return postJson<CreditCard>(`/api/v1/credit-cards/${encodeURIComponent(id)}/record-payment`, payload);
 }
 
 export function recommendCreditCard(category: string, amount: number): Promise<CardRecommendation[]> {
-  return getJson<CardRecommendation[]>(`/api/v1/credit-cards/recommend?category=${encodeURIComponent(category)}&amount=${amount}`);
+  return getJson<CardRecommendation[]>(
+    `/api/v1/credit-cards/recommend?category=${encodeURIComponent(category)}&amount=${amount}`,
+  );
 }

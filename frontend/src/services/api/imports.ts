@@ -1,5 +1,5 @@
 import { getJson, postForm, postJson } from '../http/client';
-import type { ImportBatchView, ImportResult, SyncStats } from '../../types/domain';
+import type { DuplicateCandidateView, ImportBatchView, ImportResult, SyncStats } from '../../types/domain';
 
 export function listBatches(limit = 5): Promise<ImportBatchView[]> {
   return getJson<ImportBatchView[]>(`/api/v1/import/batches?limit=${limit}`);
@@ -9,25 +9,32 @@ export function importPaste(messages: string): Promise<ImportResult> {
   return postJson<ImportResult>('/api/v1/import/paste', { messages });
 }
 
-export function importUpload(file: File): Promise<ImportResult> {
-  return postForm<ImportResult>('/api/v1/import/upload', { file });
+export function importUpload(file: File, password?: string): Promise<ImportResult> {
+  return postForm<ImportResult>('/api/v1/import/upload', { file, password });
 }
 
-/**
- * Hybrid sync API functions for iOS SMS import
- */
-
-/** Resync all raw messages against current rules */
 export function resyncMessages(): Promise<ImportResult> {
   return postJson<ImportResult>('/api/v1/import/resync', {});
 }
 
-/** Get comprehensive sync statistics */
 export function getSyncStats(): Promise<SyncStats> {
   return getJson<SyncStats>('/api/v1/import/sync-stats');
 }
 
-/** Import messages from file (iCloud export) */
 export function importFileSync(fileName: string, content: string): Promise<ImportResult> {
   return postJson<ImportResult>('/api/v1/import/file-sync', { fileName, content });
+}
+
+export function listDuplicates(): Promise<DuplicateCandidateView[]> {
+  return getJson<DuplicateCandidateView[]>('/api/v1/duplicates');
+}
+
+export function resolveDuplicate(
+  id: string,
+  resolution: 'MERGE' | 'KEPT_BOTH' | 'DISMISS',
+): Promise<{ status: string }> {
+  return postJson<{ status: string }>(
+    `/api/v1/duplicates/${encodeURIComponent(id)}/resolve?resolution=${resolution}`,
+    {},
+  );
 }

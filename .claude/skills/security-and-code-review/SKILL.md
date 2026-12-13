@@ -1,26 +1,37 @@
 ---
 name: security-and-code-review
-description: Guidelines for security reviews, checking authentication assumptions, input validation, CORS headers, secrets handling, and injection risks.
+description: Use when auditing code diffs or configurations for secrets exposure, Jakarta validation, SQL/prompt injection, CORS, headers, and architectural compliance.
 ---
 
 # Security and Code Review
 
-Use this skill when reviewing code changes for security vulnerabilities, architectural compliance, input validation, and defensive practices in Finance Tracker AI.
+## Scope
+Independent read-only review of Java backend, Flyway SQL, React frontend, Docker/Nginx configs, and `.claude/` artifacts.
 
-## Security Review Checklist
+## Prerequisites & Required References
+- Read [known-issues.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/known-issues.md) (`ISS-002`, `ISS-003`, `ISS-004`) and [DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md).
+- Inspect `CorsConfig.java`, `SecurityHeadersFilter.java`, `GlobalExceptionHandler.java`, `OAuthCallbackController.java`, and `application*.yml`.
 
-1. **Authentication & Authorization**:
-   - Note that no authentication or Spring Security is implemented; all endpoints are open on local network / container boundary. Do not introduce unauthorized assumptions or fake JWT tokens unless requested.
+## Workflow
+1. Inspect git diff or target files across backend, frontend, SQL, and Docker.
+2. Check **Secrets & PII**: ensure no API keys, OAuth client secrets, tokens, or private financial records are committed, logged, or copied into docs/memory (`ISS-002`).
+3. Check **Validation & Persistence**: verify Jakarta Validation (`@Valid`, `@NotNull`, `@DecimalMin`, etc.) on write DTOs, closed-world reference checks, and parameterized SQL (zero string concatenation).
+4. Check **Boundaries & Headers**: verify DTOs (not JPA entities) cross REST boundaries (`ISS-004`), `SecurityHeadersFilter` remains active, `CorsConfig` preserves `allowCredentials(false)`, and `GlobalExceptionHandler` suppresses stack traces.
+5. Check **AI Safety**: verify `AssistantLlm` implementations (`OpenRouterApiClient`, `OpenCodeApiClient`) remain read-only (`tools-enabled: false`) and sanitize untrusted model output.
+6. Check **Architecture & Maintainability**: verify thin controllers, no raw `fetch()` in React components, no duplication, and `checkstyle.xml` compliance.
 
-2. **Input Validation & Sanitization**:
-   - Ensure all write endpoints validate input using Jakarta Validation (`@Valid`, `@Validated`, `@NotNull`, `@NotBlank`, etc.).
-   - Verify closed-world reference checks in services to prevent dangling foreign keys or invalid reference IDs.
-   - Sanitize AI assistant model outputs against code injection or malicious prompt manipulation.
+## Restrictions
+- Note that the app intentionally has **no authentication / Spring Security** on its local/container boundary — do not invent fake JWT checks unless requested.
+- Never print secret values in review reports.
 
-3. **Headers & CORS**:
-   - Verify `SecurityHeadersFilter` headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, etc.).
-   - Verify CORS configuration in `CorsConfig` (`app.cors.allowed-origins`).
+## Verification Commands
+```bash
+git diff --stat
+cd frontend && npm run lint
+```
 
-4. **Secrets & Data Exposure**:
-   - Ensure no API keys, tokens, or credentials are hardcoded in code, commit messages, or Docker configuration.
-   - Verify that DTOs (not JPA entities) cross API boundaries, preventing accidental exposure of sensitive entity metadata.
+## Failure Handling
+Classify findings as `Critical`, `Medium`, or `Low` with exact `file:line` references; block merge/release on Critical or unresolved security issues.
+
+## Expected Deliverables
+Structured review verdict (`APPROVED` / `CHANGES_REQUESTED` / `REJECTED`) with prioritized findings and remediation steps.

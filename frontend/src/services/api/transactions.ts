@@ -1,4 +1,4 @@
-import { deleteVoid, getJson, postJson } from '../http/client';
+import { deleteVoid, getJson, patchJson, postJson, putJson } from '../http/client';
 import type {
   Account,
   Category,
@@ -14,13 +14,37 @@ export interface CreateTransactionPayload {
   personId?: string;
   accountId?: string;
   notes?: string;
+  txDate?: string;
+}
+
+export interface UpdateTransactionPayload {
+  txDate?: string;
+  amount?: number;
+  type?: string;
+  subtype?: string;
+  merchant?: string;
+  categoryId?: string;
+  personId?: string;
+  accountId?: string;
+  linkedTransactionId?: string;
+  notes?: string;
+  status?: string;
+  saveRule?: boolean;
+  tags?: string[];
 }
 
 export interface SearchTransactionsPayload {
   merchant?: string;
   categoryId?: string;
+  personId?: string;
+  accountId?: string;
   status?: string;
+  type?: string;
+  tag?: string;
+  fromDate?: string;
+  toDate?: string;
   limit?: number;
+  ids?: string[];
 }
 
 export interface TransactionsView {
@@ -42,6 +66,39 @@ export function createTransaction(
   payload: CreateTransactionPayload,
 ): Promise<TransactionResponse> {
   return postJson<TransactionResponse>('/api/v1/transactions', payload);
+}
+
+export function updateTransaction(
+  id: string,
+  payload: UpdateTransactionPayload,
+): Promise<TransactionResponse> {
+  return patchJson<TransactionResponse>(
+    `/api/v1/transactions/${encodeURIComponent(id)}`,
+    payload,
+  );
+}
+
+export function setTransactionSplits(
+  id: string,
+  splits: Array<{ categoryId: string; amount: number; notes?: string }>,
+): Promise<TransactionResponse> {
+  return putJson<TransactionResponse>(
+    `/api/v1/transactions/${encodeURIComponent(id)}/splits`,
+    splits,
+  );
+}
+
+export function bulkTransactions(payload: {
+  transactionIds: string[];
+  action: 'CATEGORIZE' | 'CONFIRM' | 'DELETE' | 'SET_TYPE';
+  categoryId?: string;
+  type?: string;
+}): Promise<{ updated: number; action: string }> {
+  return postJson('/api/v1/transactions/bulk', payload);
+}
+
+export function getTransactionSource(id: string): Promise<Record<string, unknown>> {
+  return getJson(`/api/v1/transactions/${encodeURIComponent(id)}/source`);
 }
 
 export function deleteTransaction(id: string): Promise<void> {

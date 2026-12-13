@@ -1,34 +1,41 @@
 ---
 name: react-ui-engineering
-description: Engineering guidelines for the React 19 SPA, TypeScript, Vite, TanStack Query, React Hook Form + Zod, centralized HTTP client, and CSS design tokens.
+description: Use when developing, refactoring, or styling React 19 / TypeScript components, TanStack Query hooks, Zod forms, API services, or Capacitor UI in frontend/.
 ---
 
 # React UI Engineering
 
-Use this skill when developing, refactoring, or styling frontend components and feature pages in the Finance Tracker AI React SPA (`frontend/`).
+## Scope
+Frontend TypeScript/React SPA and Vitest tests under `frontend/`.
 
-## Engineering Rules & Conventions
+## Prerequisites & Required References
+- Read [architecture.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/architecture.md) and [tech-stack.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/tech-stack.md).
+- Inspect `frontend/src/services/http/client.ts`, `frontend/src/types/domain.ts`, and `frontend/src/app/router.tsx`.
 
-1. **Stack & Tooling**:
-   - React 19.3.0, TypeScript 5.9.3, Vite 8.3.2, React Router DOM 7.18.4, TanStack Query 5.102.8, React Hook Form 7.89.0, Zod 4.6.5.
-   - Vitest + JSDOM for unit testing (`npm test`), ESLint (`npm run lint`), Prettier (`npm run format:check`).
+## Workflow
+1. Add or update TypeScript interfaces in `frontend/src/types/domain.ts` matching backend DTOs.
+2. Add typed API methods in `frontend/src/services/api/<feature>.ts` using `client.ts` (`getJson`, `postJson`, `postNoBodyJson`, `postVoid`, `deleteVoid`, `postForm`).
+3. Implement feature UI under `frontend/src/features/<feature>/` with TanStack Query (`useQuery`/`useMutation`), React Hook Form + Zod, and `useToast`.
+4. Handle `LoadingState`, `ErrorState` (with Retry), and `EmptyState` using shared primitives from `frontend/src/components/common/`.
+5. Register routes under `<AppShell />` in `frontend/src/app/router.tsx` (13 current routes) and links in `components/layout/Navigation.tsx`.
+6. Add or update Vitest tests in `frontend/tests/`.
 
-2. **Centralized HTTP Client**:
-   - All API calls must go through `frontend/src/services/http/client.ts` (`getJson`, `postJson`, `postNoBodyJson`, `postVoid`, `deleteVoid`, `postForm`).
-   - Never call raw `fetch()` directly inside reusable components or feature pages.
-   - Use feature API service modules under `frontend/src/services/api/` targeting `/api/v1` JSON endpoints.
+## Implementation Standards
+- **Stack:** React 19.3.0, TypeScript 5.9.3, Vite 8.3.2, TanStack Query 5.102.8, React Hook Form 7.89.0, Zod 4.6.5, Capacitor 8.5.3 (`@capacitor/core`, `@capacitor/ios` for iOS SMS import via `plugins/sms-import.ts`).
+- **Styling:** Use CSS tokens and classes in `frontend/src/styles/index.css` (no Tailwind CSS).
+- **HTTP & CORS:** `client.ts` uses `credentials: 'same-origin'` and `VITE_API_BASE_URL || ''`.
 
-3. **State Management & Forms**:
-   - Use TanStack Query (`useQuery` / `useMutation`) for server state. Invalidate relevant query keys upon successful mutations.
-   - Use React Hook Form + Zod schema validation for forms, reporting errors via `useToast`.
+## Restrictions
+- Never call raw `fetch()` inside components or pages.
+- Never use `any` where domain types apply, and never edit `node_modules/`.
 
-4. **UI States & Primitives**:
-   - Every data-fetching page must handle three distinct states: `LoadingState`, `ErrorState` (with a Retry button), and `EmptyState`.
-   - Use shared UI components from `frontend/src/components/common/` (`Card`, `Button`, `Badge`, `Toast`, `ConfirmDialog`, `Input`, `Select`, etc.).
+## Verification Commands
+```bash
+cd frontend && npm run lint && npm test && npm run build
+```
 
-5. **Styling & Routing**:
-   - Use design tokens and CSS classes defined in `frontend/src/styles/index.css` (yellow brand `#eab308`/`#ca8a04`, slate text, ivory background `#fefce8`). No Tailwind CSS in the React SPA.
-   - Register routes in `frontend/src/app/router.tsx` nested under `<AppShell/>`.
+## Failure Handling
+If `tsc -b`, ESLint, or Vitest fails, fix type mismatches against `domain.ts`, resolve lint warnings/errors, and re-run the full three-command frontend gate.
 
-6. **Build Verification**:
-   - Run `cd frontend && npm run lint && npm test && npm run build` (`tsc -b && vite build`) to verify frontend integrity.
+## Expected Deliverables
+Updated `frontend/src/` and `frontend/tests/` files plus verified `lint`, `test`, and `build` command outputs.

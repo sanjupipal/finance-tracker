@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="claude:viewport-fit-sides" content="cover">
+    <title>Finance Tracker AI Redesign</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+    <style>
+        /* Design Plan: Modern FinTech Minimal / Emerald & Slate */
+        :root {
+            --bg: #f8fafc;
+            --fg: #0f172a;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
+            --primary: #059669;
+            --primary-light: #ecfdf5;
+            --primary-dark: #047857;
+            --accent: #2563eb;
+            --muted: #64748b;
+            --sidebar-bg: #0f172a;
+            --sidebar-fg: #94a3b8;
+            --sidebar-active-bg: #1e293b;
+            --sidebar-active-fg: #34d399;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --code-bg: #f1f5f9;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            font-variant-numeric: tabular-nums;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #090d16;
+                --fg: #f8fafc;
+                --card-bg: #131c2e;
+                --border: #1e293b;
+                --primary: #34d399;
+                --primary-light: #064e3b;
+                --primary-dark: #10b981;
+                --accent: #60a5fa;
+                --muted: #94a3b8;
+                --sidebar-bg: #070a12;
+                --sidebar-fg: #94a3b8;
+                --sidebar-active-bg: #131c2e;
+                --sidebar-active-fg: #34d399;
+                --code-bg: #1a2333;
+                --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+                color-scheme: dark;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --bg: #090d16;
+            --fg: #f8fafc;
+            --card-bg: #131c2e;
+            --border: #1e293b;
+            --primary: #34d399;
+            --primary-light: #064e3b;
+            --primary-dark: #10b981;
+            --accent: #60a5fa;
+            --muted: #94a3b8;
+            --sidebar-bg: #070a12;
+            --sidebar-fg: #94a3b8;
+            --sidebar-active-bg: #131c2e;
+            --sidebar-active-fg: #34d399;
+            --code-bg: #1a2333;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+            color-scheme: dark;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--fg);
+            margin: 0;
+            padding-left: max(16px, env(safe-area-inset-left, 0px));
+            padding-right: max(16px, env(safe-area-inset-right, 0px));
+            padding-top: max(20px, env(safe-area-inset-top, 0px));
+            padding-bottom: max(40px, env(safe-area-inset-bottom, 0px));
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::after {
+            content: "";
+            position: absolute;
+            top: 0; right: 0; width: 6px; height: 100%;
+            background: linear-gradient(to bottom, var(--primary), var(--accent));
+        }
+
+        h1 {
+            font-size: 2.25rem;
+            font-weight: 800;
+            margin: 0 0 0.5rem 0;
+            letter-spacing: -0.03em;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 1.1rem;
+            margin: 0 0 1.5rem 0;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+            margin-bottom: 2rem;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--fg);
+            padding: 0.6rem 1.25rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active, .tab-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        section {
+            display: none;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 0;
+            margin-bottom: 1rem;
+            color: var(--fg);
+            letter-spacing: -0.02em;
+        }
+
+        h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-top: 0;
+            margin-bottom: 0.75rem;
+            color: var(--fg);
+        }
+
+        p, li {
+            color: var(--muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        ul {
+            margin: 0.5rem 0;
+            padding-left: 1.25rem;
+        }
+
+        li {
+            margin-bottom: 0.35rem;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .badge.warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: #d97706;
+        }
+
+        .badge.danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--code-bg);
+            color: var(--muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--code-bg);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--fg);
+            margin: 0.5rem 0;
+        }
+
+        .mockup-nav {
+            background: var(--sidebar-bg);
+            color: var(--sidebar-fg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        .mockup-nav-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .mockup-nav-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #64748b;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .mockup-nav-item {
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            margin-bottom: 0.25rem;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .mockup-nav-item:hover, .mockup-nav-item.active {
+            background: var(--sidebar-active-bg);
+            color: var(--sidebar-active-fg);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <span class="badge">UI/UX Redesign & Information Architecture Specification</span>
+        <h1>Finance Tracker AI</h1>
+        <p class="subtitle">Comprehensive UX Audit, Workflow Redesign, Information Architecture, and Design System Specification</p>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('audit', event)">1. UX Audit</button>
+            <button class="tab-btn" onclick="switchTab('ia', event)">2. Information Architecture</button>
+            <button class="tab-btn" onclick="switchTab('dashboard', event)">3. Dashboard Command Center</button>
+            <button class="tab-btn" onclick="switchTab('pages', event)">4. Page Redesigns</button>
+            <button class="tab-btn" onclick="switchTab('tokens', event)">5. Design Tokens & System</button>
+        </div>
+    </header>
+
+    <!-- Tab 1: UX Audit -->
+    <section id="audit" class="active">
+        <div class="grid-2">
+            <div class="card">
+                <h3>Current Application UX Strengths</h3>
+                <ul>
+                    <li>Robust backend calculation engine (`BigDecimal` precision).</li>
+                    <li>Automated SMS and Gmail ingestion pipeline with multi-page pagination.</li>
+                    <li>Clean functional integration across transactions, budgets, investments, and goals.</li>
+                    <li>Solid React 19 + TanStack Query architecture.</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h3>Identified Usability & Navigation Gaps</h3>
+                <ul>
+                    <li><strong>Flat Navigation Menu:</strong> 10+ items crammed into a single top-level navbar row without categorization.</li>
+                    <li><strong>Discoverability:</strong> Advanced features (Mailbox sync, Credit Card rewards, Subscriptions) buried or hard to locate.</li>
+                    <li><strong>Mobile Experience:</strong> Basic hamburger menu lacks smooth hierarchy and quick-action shortcuts.</li>
+                    <li><strong>Information Density:</strong> Dashboard cards are isolated widgets rather than a cohesive financial command center.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Route & Navigation Audit Matrix</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Route</th>
+                        <th>Current Label</th>
+                        <th>Proposed Group</th>
+                        <th>Usability Assessment & Recommendation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>/dashboard</code></td>
+                        <td>Dashboard</td>
+                        <td>Overview</td>
+                        <td>Needs restructuring into a command center with cash-flow runway and net worth widgets.</td>
+                    </tr>
+                    <tr>
+                        <td><code>/budget</code></td>
+                        <td>Budget</td>
+                        <td>Money Management</td>
+                        <td>Add category-level progress bars and planned vs actual comparison.</td>
+                    </tr>
+                    <tr>
+                        <td><code>/mailbox</code></td>
+                        <td>Mailbox</td>
+                        <td>Accounts & Data</td>
+                        <td>Elevate connection status, last sync timestamp, and error recovery actions.</td>
+                    </tr>
+                    <tr>
+                        <td><code>/credit-cards</code></td>
+                        <td>Credit Cards</td>
+                        <td>Cards & Rewards</td>
+                        <td>Group with rewards and merchant lookup tools.</td>
+                    </tr>
+                    <tr>
+                        <td><code>/subscriptions</code></td>
+                        <td>Subscriptions</td>
+                        <td>Money Management</td>
+                        <td>Combine recurring payments and subscription renewal radar into a unified view.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Tab 2: Information Architecture -->
+    <section id="ia">
+        <div class="grid-2">
+            <div class="card">
+                <h3>New Workflow-Driven Information Architecture</h3>
+                <p>We restructure the application into 6 cohesive domain groups based on user intent:</p>
+                <ul>
+                    <li><strong>Overview:</strong> Dashboard, Financial Health, Recent Activity.</li>
+                    <li><strong>Money Management:</strong> Transactions, Budgets, Recurring Payments, Bills & Subscriptions.</li>
+                    <li><strong>Financial Intelligence:</strong> AI Assistant, Spending Insights, Cash Flow Forecast.</li>
+                    <li><strong>Accounts & Data:</strong> Connected Mailboxes, Sync Status, Financial Source Documents.</li>
+                    <li><strong>Wealth & Planning:</strong> Net Worth, Investments, Loans/EMIs, Financial Goals.</li>
+                    <li><strong>Cards & Rewards:</strong> Credit Card Portfolio, Reward Multipliers, "Which Card to Use" Tool.</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h3>Desktop Sidebar Navigation Preview</h3>
+                <div class="mockup-nav">
+                    <div class="mockup-nav-group">
+                        <div class="mockup-nav-title">Overview</div>
+                        <div class="mockup-nav-item active">⚡ Financial Dashboard</div>
+                        <div class="mockup-nav-item">📊 Financial Health</div>
+                    </div>
+                    <div class="mockup-nav-group">
+                        <div class="mockup-nav-title">Money Management</div>
+                        <div class="mockup-nav-item">💸 Transactions</div>
+                        <div class="mockup-nav-item">🎯 Budgets & Expenses</div>
+                        <div class="mockup-nav-item">🔄 Recurring & Subscriptions</div>
+                    </div>
+                    <div class="mockup-nav-group">
+                        <div class="mockup-nav-title">Cards & Rewards</div>
+                        <div class="mockup-nav-item">💳 Credit Card Portfolio</div>
+                        <div class="mockup-nav-item">🛍️ Which Card to Use?</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tab 3: Dashboard Command Center -->
+    <section id="dashboard">
+        <div class="grid-3">
+            <div class="card">
+                <div class="badge">Monthly Income</div>
+                <div class="metric-value">₹1,45,000</div>
+                <p class="muted">+8.4% vs last month</p>
+            </div>
+            <div class="card">
+                <div class="badge warning">Total Expenses</div>
+                <div class="metric-value">₹82,450</div>
+                <p class="muted">68% of monthly budget</p>
+            </div>
+            <div class="card">
+                <div class="badge">Net Savings Rate</div>
+                <div class="metric-value">43.1%</div>
+                <p class="muted">+₹62,550 saved this month</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Financial Command Center Architecture</h3>
+            <p>The redesigned dashboard prioritizes actionable intelligence:</p>
+            <ul>
+                <li><strong>Cash-Flow Runway Gauge:</strong> Predicts 30/60/90-day cash runway based on fixed recurring income and expenses.</li>
+                <li><strong>Budget Guardrails:</strong> Visual warning indicators when any category reaches 80% utilization.</li>
+                <li><strong>Mailbox Sync Health Banner:</strong> Real-time status indicator showing last successful Gmail/SMS synchronization with one-click retry.</li>
+                <li><strong>Recent Activity Feed:</strong> Instant drill-down into categorized transactions with search and filter shortcuts.</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- Tab 4: Page Redesigns -->
+    <section id="pages">
+        <div class="grid-2">
+            <div class="card">
+                <h3>Transactions & Ingestion</h3>
+                <p>Enhanced with multi-column filtering by account, person (<code>P01</code>/<code>P02</code>), date range, and status (<code>CONFIRMED</code>, <code>NEEDS_REVIEW</code>). Inline categorization and duplicate detection warnings.</p>
+            </div>
+            <div class="card">
+                <h3>Mailbox & Data Sync</h3>
+                <p>Transparent sync health center displaying messages discovered, statements processed, skipped duplicates, and last sync timestamps with secure OAuth disconnect controls.</p>
+            </div>
+            <div class="card">
+                <h3>Credit Card Rewards</h3>
+                <p>Centralized hub managing credit card portfolios, annual fee ROI tracking, and the interactive "Which Card to Use?" merchant checkout lookup widget.</p>
+            </div>
+            <div class="card">
+                <h3>AI Finance Assistant</h3>
+                <p>Context-aware conversational interface with suggested prompts, evidence-based citations, and quick links to underlying ledger transactions.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tab 5: Design Tokens -->
+    <section id="tokens">
+        <div class="grid-2">
+            <div class="card">
+                <h3>Color Palette Tokens</h3>
+                <ul>
+                    <li><strong>Primary (Emerald):</strong> <code>#059669</code> (Light), <code>#34d399</code> (Dark)</li>
+                    <li><strong>Accent (Blue):</strong> <code>#2563eb</code></li>
+                    <li><strong>Background:</strong> <code>#f8fafc</code> (Light), <code>#090d16</code> (Dark)</li>
+                    <li><strong>Card Surface:</strong> <code>#ffffff</code> (Light), <code>#131c2e</code> (Dark)</li>
+                    <li><strong>Success / Warning / Danger:</strong> <code>#10b981</code>, <code>#f59e0b</code>, <code>#ef4444</code></li>
+                </ul>
+            </div>
+            <div class="card">
+                <h3>Typography & Spacing System</h3>
+                <ul>
+                    <li><strong>Display Font:</strong> 'Plus Jakarta Sans', system-ui, sans-serif.</li>
+                    <li><strong>Monospace Font (Data/Amounts):</strong> 'JetBrains Mono', monospace.</li>
+                    <li><strong>Spacing Scale:</strong> 4px base multiplier (`8px`, `12px`, `16px`, `24px`, `32px`).</li>
+                    <li><strong>Border Radius:</strong> 12px (Cards), 8px (Buttons/Inputs).</li>
+                    <li><strong>Accessibility:</strong> WCAG 2.2 AA compliant contrast ratios across light and dark themes.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+    function switchTab(tabId, evt) {
+        document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        evt.currentTarget.classList.add('active');
+    }
+</script>
+</body>
+</html>

@@ -17,7 +17,14 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: docker
 
-      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-*}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      APP_AUTH_MODE: ${APP_AUTH_MODE:-none}
+      APP_API_TOKEN: ${APP_API_TOKEN:-}
+      APP_TOKEN_ENCRYPTION_KEY: ${APP_TOKEN_ENCRYPTION_KEY:-NeUBkvn38k5wN4gFKWuYm7lpmlbY9o7hAnLDPYP5pww=}
+      APP_DOCUMENT_PASSWORD_KEY: ${APP_DOCUMENT_PASSWORD_KEY:-}
+      APP_DOCUMENT_PASSWORD_KEY_VERSION: ${APP_DOCUMENT_PASSWORD_KEY_VERSION:-1}
+      APP_DOCUMENT_PASSWORD_PREVIOUS_KEYS: ${APP_DOCUMENT_PASSWORD_PREVIOUS_KEYS:-}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:3000}
 
       # AI provider: openrouter | opencode | none
       AI_PROVIDER: ${AI_PROVIDER:-openrouter}
@@ -33,12 +40,19 @@ services:
 
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8080/api/v1/mailbox/callback}
 
       SPRING_DATASOURCE_URL: jdbc:sqlite:/app/data/finance-tracker-ai.db
 
     volumes:
       - finance_data:/app/data
 
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/v1/health HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n' >&3 && grep -q '200' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
 
   frontend:
     build:
@@ -49,14 +63,18 @@ services:
     restart: unless-stopped
 
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
     ports:
       - "3000:80"
 
-networks:
-  finance-network:
-    driver: bridge
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
 
 volumes:
   finance_data:

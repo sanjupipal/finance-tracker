@@ -28,6 +28,6 @@ export function getSubscriptions(): Promise<SubscriptionView[]> {
   return getJson<SubscriptionView[]>('/api/v1/subscriptions');
 }
 
-export function getBriefing(yearMonth = '2026-09'): Promise<BriefingResponse> {
+export function getBriefing(yearMonth = new Date().toISOString().slice(0, 7)): Promise<BriefingResponse> {
   return getJson<BriefingResponse>(`/api/v1/assistant/briefing?yearMonth=${encodeURIComponent(yearMonth)}`);
 }

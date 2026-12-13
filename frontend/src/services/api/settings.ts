@@ -1,4 +1,4 @@
-import { getJson, postJson } from '../http/client';
+import { deleteVoid, getJson, postJson, putJson } from '../http/client';
 import type {
   Account,
   BackupResult,
@@ -29,20 +29,62 @@ export function createPerson(name: string, monthlyIncome: string): Promise<Perso
   });
 }
 
+export function updatePerson(id: string, name: string, monthlyIncome: number): Promise<Person> {
+  return putJson<Person>(`/api/v1/settings/person/${encodeURIComponent(id)}`, { name, monthlyIncome });
+}
+
 export function createAccount(
   name: string,
   institution: string,
   accountType: string,
+  extra?: { personId?: string; currentBalance?: number; creditLimit?: number; includeInSafeToSpend?: boolean },
 ): Promise<Account> {
-  return postJson<Account>('/api/v1/settings/account', { name, institution, accountType });
+  return postJson<Account>('/api/v1/settings/account', {
+    name,
+    institution,
+    accountType,
+    ...(extra || {}),
+  });
 }
 
-export function createRule(
+export function updateAccount(
+  id: string,
+  payload: {
+    name: string;
+    institution: string;
+    accountType: string;
+    personId?: string;
+    currentBalance?: number;
+    creditLimit?: number;
+    includeInSafeToSpend?: boolean;
+  },
+): Promise<Account> {
+  return putJson<Account>(`/api/v1/settings/account/${encodeURIComponent(id)}`, payload);
+}
+
+export function archiveAccount(id: string): Promise<void> {
+  return deleteVoid(`/api/v1/settings/account/${encodeURIComponent(id)}`);
+}
+
+export function createRule(pattern: string, merchantName: string, categoryId: string): Promise<RuleView> {
+  return postJson<RuleView>('/api/v1/settings/rule', { pattern, merchantName, categoryId });
+}
+
+export function updateRule(
+  id: string,
   pattern: string,
   merchantName: string,
   categoryId: string,
 ): Promise<RuleView> {
-  return postJson<RuleView>('/api/v1/settings/rule', { pattern, merchantName, categoryId });
+  return putJson<RuleView>(`/api/v1/settings/rule/${encodeURIComponent(id)}`, {
+    pattern,
+    merchantName,
+    categoryId,
+  });
+}
+
+export function deleteRule(id: string): Promise<void> {
+  return deleteVoid(`/api/v1/settings/rule/${encodeURIComponent(id)}`);
 }
 
 export function exportBackup(): Promise<Record<string, unknown>> {

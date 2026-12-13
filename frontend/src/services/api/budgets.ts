@@ -9,7 +9,11 @@ export interface CreateBudgetPayload {
 
 export interface ZeroBaseResponse {
   totalIncome: number;
+  configuredIncome?: number;
+  planningIncome?: number;
   totalAllocated: number;
+  committedBills?: number;
+  goalTargets?: number;
   unallocated: number;
 }
 
@@ -23,6 +27,13 @@ export function getZeroBaseBudget(yearMonth: string): Promise<ZeroBaseResponse> 
 
 export function createOrUpdateBudget(payload: CreateBudgetPayload): Promise<BudgetResponse> {
   return postJson<BudgetResponse>('/api/v1/budgets', payload);
+}
+
+export function copyPreviousBudgets(yearMonth: string): Promise<BudgetResponse[]> {
+  return postJson<BudgetResponse[]>(
+    `/api/v1/budgets/copy-previous?yearMonth=${encodeURIComponent(yearMonth)}`,
+    {},
+  );
 }
 
 export function deleteBudget(id: string): Promise<void> {

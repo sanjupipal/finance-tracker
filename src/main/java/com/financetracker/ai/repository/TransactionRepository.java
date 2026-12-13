@@ -1,5 +1,9 @@
 package com.financetracker.ai.repository;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -7,42 +11,105 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class TransactionRepository {
+    private static final DateTimeFormatter SQL_DT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private final JdbcTemplate jdbc;
-    public TransactionRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    public TransactionRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
 
     public List<Map<String, Object>> search(String merchant, String categoryId, String personId,
             String accountId, String status, String fromDate, String toDate, int limit) {
-        StringBuilder sql = new StringBuilder("SELECT * FROM transactions WHERE 1=1");
-        java.util.List<Object> args = new java.util.ArrayList<>();
-        if (merchant != null && !merchant.isBlank()) { sql.append(" AND merchant LIKE ?"); args.add("%" + merchant + "%"); }
-        if (categoryId != null && !categoryId.isBlank()) { sql.append(" AND category_id=?"); args.add(categoryId); }
-        if (personId != null && !personId.isBlank()) { sql.append(" AND person_id=?"); args.add(personId); }
-        if (accountId != null && !accountId.isBlank()) { sql.append(" AND account_id=?"); args.add(accountId); }
-        if (status != null && !status.isBlank()) { sql.append(" AND status=?"); args.add(status); }
-        if (fromDate != null && !fromDate.isBlank()) { sql.append(" AND tx_date>=?"); args.add(fromDate); }
-        if (toDate != null && !toDate.isBlank()) { sql.append(" AND tx_date<=?"); args.add(toDate); }
-        sql.append(" ORDER BY tx_date DESC LIMIT ?");
+        return search(merchant, categoryId, personId, accountId, status,
+                fromDate, toDate, null, null, limit);
+    }
+
+    public List<Map<String, Object>> search(String merchant, String categoryId, String personId,
+            String accountId, String status, String fromDate, String toDate,
+            String type, String tag, int limit) {
+        return search(merchant, categoryId, personId, accountId, status,
+                fromDate, toDate, type, tag, null, limit);
+    }
+
+    public List<Map<String, Object>> search(String merchant, String categoryId, String personId,
+            String accountId, String status, String fromDate, String toDate,
+            String type, String tag, List<String> ids, int limit) {
+        StringBuilder sql = new StringBuilder(
+                "SELECT t.*, c.name AS category_name FROM transactions t "
+                + "LEFT JOIN categories c ON c.id = t.category_id WHERE 1=1");
+        List<Object> args = new ArrayList<>();
+        if (ids != null && !ids.isEmpty()) {
+            List<String> clean = ids.stream().filter(id -> id != null && !id.isBlank()).limit(100).toList();
+            if (!clean.isEmpty()) {
+                sql.append(" AND t.id IN (");
+                for (int i = 0; i < clean.size(); i++) {
+                    if (i > 0) sql.append(',');
+                    sql.append('?');
+                    args.add(clean.get(i).trim());
+                }
+                sql.append(')');
+            }
+        }
+        if (merchant != null && !merchant.isBlank()) {
+            sql.append(" AND (UPPER(t.merchant) LIKE UPPER(?) OR UPPER(COALESCE(t.notes,'')) LIKE UPPER(?))");
+            String like = "%" + merchant.trim() + "%";
+            args.add(like);
+            args.add(like);
+        }
+        if (categoryId != null && !categoryId.isBlank()) {
+            String cat = categoryId.trim();
+            if ("UNCATEGORIZED".equalsIgnoreCase(cat)) {
+                sql.append(" AND ((COALESCE(t.is_split, 0) = 0"
+                        + " AND (t.category_id IS NULL OR t.category_id = ''"
+                        + " OR t.category_id = 'UNCATEGORIZED'))"
+                        + " OR (t.is_split = 1 AND EXISTS (SELECT 1 FROM transaction_splits ts"
+                        + " WHERE ts.transaction_id = t.id AND (ts.category_id IS NULL"
+                        + " OR ts.category_id = '' OR ts.category_id = 'UNCATEGORIZED'))))");
+            } else {
+                sql.append(" AND ((COALESCE(t.is_split, 0) = 0 AND t.category_id = ?)"
+                        + " OR EXISTS (SELECT 1 FROM transaction_splits ts"
+                        + " WHERE ts.transaction_id = t.id AND ts.category_id = ?))");
+                args.add(cat);
+                args.add(cat);
+            }
+        }
+        if (personId != null && !personId.isBlank() && !"ALL".equalsIgnoreCase(personId)) {
+            if ("SHARED".equalsIgnoreCase(personId)) {
+                sql.append(" AND t.person_id IS NULL");
+            } else {
+                sql.append(" AND t.person_id=?");
+                args.add(personId);
+            }
+        }
+        if (accountId != null && !accountId.isBlank()) {
+            sql.append(" AND t.account_id=?");
+            args.add(accountId);
+        }
+        if (status != null && !status.isBlank()) {
+            sql.append(" AND t.status=?");
+            args.add(status);
+        }
+        if (type != null && !type.isBlank()) {
+            sql.append(" AND t.type=?");
+            args.add(type);
+        }
+        if (fromDate != null && !fromDate.isBlank()) {
+            sql.append(" AND t.tx_date>=?");
+            args.add(fromDate.trim().length() == 10 ? fromDate.trim() + " 00:00:00" : fromDate.trim());
+        }
+        if (toDate != null && !toDate.isBlank()) {
+            sql.append(" AND t.tx_date<=?");
+            args.add(toDate.trim().length() == 10 ? toDate.trim() + " 23:59:59" : toDate.trim());
+        }
+        if (tag != null && !tag.isBlank()) {
+            sql.append(" AND EXISTS (SELECT 1 FROM transaction_tags tt JOIN tags tg ON tg.id=tt.tag_id "
+                    + "WHERE tt.transaction_id=t.id AND tg.slug=?)");
+            args.add(tag.trim().toLowerCase());
+        }
+        sql.append(" ORDER BY t.tx_date DESC LIMIT ?");
         args.add(Math.max(1, Math.min(limit, 500)));
         return jdbc.queryForList(sql.toString(), args.toArray());
-    }
-
-    public int insert(Map<String, Object> tx) {
-        return jdbc.update("""
-            INSERT INTO transactions (id, tx_date, amount, currency, type, merchant, category_id,
-            person_id, account_id, payment_method, reference_id, source, raw_message_id,
-            confidence, status, notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            tx.get("id"), tx.get("txDate"), tx.get("amount"), tx.getOrDefault("currency", "INR"),
-            tx.get("type"), tx.get("merchant"), tx.get("categoryId"), tx.get("personId"),
-            tx.get("accountId"), tx.get("paymentMethod"), tx.get("referenceId"), tx.get("source"),
-            tx.get("rawMessageId"), tx.getOrDefault("confidence", 1.0), tx.get("status"), tx.get("notes"));
-    }
-
-    public int updateStatus(String id, String status) {
-        return jdbc.update("UPDATE transactions SET status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", status, id);
-    }
-
-    public int updateCategory(String id, String categoryId) {
-        return jdbc.update("UPDATE transactions SET category_id=?, status='CONFIRMED', updated_at=CURRENT_TIMESTAMP WHERE id=?", categoryId, id);
     }
 
     public boolean exists(String id) {
@@ -50,15 +117,37 @@ public class TransactionRepository {
         return c != null && c > 0;
     }
 
-    public List<Map<String, Object>> findFingerprintDuplicates(java.math.BigDecimal amount, String merchant, String accountId) {
+    /** Window around parsed txDate (±48h) so historical backfills dedup accurately. */
+    public List<Map<String, Object>> findFingerprintDuplicates(
+            BigDecimal amount, String merchant, String accountId, LocalDateTime parsedTxDate) {
+        LocalDateTime anchor = parsedTxDate != null ? parsedTxDate : LocalDateTime.now();
+        String start = anchor.minusHours(48).format(SQL_DT);
+        String end = anchor.plusHours(48).format(SQL_DT);
+        String m = merchant != null ? merchant.trim() : "";
+        if (m.length() < 2) {
+            return jdbc.queryForList("""
+                SELECT * FROM transactions
+                WHERE status <> 'REJECTED'
+                  AND amount = ?
+                  AND (account_id = ? OR (account_id IS NULL AND ? IS NULL))
+                  AND tx_date >= ? AND tx_date <= ?
+                  AND LENGTH(TRIM(COALESCE(merchant,''))) < 2""",
+                amount, accountId, accountId, start, end);
+        }
         return jdbc.queryForList("""
-            SELECT * FROM transactions WHERE amount=? AND merchant=? AND (account_id=? OR (account_id IS NULL AND ? IS NULL))
-            AND datetime(tx_date) >= datetime('now','-2 hours')""", amount, merchant, accountId, accountId);
+            SELECT * FROM transactions
+            WHERE status <> 'REJECTED'
+              AND amount = ?
+              AND (account_id = ? OR (account_id IS NULL AND ? IS NULL))
+              AND tx_date >= ? AND tx_date <= ?
+              AND LENGTH(TRIM(COALESCE(merchant,''))) >= 2
+              AND (UPPER(merchant) = UPPER(?)
+                   OR UPPER(merchant) LIKE UPPER(?)
+                   OR UPPER(?) LIKE '%' || UPPER(merchant) || '%')""",
+            amount, accountId, accountId, start, end, m, "%" + m + "%", m);
     }
 
     public int deleteById(String id) {
-        return jdbc.update(
-                "DELETE FROM transactions WHERE id=?",
-                id);
+        return jdbc.update("DELETE FROM transactions WHERE id=?", id);
     }
 }

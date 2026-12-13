@@ -1,37 +1,38 @@
 ---
 name: fullstack-feature
-description: Guide for end-to-end fullstack feature development across the Java backend (Spring Boot 3.4.4, JPA/JdbcTemplate, DTO validation) and React 19 frontend (TanStack Query, Zod, React Hook Form) in Finance Tracker AI.
+description: Use when implementing an end-to-end feature spanning SQLite/Flyway, Spring Boot APIs, React 19 UI, and QA verification.
 ---
 
 # Fullstack Feature Development
 
-Use this skill when implementing a new end-to-end feature across both the Java backend and React frontend in the Finance Tracker AI codebase.
+## Scope
+End-to-end feature delivery coordinating database, backend, frontend, QA, and independent review in Finance Tracker AI.
 
-## Workflow Steps
+## Prerequisites & Required References
+- Read [MEMORY.md](file:///home/sanju/Desktop/Fnc-app/.claude/MEMORY.md), [DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md), and [DEFINITION_OF_READY.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DEFINITION_OF_READY.md).
+- Inspect the closest existing vertical slice (e.g., `Budget` or `Goal`) across `db/migration/`, `domain/entity/`, `dto/`, `service/`, `controller/api/`, and `frontend/src/`.
 
-1. **Contract & Reference Inspection**:
-   - Read `README.md` and `AGENTS.md` to understand existing patterns, API inventories, and architectural constraints.
-   - Inspect the closest existing feature (e.g., `Goal` or `Investment`) to follow exact naming, directory structure, and design patterns.
+## Workflow
+1. **Confirm Readiness & Design:** Verify acceptance criteria (`product-owner`) and API/schema impact (`solution-architect`).
+2. **Database (`database-engineer` + `sqlite-flyway-dba`):** Create `V<next>__<desc>.sql` (sequential before backend code that uses new columns/tables) and update JPA entities.
+3. **Backend (`backend-engineer` + `spring-boot-engineering` + `finance-domain-rules`):** Add `record` DTOs with Jakarta Validation, `DtoMapper` mapping, `@Service` logic (`BigDecimal` + `HALF_UP`), `/api/v1` endpoints, and JUnit 5 tests.
+4. **Frontend (`frontend-engineer` + `react-ui-engineering`):** Update `domain.ts`, `services/api/<feature>.ts` via `client.ts`, feature page with TanStack Query + RHF/Zod + UI states, `router.tsx`, `Navigation.tsx`, and Vitest tests.
+5. **Verification & Review (`qa-engineer`, `code-reviewer`, `security-reviewer`, `qa-lead`):** Run backend + frontend suites, perform independent diff & security reviews, and confirm [DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DEFINITION_OF_DONE.md).
+6. **Memory Sync:** Update `.claude/MEMORY.md` and `.claude/memory/` if architecture, migrations, or decisions changed.
 
-2. **Database & Flyway Migration**:
-   - If schema changes are required, create a new versioned Flyway migration in `src/main/resources/db/migration/V<next>__<description>.sql`.
-   - Never edit an applied migration. Ensure JPA entities match the schema exactly (`ddl-auto=validate`).
+## Restrictions
+- Never parallelize edits to the same files or implement backend/JPA code before its dependent Flyway schema is defined.
+- Never leave entities exposed at REST boundaries or raw `fetch()` calls in React components.
 
-3. **Backend Implementation**:
-   - **Entity**: Create or update JPA entities under `com.financetracker.ai.domain.entity` (note: only `Person`, `Account`, and `Transaction` extend `BaseEntity`; others declare their own `@Id`).
-   - **Repository**: Add `JpaRepository` interfaces under `repository/jpa/` or custom `JdbcTemplate` queries under `repository/`.
-   - **DTO & Mapping**: Create request `record` DTOs in `dto/` with Jakarta Validation annotations (`@NotNull`, `@DecimalMin`, `@NotBlank`, etc.). Add response DTOs and mapping logic in `DtoMapper`.
-   - **Service**: Implement business logic in `service/` with `@Service`, `@Transactional`, and `@Slf4j`. Validate all cross-references against existing data. Use `BigDecimal` and `RoundingMode.HALF_UP` for all financial calculations.
-   - **API Controller**: Expose JSON endpoints under `/api/v1` in `ApiController` (`@RestController`). No business logic in controllers.
+## Verification Commands
+```bash
+./gradlew clean test --offline --no-daemon
+cd frontend && npm run lint && npm test && npm run build
+docker compose config --quiet
+```
 
-4. **Frontend Implementation**:
-   - **Types**: Define TypeScript interfaces in `frontend/src/types/domain.ts` mirroring backend response DTOs.
-   - **API Service**: Add typed API methods in `frontend/src/services/api/<feature>.ts` calling the centralized HTTP client (`frontend/src/services/http/client.ts`) against `/api/v1` endpoints. Do not use raw `fetch()`.
-   - **Feature Page**: Build the React page under `frontend/src/features/<feature>/` using TanStack Query (`useQuery`/`useMutation`), React Hook Form + Zod validation, and shared UI components (`Card`, `Button`, `LoadingState`, `ErrorState`, `EmptyState`, `Toast`, `ConfirmDialog`).
-   - **Routing & Navigation**: Add the route in `frontend/src/app/router.tsx` (nested under `<AppShell/>`) and navigation link in `components/layout/Navigation.tsx`.
+## Failure Handling
+On any test, migration, or review failure, stop progression to release, fix the root cause in the owning layer, and re-run verification across affected layers.
 
-5. **Verification & Testing**:
-   - Run backend tests and build: `./gradlew clean build` (note pre-existing `DashboardServiceTest` test-infrastructure failures if applicable).
-   - Run frontend tests, linting, and build: `cd frontend && npm run lint && npm test && npm run build`.
-   - Verify Docker build and compose configuration: `docker compose config`.
-   - Update `README.md` API inventory and architectural notes if contracts change.
+## Expected Deliverables
+Working full-stack slice with tests, independent review sign-off, verified command evidence, and updated project memory.

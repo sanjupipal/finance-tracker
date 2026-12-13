@@ -1,16 +1,30 @@
 package com.financetracker.ai.dto;
 
+import com.financetracker.ai.ai.rag.RagModels.AppliedScope;
+import com.financetracker.ai.ai.rag.RagModels.ChartData;
+import com.financetracker.ai.ai.rag.RagModels.Citations;
+import com.financetracker.ai.ai.rag.RagModels.MetricItem;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record ChatMessageResponse(
     String response,
     String conversationId,
     LocalDateTime timestamp,
     boolean success,
-    String errorMessage
+    String errorMessage,
+    String routeType,
+    boolean degradedMode,
+    AppliedScope appliedScope,
+    List<MetricItem> metrics,
+    Citations citations,
+    ChartData chart
 ) {
-    public static ChatMessageResponse success(String response, String conversationId) {
-        return new ChatMessageResponse(response, conversationId, LocalDateTime.now(), true, null);
+    public ChatMessageResponse(
+            String response, String conversationId, LocalDateTime timestamp,
+            boolean success, String errorMessage) {
+        this(response, conversationId, timestamp, success, errorMessage,
+                null, false, null, List.of(), null, null);
     }
 
     public static ChatMessageResponse error(String errorMessage) {

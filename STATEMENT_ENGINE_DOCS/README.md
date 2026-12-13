@@ -1,0 +1,16 @@
+# Financial Statement Ingestion Engine — Engineering Deliverables
+
+1. [01. Existing Implementation Audit](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/01_EXISTING_IMPLEMENTATION_AUDIT.md)
+2. [02. Research Comparison of Parsers](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/02_PARSER_RESEARCH_COMPARISON.md)
+3. [03. Final Architecture Diagram](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/03_ARCHITECTURE_DIAGRAM.md)
+4. [04. Parser & Banking Profile Support Matrix](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/04_PARSER_SUPPORT_MATRIX.md)
+5. [05. Edge-Case Coverage Matrix](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/05_EDGE_CASE_COVERAGE_MATRIX.md)
+6. [06. Database Migration Summary (V18)](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/06_DATABASE_MIGRATION_SUMMARY.md)
+7. [07. Backend API Documentation](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/07_BACKEND_API_DOCUMENTATION.md)
+8. [08. Frontend Workflow Documentation](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/08_FRONTEND_WORKFLOW_DOCUMENTATION.md)
+9. [09. Automated Test Report](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/09_AUTOMATED_TEST_REPORT.md)
+10. [10. Accuracy & Reconciliation Report](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/10_ACCURACY_AND_RECONCILIATION_REPORT.md)
+11. [11. Performance & Memory Report](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/11_PERFORMANCE_AND_MEMORY_REPORT.md)
+12. [12. Deployment Report](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/12_DEPLOYMENT_REPORT.md)
+13. [13. Remaining Limitations](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/13_REMAINING_LIMITATIONS.md)
+14. [14. File Inventory & Memory Notes](file:///home/sanju/Desktop/Fnc-app/STATEMENT_ENGINE_DOCS/14_FILE_INVENTORY_AND_MEMORY_NOTES.md)

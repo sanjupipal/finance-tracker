@@ -1,13 +1,16 @@
 package com.financetracker.ai.rules;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 @Component
 public class RuleEngine {
-    private static final Pattern OTP = Pattern.compile("\\b(OTP|one time password|verification code)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern OTP = Pattern.compile(
+            "\\b(OTP|one time password|verification code|do not share.*code)\\b",
+            Pattern.CASE_INSENSITIVE);
 
     public boolean shouldIgnore(String text) {
         if (text == null || text.isBlank()) return true;
@@ -23,13 +26,9 @@ public class RuleEngine {
         }
 
         String type = SmsPatterns.classifyType(text);
-        if (type == null) {
-            type = "EXPENSE"; // default fallback for financial alerts
-        }
+        if (type == null) type = "EXPENSE";
 
         String merchant = SmsPatterns.extractMerchant(text);
-
-        // Determine account hint, institution, and account type
         String accountHint = null;
         String institution = SmsPatterns.detectInstitution(text);
         String accountType = "BANK";
@@ -45,7 +44,6 @@ public class RuleEngine {
                 accountType = "BANK";
             }
         }
-
         if (institution == null) {
             String wallet = SmsPatterns.detectWallet(text);
             if (wallet != null) {
@@ -54,6 +52,14 @@ public class RuleEngine {
             }
         }
 
-        return Optional.of(new ParsedDraft(amount, merchant, type, accountHint, institution, accountType));
+        LocalDateTime txDate = SmsPatterns.extractTxDate(text).orElse(null);
+        String precision = txDate != null ? "DATE_ONLY" : "SOURCE_FALLBACK";
+        String refId = SmsPatterns.extractReferenceId(text).orElse(null);
+        String method = SmsPatterns.detectPaymentMethod(text);
+        String subtype = SmsPatterns.detectSubtype(text);
+
+        return Optional.of(new ParsedDraft(
+                amount, merchant, type, accountHint, institution, accountType,
+                txDate, precision, refId, method, subtype));
     }
 }

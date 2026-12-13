@@ -3,5 +3,6 @@ build
 .idea
 .git
 .opencode-backups
+.backups
 *.log
 *.db

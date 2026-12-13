@@ -1,0 +1,9 @@
+# 05. Edge-Case Coverage Matrix
+
+| Domain | Covered Edge Cases | Implementation Reference | Verified Test |
+|---|---|---|---|
+| **Dates** | `DD/MM/YYYY`, `DD-MM-YYYY`, `DD.MM.YYYY`, `MM/DD/YYYY`, `YYYY-MM-DD`, month names, yearless Dec-Jan boundary rollover, leap year `29/02/2024` valid vs `29/02/2025` rejected (`null`), column day-first voting, OCR digit repair (`l2/O8/2O26`) | `FinancialDateParser` | `DateAmountNormalizationTest` |
+| **Amounts** | Indian lakhs (`10,00,000.50`), Western (`1,000.00`), European comma-decimal (`1.234,56`), whole integers (`1,000`), `₹`/`INR`/`$`/`€`/`£`, negatives `-` & `(750.25)`, `DR`/`CR` prefixes/suffixes, OCR repair (`l,25O.OO`) | `FinancialAmountParser` | `DateAmountNormalizationTest` |
+| **PDF Tables** | Multi-page shifted headers, headerless continuation pages, credit-before-debit column swaps, multi-line wrapped narrations, opening/closing balance & footer noise filtering, balance-delta direction inference, encrypted PDF password prompt/mismatch (`422`), scanned image page fallback | `PdfCoordinateExtractor`, `PdfColumnMapper`, `PdfDigitalStatementParser`, `PdfOcrFallbackParser` | `PdfCoordinateAndOcrParserTest`, `StatementAndSmsParserTest` |
+| **Indian Banking & CC** | UPI TX ID / UTR / cheque extraction, Failed/declined UPI attempts excluded by default (`FAILED_ATTEMPT`), CC bill payments typed `TRANSFER / CC_PAYMENT` (no double expense), independent CC due reconciliation, CSV formula & HTML neutralization | `TransactionSemanticsClassifier`, `StatementReconciliationService`, `StatementCommitService` | `DateAmountNormalizationTest`, `ReconciliationAndWorkflowE2eTest` |
+| **Security & Spoofing** | Spoofed extensions overridden by magic bytes, path traversal filenames sanitized, XXE DOCTYPE blocked, POI zip-bomb protection, sensitive account digits/PAN redacted in raw text | `FileValidationService`, `Camt053StatementParser` | `StructuredParsersTest` |

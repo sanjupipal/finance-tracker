@@ -45,8 +45,32 @@ public class CreditCard {
     @Column(name = "reward_rules", columnDefinition = "TEXT")
     private String rewardRules;
 
+    @Column(name = "account_id", length = 36)
+    private String accountId;
+
+    @Column(name = "statement_balance", columnDefinition = "DECIMAL(12, 2)")
+    private BigDecimal statementBalance = BigDecimal.ZERO;
+
+    @Column(name = "min_due", columnDefinition = "DECIMAL(12, 2)")
+    private BigDecimal minDue = BigDecimal.ZERO;
+
+    @Column(name = "due_day")
+    private Integer dueDay;
+
+    @Column(name = "credit_limit", columnDefinition = "DECIMAL(12, 2)")
+    private BigDecimal creditLimit;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Column(name = "warning_threshold_pct", nullable = false)
+    private int warningThresholdPct = 75;
+
+    @Column(name = "default_payment_account_id", length = 36)
+    private String defaultPaymentAccountId;
+
+    @Column(name = "reminder_enabled", nullable = false)
+    private boolean reminderEnabled = true;
 
     protected CreditCard() {}
 
@@ -78,6 +102,11 @@ public class CreditCard {
     public Integer getBillingCycleDay() { return billingCycleDay; }
     public String getStatus() { return status; }
     public String getRewardRules() { return rewardRules; }
+    public String getAccountId() { return accountId; }
+    public BigDecimal getStatementBalance() { return statementBalance; }
+    public BigDecimal getMinDue() { return minDue; }
+    public Integer getDueDay() { return dueDay; }
+    public BigDecimal getCreditLimit() { return creditLimit; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 
     public void setCardName(String cardName) { this.cardName = cardName; }
@@ -90,4 +119,15 @@ public class CreditCard {
     public void setBillingCycleDay(Integer billingCycleDay) { this.billingCycleDay = billingCycleDay; }
     public void setStatus(String status) { this.status = status; }
     public void setRewardRules(String rewardRules) { this.rewardRules = rewardRules; }
+    public void setAccountId(String accountId) { this.accountId = accountId; }
+    public void setStatementBalance(BigDecimal statementBalance) { this.statementBalance = statementBalance; }
+    public void setMinDue(BigDecimal minDue) { this.minDue = minDue; }
+    public void setDueDay(Integer dueDay) { this.dueDay = dueDay; }
+    public void setCreditLimit(BigDecimal creditLimit) { this.creditLimit = creditLimit; }
+    public int getWarningThresholdPct() { return warningThresholdPct; }
+    public void setWarningThresholdPct(int v) { this.warningThresholdPct = v; }
+    public String getDefaultPaymentAccountId() { return defaultPaymentAccountId; }
+    public void setDefaultPaymentAccountId(String id) { this.defaultPaymentAccountId = id; }
+    public boolean isReminderEnabled() { return reminderEnabled; }
+    public void setReminderEnabled(boolean reminderEnabled) { this.reminderEnabled = reminderEnabled; }
 }

@@ -1,11 +1,13 @@
 package com.financetracker.ai.controller.api;
 
-import com.financetracker.ai.domain.entity.CreditCard;
+import com.financetracker.ai.dto.CreditCardDto.CreditCardRequest;
+import com.financetracker.ai.dto.CreditCardDto.CreditCardView;
+import com.financetracker.ai.dto.CreditCardDto.RecordCardPaymentRequest;
 import com.financetracker.ai.service.CreditCardService;
+import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-@Slf4j
 @RestController
 @RequestMapping("/api/v1/credit-cards")
 public class CreditCardController {
@@ -28,37 +29,36 @@ public class CreditCardController {
     }
 
     @GetMapping
-    public ResponseEntity<List<CreditCard>> getAllCards() {
-        return ResponseEntity.ok(creditCardService.getAllCards());
+    public ResponseEntity<List<CreditCardView>> getAllCards() {
+        return ResponseEntity.ok(creditCardService.getAllCardViews());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<CreditCard> getCardById(@PathVariable String id) {
-        return creditCardService.getCardById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<CreditCardView> getCardById(@PathVariable String id) {
+        return ResponseEntity.ok(creditCardService.getCardView(id));
     }
 
     @PostMapping
-    public ResponseEntity<CreditCard> createCard(@RequestBody CreditCard card) {
-        CreditCard created = creditCardService.createCard(card);
-        return ResponseEntity.ok(created);
+    public ResponseEntity<CreditCardView> createCard(@Valid @RequestBody CreditCardRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(creditCardService.createCardView(req));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<CreditCard> updateCard(@PathVariable String id, @RequestBody CreditCard card) {
-        return creditCardService.updateCard(id, card)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<CreditCardView> updateCard(
+            @PathVariable String id, @Valid @RequestBody CreditCardRequest req) {
+        return ResponseEntity.ok(creditCardService.updateCardView(id, req));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> deleteCard(@PathVariable String id) {
-        boolean deleted = creditCardService.deleteCard(id);
-        if (deleted) {
-            return ResponseEntity.ok(Map.of("status", "SUCCESS", "id", id));
-        }
-        return ResponseEntity.notFound().build();
+    public ResponseEntity<Void> deleteCard(@PathVariable String id) {
+        creditCardService.deleteCardOrThrow(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/record-payment")
+    public ResponseEntity<CreditCardView> recordPayment(
+            @PathVariable String id, @Valid @RequestBody RecordCardPaymentRequest req) {
+        return ResponseEntity.ok(creditCardService.recordPaymentView(id, req));
     }
 
     @GetMapping("/recommend")

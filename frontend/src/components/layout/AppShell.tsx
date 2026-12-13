@@ -1,12 +1,16 @@
 import { Outlet } from 'react-router-dom';
-import { Navigation } from './Navigation';
 import { FloatingChat } from '../common/FloatingChat';
+import { QuickAddDrawer } from '../common/QuickAddDrawer';
+import { Navigation } from './Navigation';
 
 export function AppShell() {
   return (
     <div className="app-shell">
       <Navigation />
-      <main className="page-container"><Outlet /></main>
+      <main className="page-container">
+        <Outlet />
+      </main>
+      <QuickAddDrawer />
       <FloatingChat />
     </div>
   );

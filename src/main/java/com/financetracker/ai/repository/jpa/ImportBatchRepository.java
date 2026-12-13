@@ -5,6 +5,5 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ImportBatchRepository extends JpaRepository<ImportBatch, String> {
-    List<ImportBatch> findByStatus(String status);
     List<ImportBatch> findAllByOrderByStartedAtDesc();
 }

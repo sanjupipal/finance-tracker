@@ -19,16 +19,6 @@ public class ReferenceRepository {
         return c != null && c > 0;
     }
 
-    public String categoryForMerchant(String text) {
-        List<Map<String, Object>> rules = jdbc.queryForList("SELECT * FROM merchant_rules");
-        String upper = text.toUpperCase();
-        for (Map<String, Object> r : rules) {
-            String pattern = String.valueOf(r.get("pattern")).toUpperCase();
-            if (upper.contains(pattern)) return String.valueOf(r.get("category_id"));
-        }
-        return null;
-    }
-
     public List<Map<String, Object>> categories() { return jdbc.queryForList("SELECT * FROM categories ORDER BY id"); }
     public List<Map<String, Object>> accounts() { return jdbc.queryForList("SELECT * FROM accounts WHERE active=TRUE"); }
     public List<Map<String, Object>> persons() { return jdbc.queryForList("SELECT * FROM persons WHERE active=TRUE"); }

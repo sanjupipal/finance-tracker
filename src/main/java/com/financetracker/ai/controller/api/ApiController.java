@@ -12,6 +12,7 @@ import com.financetracker.ai.dto.GoalSummary;
 import com.financetracker.ai.dto.TransactionResponse;
 import com.financetracker.ai.dto.TransactionSearchRequest;
 import com.financetracker.ai.dto.Views;
+import com.financetracker.ai.service.BillService;
 import com.financetracker.ai.service.BudgetService;
 import com.financetracker.ai.service.DashboardService;
 import com.financetracker.ai.service.ExportService;
@@ -19,12 +20,12 @@ import com.financetracker.ai.service.GoalService;
 import com.financetracker.ai.service.ImportService;
 import com.financetracker.ai.service.InvestmentService;
 import com.financetracker.ai.service.ReferenceService;
-import com.financetracker.ai.service.SubscriptionService;
 import com.financetracker.ai.service.TransactionService;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -49,13 +50,13 @@ public class ApiController {
     private final ImportService importService;
     private final ExportService exportService;
     private final BudgetService budgetService;
-    private final SubscriptionService subscriptionService;
+    private final BillService billService;
 
     public ApiController(TransactionService txService, DashboardService dashboardService,
             ReferenceService referenceService, GoalService goalService,
             InvestmentService investmentService, ImportService importService,
             ExportService exportService, BudgetService budgetService,
-            SubscriptionService subscriptionService) {
+            BillService billService) {
         this.txService = txService;
         this.dashboardService = dashboardService;
         this.referenceService = referenceService;
@@ -64,7 +65,7 @@ public class ApiController {
         this.importService = importService;
         this.exportService = exportService;
         this.budgetService = budgetService;
-        this.subscriptionService = subscriptionService;
+        this.billService = billService;
     }
 
     @GetMapping("/dashboard/summary")
@@ -98,7 +99,7 @@ public class ApiController {
     }
     @PostMapping("/transactions")
     public ResponseEntity<TransactionResponse> createTransaction(@Validated @RequestBody CreateTransactionRequest request) {
-        return ResponseEntity.ok(txService.create(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(txService.create(request));
     }
     @GetMapping("/transactions/review")
     public ResponseEntity<List<TransactionResponse>> reviewQueue() {
@@ -120,8 +121,8 @@ public class ApiController {
         return ResponseEntity.ok().build();
     }
     @PostMapping("/transactions/search")
-    public ResponseEntity<List<Map<String, Object>>> search(@RequestBody TransactionSearchRequest req) {
-        return ResponseEntity.ok(txService.search(req));
+    public ResponseEntity<List<TransactionResponse>> search(@Validated @RequestBody TransactionSearchRequest req) {
+        return ResponseEntity.ok(txService.searchResponses(req));
     }
     @DeleteMapping("/transactions/{id}")
     public ResponseEntity<Void> deleteTransaction(@PathVariable String id) {
@@ -147,15 +148,15 @@ public class ApiController {
     }
     @PostMapping("/settings/person")
     public ResponseEntity<Views.PersonView> createPerson(@Validated @RequestBody CreatePersonRequest request) {
-        return ResponseEntity.ok(referenceService.createPerson(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(referenceService.createPerson(request));
     }
     @PostMapping("/settings/account")
     public ResponseEntity<Views.AccountView> createAccount(@Validated @RequestBody CreateAccountRequest request) {
-        return ResponseEntity.ok(referenceService.createAccount(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(referenceService.createAccount(request));
     }
     @PostMapping("/settings/rule")
     public ResponseEntity<Views.RuleView> createRule(@Validated @RequestBody CreateRuleRequest request) {
-        return ResponseEntity.ok(referenceService.createRule(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(referenceService.createRule(request));
     }
     @GetMapping("/settings/export")
     public ResponseEntity<Map<String, Object>> exportSettingsJson() throws Exception {
@@ -177,7 +178,7 @@ public class ApiController {
     }
     @PostMapping("/investments")
     public ResponseEntity<Views.InvestmentView> createInvestment(@Validated @RequestBody CreateInvestmentRequest request) {
-        return ResponseEntity.ok(investmentService.create(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(investmentService.create(request));
     }
 
     @GetMapping("/goals")
@@ -186,7 +187,7 @@ public class ApiController {
     }
     @PostMapping("/goals")
     public ResponseEntity<GoalSummary> createGoal(@Validated @RequestBody CreateGoalRequest request) {
-        return ResponseEntity.ok(goalService.create(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(goalService.create(request));
     }
     @PostMapping("/goals/{id}/contribute")
     public ResponseEntity<GoalSummary> contribute(@PathVariable String id, @RequestParam BigDecimal amount) {
@@ -205,11 +206,11 @@ public class ApiController {
         return ResponseEntity.ok(Map.of("batchId", result.batchId(), "total", result.total(), "confirmed", result.confirmed(), "review", result.review(), "ignored", result.ignored(), "duplicates", result.duplicates(), "failed", result.failed()));
     }
     @PostMapping("/import/upload")
-    public ResponseEntity<Map<String, Object>> importUpload(@RequestParam("file") MultipartFile file) throws Exception {
-        String content = new String(file.getBytes());
-        String source = file.getOriginalFilename() != null && file.getOriginalFilename().endsWith(".csv") ? "CSV_IMPORT" : "SMS_IMPORT";
-        var result = importService.importMessages(source, ImportService.splitMessages(content));
-        return ResponseEntity.ok(Map.of("batchId", result.batchId(), "total", result.total(), "confirmed", result.confirmed(), "review", result.review(), "ignored", result.ignored(), "duplicates", result.duplicates(), "failed", result.failed()));
+    public ResponseEntity<Map<String, Object>> importUpload(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "password", required = false) String password) throws Exception {
+        var result = importService.importUploadedFile(file, password);
+        return ResponseEntity.ok(Map.of("batchId", result.batchId(), "total", result.total(), "confirmed", result.confirmed(), "review", result.review(), "ignored", result.ignored(), "duplicates", result.duplicates(), "failed", result.failed(), "accountsCreated", result.accountsCreated(), "rulesCreated", result.rulesCreated()));
     }
     @PostMapping("/import/resync")
     public ResponseEntity<Map<String, Object>> resyncMessages() {
@@ -231,7 +232,9 @@ public class ApiController {
     public ResponseEntity<Map<String, Object>> importFileSync(@RequestBody Map<String, String> body) throws Exception {
         String fileName = body.get("fileName");
         String content = body.get("content");
-        if (content == null || content.isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "Content is required"));
+        if (content == null || content.isEmpty()) {
+            throw new IllegalArgumentException("Content is required");
+        }
         var result = importService.importFromFile(fileName, content);
         return ResponseEntity.ok(Map.of("batchId", result.batchId(), "total", result.total(), "confirmed", result.confirmed(), "review", result.review(), "ignored", result.ignored(), "duplicates", result.duplicates(), "failed", result.failed()));
     }
@@ -256,14 +259,11 @@ public class ApiController {
 
     @GetMapping("/subscriptions")
     public ResponseEntity<List<Map<String, Object>>> getSubscriptions() {
-        return ResponseEntity.ok(subscriptionService.detectSubscriptions());
+        return ResponseEntity.ok(billService.subscriptionsAsMaps());
     }
     @GetMapping("/assistant/briefing")
-    public ResponseEntity<Map<String, Object>> getBriefing(@RequestParam(defaultValue = "2026-09") String yearMonth) {
-        return ResponseEntity.ok(Map.of(
-            "yearMonth", yearMonth, "summary", dashboardService.monthlySummary(yearMonth),
-            "breakdown", dashboardService.categoryBreakdown(yearMonth), "runway", dashboardService.runway(yearMonth),
-            "subscriptions", subscriptionService.detectSubscriptions()
-        ));
+    public ResponseEntity<Map<String, Object>> getBriefing(
+            @RequestParam(required = false) String yearMonth) {
+        return ResponseEntity.ok(dashboardService.assistantBriefing(yearMonth));
     }
 }

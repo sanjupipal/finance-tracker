@@ -4,6 +4,7 @@ import com.financetracker.ai.domain.entity.Investment;
 import com.financetracker.ai.dto.CreateInvestmentRequest;
 import com.financetracker.ai.dto.DtoMapper;
 import com.financetracker.ai.dto.Views.InvestmentView;
+import com.financetracker.ai.exception.ResourceNotFoundException;
 import com.financetracker.ai.repository.jpa.InvestmentRepository;
 import com.financetracker.ai.repository.jpa.PersonRepository;
 import java.math.BigDecimal;
@@ -36,20 +37,35 @@ public class InvestmentService {
 
     @Transactional
     public InvestmentView create(CreateInvestmentRequest req) {
-        if (req.contributionAmount() == null
-                || req.contributionAmount().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Contribution must be positive");
-        }
-        if (req.personId() != null && !req.personId().isBlank()
-                && !persons.existsById(req.personId())) {
-            throw new IllegalArgumentException("Unknown person: " + req.personId());
-        }
-        var inv = new Investment(UUID.randomUUID().toString(), req.name(), req.type(),
+        validate(req);
+        var inv = new Investment(UUID.randomUUID().toString(), req.name().trim(), req.type(),
             req.contributionAmount().setScale(2, RoundingMode.HALF_UP),
             req.investmentDate(),
             req.personId() == null || req.personId().isBlank() ? null : req.personId());
         inv.setNotes(req.notes());
         return DtoMapper.toView(investments.save(inv));
+    }
+
+    @Transactional
+    public InvestmentView update(String id, CreateInvestmentRequest req) {
+        Investment inv = investments.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Investment not found: " + id));
+        validate(req);
+        inv.setName(req.name().trim());
+        inv.setType(req.type());
+        inv.setContributionAmount(req.contributionAmount().setScale(2, RoundingMode.HALF_UP));
+        inv.setInvestmentDate(req.investmentDate());
+        inv.setPersonId(req.personId() == null || req.personId().isBlank() ? null : req.personId());
+        inv.setNotes(req.notes());
+        return DtoMapper.toView(investments.save(inv));
+    }
+
+    @Transactional
+    public void delete(String id) {
+        if (!investments.existsById(id)) {
+            throw new ResourceNotFoundException("Investment not found: " + id);
+        }
+        investments.deleteById(id);
     }
 
     @Transactional(readOnly = true)
@@ -71,12 +87,19 @@ public class InvestmentService {
             double percentage = totalPortfolio.compareTo(BigDecimal.ZERO) > 0
                 ? amount.multiply(BigDecimal.valueOf(100)).divide(totalPortfolio, 2, RoundingMode.HALF_UP).doubleValue()
                 : 0.0;
-            result.add(Map.of(
-                "type", type,
-                "amount", amount,
-                "percentage", percentage
-            ));
+            result.add(Map.of("type", type, "amount", amount, "percentage", percentage));
         }
         return result;
+    }
+
+    private void validate(CreateInvestmentRequest req) {
+        if (req.contributionAmount() == null
+                || req.contributionAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Contribution must be positive");
+        }
+        if (req.personId() != null && !req.personId().isBlank()
+                && !persons.existsById(req.personId())) {
+            throw new IllegalArgumentException("Unknown person: " + req.personId());
+        }
     }
 }

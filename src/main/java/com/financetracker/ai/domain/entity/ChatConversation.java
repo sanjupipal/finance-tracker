@@ -33,4 +33,7 @@ public class ChatConversation {
     )
     private UUID id;
 
+    @Column(name = "active_filters_json", columnDefinition = "TEXT")
+    private String activeFiltersJson;
+
 }

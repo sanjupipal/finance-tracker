@@ -6,4 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface MerchantRuleRepository extends JpaRepository<MerchantRule, String> {
     List<MerchantRule> findAllByOrderByPatternAsc();
+    List<MerchantRule> findAllByActiveTrueOrderByPriorityAscPatternAsc();
 }

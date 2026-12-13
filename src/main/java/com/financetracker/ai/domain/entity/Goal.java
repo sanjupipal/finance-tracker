@@ -43,7 +43,9 @@ public class Goal {
 
     public String getId() { return id; }
     public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
     public BigDecimal getTargetAmount() { return targetAmount; }
+    public void setTargetAmount(BigDecimal targetAmount) { this.targetAmount = targetAmount; }
     public BigDecimal getCurrentAmount() { return currentAmount; }
     public void setCurrentAmount(BigDecimal currentAmount) { this.currentAmount = currentAmount; }
     public BigDecimal getMonthlyContribution() { return monthlyContribution; }
@@ -51,4 +53,5 @@ public class Goal {
     public LocalDate getTargetDate() { return targetDate; }
     public void setTargetDate(LocalDate targetDate) { this.targetDate = targetDate; }
     public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 }
