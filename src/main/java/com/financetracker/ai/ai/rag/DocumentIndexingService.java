@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Sanitizes untrusted document/email text and chunks it into {@code document_chunks}
- * (which automatically syncs the SQLite FTS5 virtual table via DB triggers).
  */
 @Slf4j
 @Service

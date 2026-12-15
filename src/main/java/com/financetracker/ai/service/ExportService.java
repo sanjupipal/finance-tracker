@@ -6,6 +6,8 @@ import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -87,7 +89,7 @@ public class ExportService {
                 category_id, person_id, account_id, payment_method, reference_id, tx_hash,
                 source, confidence, status, notes, is_split)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                t.get("id"), t.get("tx_date"), t.get("amount"), t.getOrDefault("currency", "INR"),
+                t.get("id"), parseTimestamp(t.get("tx_date")), t.get("amount"), t.getOrDefault("currency", "INR"),
                 t.get("type"), t.get("subtype"), t.get("merchant"), t.get("category_id"),
                 t.get("person_id"), t.get("account_id"), t.get("payment_method"), t.get("reference_id"),
                 t.get("tx_hash"), t.getOrDefault("source", "MANUAL"), t.getOrDefault("confidence", 1.0),
@@ -101,6 +103,11 @@ public class ExportService {
     boolean isValidRow(Map<String, Object> t) {
         if (t.get("id") == null || String.valueOf(t.get("id")).isBlank()) return false;
         if (t.get("tx_date") == null || String.valueOf(t.get("tx_date")).isBlank()) return false;
+        try {
+            parseTimestamp(t.get("tx_date"));
+        } catch (Exception e) {
+            return false;
+        }
         BigDecimal amount;
         try {
             amount = new BigDecimal(String.valueOf(t.get("amount")));
@@ -117,5 +124,16 @@ public class ExportService {
         Object account = t.get("account_id");
         if (account != null && !String.valueOf(account).isBlank() && !refs.accountExists(String.valueOf(account))) return false;
         return true;
+    }
+
+    private Timestamp parseTimestamp(Object value) {
+        if (value == null) {
+            throw new IllegalArgumentException("tx_date is required");
+        }
+        String raw = String.valueOf(value).trim();
+        if (raw.length() >= 19) {
+            raw = raw.substring(0, 19).replace('T', ' ');
+        }
+        return Timestamp.valueOf(LocalDateTime.parse(raw.replace(' ', 'T')));
     }
 }

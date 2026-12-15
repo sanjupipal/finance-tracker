@@ -3,11 +3,17 @@ spring:
     name: finance-tracker-ai
 
   datasource:
-    url: jdbc:sqlite:finance-tracker-ai.db
-    driver-class-name: org.sqlite.JDBC
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/finance_tracker}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
     hikari:
-      maximum-pool-size: 4
-      connection-init-sql: "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;"
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:30000}
+      idle-timeout: ${DB_IDLE_TIMEOUT_MS:600000}
+      max-lifetime: ${DB_MAX_LIFETIME_MS:1800000}
+      pool-name: FinanceTrackerHikariPool
 
   flyway:
     enabled: true
@@ -15,14 +21,14 @@ spring:
     baseline-on-migrate: true
     validate-on-migrate: true
     out-of-order: false
-    clean-on-validation-error: false
+    clean-disabled: true
 
   jdbc:
     template:
       query-timeout: 30
 
   jpa:
-    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
       ddl-auto: validate
     open-in-view: false

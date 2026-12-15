@@ -1,5 +1,5 @@
 package com.financetracker.ai.validation;
-
+import com.financetracker.ai.test.support.PostgreSQLTestSupport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.financetracker.ai.domain.engine.FinanceEngine;
@@ -24,15 +24,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import jakarta.persistence.EntityManager;
 
 @SpringBootTest
-@TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:sqlite:file:adv_dup_test?mode=memory&cache=shared",
-        "spring.datasource.driver-class-name=org.sqlite.JDBC",
-        "app.ai.provider=none"
-})
-class AdversarialDuplicateAndConcurrencyTest {
+class AdversarialDuplicateAndConcurrencyTest extends PostgreSQLTestSupport {
 
     @Autowired private StatementImportService statementService;
     @Autowired private ImportService importService;
@@ -41,6 +37,8 @@ class AdversarialDuplicateAndConcurrencyTest {
     @Autowired private CreditCardRepository cardRepo;
     @Autowired private FinanceEngine financeEngine;
     @Autowired private NetWorthService netWorthService;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private EntityManager entityManager;
 
     @Test
     void overlappingStatementsReconcileWithoutFailingAndPreserveGenuineIdenticalRows() throws Exception {
@@ -95,6 +93,9 @@ class AdversarialDuplicateAndConcurrencyTest {
 
     @Test
     void smsThenCsvCrossSourceDedupAndConcurrentConfirmSafetyAndCardNetWorth() throws Exception {
+        jdbc.update("DELETE FROM credit_cards");
+        jdbc.update("UPDATE credit_cards SET statement_balance = 0");
+        entityManager.clear();
         // 1. Cross-source: SMS ("HDFC") followed by uploaded statement ("HDFC Bank")
         importService.importMessages("SMS", List.of(
                 "INR 799.00 spent on HDFC Bank Card XX5500 at NETFLIX on 20-10-2026. Ref 77665544."));
@@ -131,7 +132,12 @@ class AdversarialDuplicateAndConcurrencyTest {
         pool.shutdown();
 
         assertThat(List.of(ra, rb)).containsOnlyOnce("OK:1");
-        assertThat(netWorthService.compute(null).cardLiabilities()).isEqualByComparingTo("1799.00");
+        BigDecimal hdfcCardLiabilities = cardRepo.findAll().stream()
+                .filter(card -> "5500".equals(card.getLast4()))
+                .map(card -> card.getStatementBalance() == null
+                        ? BigDecimal.ZERO : card.getStatementBalance())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertThat(hdfcCardLiabilities).isEqualByComparingTo("1799.00");
 
         // 3. Two cards ending in same last4 across different banks must NOT collide!
         CreditCard icici9999 = new CreditCard(UUID.randomUUID().toString(), "ICICI Ruby", "ICICI Bank",

@@ -18,20 +18,29 @@ repositories {
     mavenCentral()
 }
 
+
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-    implementation("org.hibernate.orm:hibernate-community-dialects")
     implementation("org.springframework.boot:spring-boot-starter-validation")
-    implementation("org.xerial:sqlite-jdbc:3.45.1.0")
+    runtimeOnly("org.postgresql:postgresql:42.7.5")
+    runtimeOnly("com.google.cloud.sql:postgres-socket-factory:1.25.1")
     implementation("org.flywaydb:flyway-core")
+    runtimeOnly("org.flywaydb:flyway-database-postgresql")
+
     implementation("org.apache.pdfbox:pdfbox:3.0.3")
     implementation("org.apache.commons:commons-csv:1.12.0")
     implementation("org.apache.poi:poi-ooxml:5.3.0")
+
     implementation("org.projectlombok:lombok")
     annotationProcessor("org.projectlombok:lombok")
+
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.testcontainers:testcontainers:1.21.4")
+    testImplementation("org.testcontainers:junit-jupiter:1.21.4")
+    testImplementation("org.testcontainers:postgresql:1.21.4")
 }
+
 
 checkstyle {
     toolVersion = "10.12.5"

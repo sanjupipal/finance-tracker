@@ -1,6 +1,7 @@
 package com.financetracker.ai.repository;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -60,14 +61,14 @@ public class TransactionRepository {
         if (categoryId != null && !categoryId.isBlank()) {
             String cat = categoryId.trim();
             if ("UNCATEGORIZED".equalsIgnoreCase(cat)) {
-                sql.append(" AND ((COALESCE(t.is_split, 0) = 0"
+                sql.append(" AND ((COALESCE(t.is_split, FALSE) = FALSE"
                         + " AND (t.category_id IS NULL OR t.category_id = ''"
                         + " OR t.category_id = 'UNCATEGORIZED'))"
-                        + " OR (t.is_split = 1 AND EXISTS (SELECT 1 FROM transaction_splits ts"
+                        + " OR (t.is_split = TRUE AND EXISTS (SELECT 1 FROM transaction_splits ts"
                         + " WHERE ts.transaction_id = t.id AND (ts.category_id IS NULL"
                         + " OR ts.category_id = '' OR ts.category_id = 'UNCATEGORIZED'))))");
             } else {
-                sql.append(" AND ((COALESCE(t.is_split, 0) = 0 AND t.category_id = ?)"
+                sql.append(" AND ((COALESCE(t.is_split, FALSE) = FALSE AND t.category_id = ?)"
                         + " OR EXISTS (SELECT 1 FROM transaction_splits ts"
                         + " WHERE ts.transaction_id = t.id AND ts.category_id = ?))");
                 args.add(cat);
@@ -121,30 +122,30 @@ public class TransactionRepository {
     public List<Map<String, Object>> findFingerprintDuplicates(
             BigDecimal amount, String merchant, String accountId, LocalDateTime parsedTxDate) {
         LocalDateTime anchor = parsedTxDate != null ? parsedTxDate : LocalDateTime.now();
-        String start = anchor.minusHours(48).format(SQL_DT);
-        String end = anchor.plusHours(48).format(SQL_DT);
+        Timestamp start = Timestamp.valueOf(anchor.minusHours(48));
+        Timestamp end = Timestamp.valueOf(anchor.plusHours(48));
         String m = merchant != null ? merchant.trim() : "";
         if (m.length() < 2) {
             return jdbc.queryForList("""
                 SELECT * FROM transactions
                 WHERE status <> 'REJECTED'
                   AND amount = ?
-                  AND (account_id = ? OR (account_id IS NULL AND ? IS NULL))
+                  AND account_id IS NOT DISTINCT FROM ?
                   AND tx_date >= ? AND tx_date <= ?
                   AND LENGTH(TRIM(COALESCE(merchant,''))) < 2""",
-                amount, accountId, accountId, start, end);
+                amount, accountId, start, end);
         }
         return jdbc.queryForList("""
             SELECT * FROM transactions
             WHERE status <> 'REJECTED'
               AND amount = ?
-              AND (account_id = ? OR (account_id IS NULL AND ? IS NULL))
+              AND account_id IS NOT DISTINCT FROM ?
               AND tx_date >= ? AND tx_date <= ?
               AND LENGTH(TRIM(COALESCE(merchant,''))) >= 2
               AND (UPPER(merchant) = UPPER(?)
                    OR UPPER(merchant) LIKE UPPER(?)
                    OR UPPER(?) LIKE '%' || UPPER(merchant) || '%')""",
-            amount, accountId, accountId, start, end, m, "%" + m + "%", m);
+            amount, accountId, start, end, m, "%" + m + "%", m);
     }
 
     public int deleteById(String id) {

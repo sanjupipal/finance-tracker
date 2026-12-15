@@ -1,5 +1,5 @@
 package com.financetracker.ai.service;
-
+import com.financetracker.ai.test.support.PostgreSQLTestSupport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.financetracker.ai.domain.engine.FinanceEngine;
@@ -13,15 +13,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.test.context.TestPropertySource;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:sqlite::memory:?cache=shared",
-        "spring.datasource.driver-class-name=org.sqlite.JDBC"
-})
-class DashboardServiceTest {
+class DashboardServiceTest extends PostgreSQLTestSupport {
 
     @Autowired private JpaTransactionRepository transactions;
     @Autowired private GoalRepository goals;

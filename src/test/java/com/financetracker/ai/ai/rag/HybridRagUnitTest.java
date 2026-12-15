@@ -26,7 +26,7 @@ class HybridRagUnitTest {
                 "MONTH", "2026-08", "2026-08-01", "2026-08-31", null, null, null, "TYPE_A");
         var followUp = parser.parse("Show breakdown", prevState);
         assertThat(followUp.explicitInQuestion()).isFalse();
-        assertThat(followUp.range().sqlStart()).startsWith("2026-08-01");
+        assertThat(followUp.range().sqlStart().toString()).startsWith("2026-08-01");
 
         var compare3m = parser.parse("Compare my dining expenses for the last 3 months", prevState);
         assertThat(compare3m.trailingMonths()).isEqualTo(3);
@@ -101,7 +101,7 @@ class HybridRagUnitTest {
     @Test
     void periodRangeMatchesCurrentMonthFormat() {
         PeriodRange m = PeriodRange.forYearMonth("2026-08");
-        assertThat(m.sqlStart()).isEqualTo("2026-08-01 00:00:00");
-        assertThat(m.sqlEndExclusive()).isEqualTo("2026-09-01 00:00:00");
+        assertThat(m.sqlStart().toString()).isEqualTo("2026-08-01 00:00:00.0");
+        assertThat(m.sqlEndExclusive().toString()).isEqualTo("2026-09-01 00:00:00.0");
     }
 }

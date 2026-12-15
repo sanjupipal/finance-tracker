@@ -1,7 +1,4 @@
-DROP TABLE IF EXISTS financial_source_documents;
-DROP TABLE IF EXISTS mailbox_connections;
-
-CREATE TABLE mailbox_connections (
+CREATE TABLE IF NOT EXISTS mailbox_connections (
     id VARCHAR(36) PRIMARY KEY,
     provider VARCHAR(50) NOT NULL,
     provider_account_id VARCHAR(255),
@@ -14,7 +11,7 @@ CREATE TABLE mailbox_connections (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE financial_source_documents (
+CREATE TABLE IF NOT EXISTS financial_source_documents (
     id VARCHAR(36) PRIMARY KEY,
     source_provider VARCHAR(50) NOT NULL,
     provider_message_id VARCHAR(255) NOT NULL,

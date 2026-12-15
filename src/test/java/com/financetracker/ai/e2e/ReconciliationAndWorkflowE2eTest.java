@@ -1,5 +1,5 @@
 package com.financetracker.ai.e2e;
-
+import com.financetracker.ai.test.support.PostgreSQLTestSupport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -23,17 +23,11 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:sqlite:file:stmt_e2e?mode=memory&cache=shared",
-        "spring.datasource.driver-class-name=org.sqlite.JDBC",
-        "app.ai.provider=none"
-})
-class ReconciliationAndWorkflowE2eTest {
+class ReconciliationAndWorkflowE2eTest extends PostgreSQLTestSupport {
 
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper mapper;

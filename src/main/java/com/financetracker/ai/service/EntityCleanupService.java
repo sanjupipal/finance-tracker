@@ -6,7 +6,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Performs FK-safe SQLite cleanup before deleting transactions, bills, or source documents
- * while PRAGMA foreign_keys=ON is active.
  */
 @Service
 public class EntityCleanupService {

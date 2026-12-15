@@ -1,5 +1,5 @@
 package com.financetracker.ai.service;
-
+import com.financetracker.ai.test.support.PostgreSQLTestSupport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.financetracker.ai.domain.entity.CreditCard;
@@ -8,14 +8,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.TestPropertySource;
 
 @SpringBootTest
-@TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:sqlite::memory:?cache=shared",
-        "spring.datasource.driver-class-name=org.sqlite.JDBC"
-})
-class CreditCardServiceTest {
+class CreditCardServiceTest extends PostgreSQLTestSupport {
 
     @Autowired private CreditCardService creditCardService;
 

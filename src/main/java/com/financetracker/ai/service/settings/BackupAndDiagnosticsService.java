@@ -181,7 +181,8 @@ public class BackupAndDiagnosticsService {
         diag.put("applicationVersion", APP_VERSION);
         diag.put("schemaVersion", SCHEMA_VERSION);
         diag.put("databaseHealthy", refService.isDatabaseHealthy());
-        diag.put("flywayMigrationsApplied", countQuery("SELECT COUNT(*) FROM flyway_schema_history WHERE success=1"));
+        diag.put("flywayMigrationsApplied",
+                countQuery("SELECT COUNT(*) FROM flyway_schema_history WHERE success = TRUE"));
         diag.put("authMode", authMode);
         diag.put("aiProviderConfigured", !"none".equalsIgnoreCase(aiProvider));
         diag.put("aiProviderType", aiProvider);
@@ -204,7 +205,7 @@ public class BackupAndDiagnosticsService {
             throw new IllegalArgumentException("Retention purge requires at least 30 days safeguard.");
         }
         return jdbc.update(
-                "DELETE FROM email_attachments WHERE datetime(created_at) < datetime('now', '-' || ? || ' days')",
+                "DELETE FROM email_attachments WHERE created_at < (CURRENT_TIMESTAMP - (? * INTERVAL '1 day'))",
                 olderThanDays);
     }
 

@@ -2,6 +2,7 @@ package com.financetracker.ai.domain.engine;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -34,8 +35,8 @@ public class FinanceEngine {
     }
 
     public Map<String, BigDecimal> periodSummary(PeriodRange range, String personId) {
-        String s = range.sqlStart();
-        String e = range.sqlEndExclusive();
+        Timestamp s = range.sqlStart();
+        Timestamp e = range.sqlEndExclusive();
         String personClause = buildPersonFilter("t", personId);
 
         BigDecimal income = queryTotalForType("INCOME", s, e, personClause, personId);
@@ -94,7 +95,7 @@ public class FinanceEngine {
                 SELECT COALESCE(s.category_id, t.category_id) AS eff_cat,
                        COALESCE(s.amount, t.amount) AS eff_amt
                 FROM transactions t
-                LEFT JOIN transaction_splits s ON t.is_split = 1 AND s.transaction_id = t.id
+                LEFT JOIN transaction_splits s ON t.is_split = TRUE AND s.transaction_id = t.id
                 WHERE t.status = 'CONFIRMED'
                   AND t.type = 'EXPENSE'
                   AND t.tx_date >= ? AND t.tx_date < ?
@@ -126,7 +127,7 @@ public class FinanceEngine {
     }
 
     private BigDecimal queryTotalForType(
-            String type, String start, String end, String personClause, String personId) {
+            String type, Timestamp start, Timestamp end, String personClause, String personId) {
         List<Object> args = new ArrayList<>();
         args.add(type);
         args.add(start);
@@ -141,7 +142,7 @@ public class FinanceEngine {
     }
 
     private BigDecimal querySamePeriodRefunds(
-            String start, String end, String personClause, String personId) {
+            Timestamp start, Timestamp end, String personClause, String personId) {
         List<Object> args = new ArrayList<>();
         args.add(start);
         args.add(end);

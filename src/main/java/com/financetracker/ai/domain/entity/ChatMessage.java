@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -71,6 +72,9 @@ public class ChatMessage {
     )
     private String content;
 
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
+
     @Column(name = "created_at_ms", nullable = false)
     private Long createdAtMs;
 
@@ -87,6 +91,9 @@ public class ChatMessage {
         }
         if (createdAtMs == null) {
             createdAtMs = System.currentTimeMillis();
+        }
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
         }
         if (seqNo == null) {
             seqNo = 0;

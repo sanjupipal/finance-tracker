@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Classifies financial assistant questions into Type A (structured analytics),
- * Type B (semantic/FTS5 document retrieval), or Type C (hybrid) with UI-context
+ * Type B (semantic full-text document retrieval), or Type C (hybrid) with UI-context
  * awareness and safe multi-turn filter inheritance.
  */
 @Component

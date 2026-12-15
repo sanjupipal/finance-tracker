@@ -19,7 +19,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * Hybrid lexical (SQLite FTS5 BM25) + keyword/recency/metadata reranker
+ * Hybrid lexical (PostgreSQL full-text) + keyword/recency/metadata reranker
  * over ingested {@code document_chunks}. Works 100% offline with zero LLM dependency.
  */
 @Slf4j
@@ -52,19 +52,18 @@ public class HybridDocumentRetriever {
         if (!ftsQuery.isBlank()) {
             try {
                 List<Map<String, Object>> rows = jdbc.queryForList("""
-                    SELECT f.chunk_id, f.document_id, dc.chunk_text, dc.doc_date,
+                    SELECT dc.id AS chunk_id, dc.document_id, dc.chunk_text, dc.doc_date,
                            d.source_provider, d.document_type, d.extraction_metadata,
-                           bm25(document_chunks_fts) AS rank_score
-                    FROM document_chunks_fts f
-                    JOIN document_chunks dc ON dc.id = f.chunk_id
-                    JOIN financial_source_documents d ON d.id = f.document_id
-                    WHERE document_chunks_fts MATCH ?
-                    ORDER BY rank_score ASC
+                           ts_rank(dc.search_vector, plainto_tsquery('simple', ?)) AS rank_score
+                    FROM document_chunks dc
+                    JOIN financial_source_documents d ON d.id = dc.document_id
+                    WHERE dc.search_vector @@ plainto_tsquery('simple', ?)
+                    ORDER BY rank_score DESC
                     LIMIT 25
-                    """, ftsQuery);
+                    """, ftsQuery, ftsQuery);
                 candidates.addAll(scoreAndMap(rows, query, range));
             } catch (Exception e) {
-                log.debug("FTS5 search fallback to LIKE: {}", e.getMessage());
+                log.debug("PostgreSQL full-text search fallback to LIKE: {}", e.getMessage());
             }
         }
 

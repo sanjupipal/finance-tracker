@@ -1,5 +1,5 @@
 package com.financetracker.ai.service.settings;
-
+import com.financetracker.ai.test.support.PostgreSQLTestSupport;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -15,26 +15,15 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
-@SpringBootTest
-class SettingsPreferencesAndSecurityTest {
-
-    @TempDir
-    static Path tempDir;
-
-    @DynamicPropertySource
-    static void dbProps(DynamicPropertyRegistry reg) {
-        reg.add("spring.datasource.url", () -> "jdbc:sqlite:" + tempDir.resolve("prefs.db"));
-        reg.add("spring.datasource.driver-class-name", () -> "org.sqlite.JDBC");
-        reg.add("app.ai.provider", () -> "none");
-        reg.add("app.token-encryption.key", () -> "unit-test-token-key-material-32chars!");
-        reg.add("app.document-password.key", () -> "unit-test-doc-key-material-32chars!!!");
-    }
+@SpringBootTest(properties = {
+        "app.ai.provider=none",
+        "app.token-encryption.key=unit-test-token-key-material-32chars!",
+        "app.document-password.key=unit-test-doc-key-material-32chars!!!"
+})
+class SettingsPreferencesAndSecurityTest extends PostgreSQLTestSupport {
 
     @Autowired private SettingsPreferencesService prefService;
     @Autowired private BackupAndDiagnosticsService backupDiag;

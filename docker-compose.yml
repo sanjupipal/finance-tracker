@@ -1,4 +1,21 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: finance-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: finance_tracker
+      POSTGRES_USER: finance_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-finance_app}
+    ports:
+      - "5432:5432"
+    volumes:
+      - finance-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finance_app -d finance_tracker"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
   backend:
     build:
@@ -16,6 +33,10 @@ services:
 
     environment:
       SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/finance_tracker
+      SPRING_DATASOURCE_USERNAME: finance_app
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-finance_app}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
 
       APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
       APP_AUTH_MODE: ${APP_AUTH_MODE:-none}
@@ -42,10 +63,9 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8080/api/v1/mailbox/callback}
 
-      SPRING_DATASOURCE_URL: jdbc:sqlite:/app/data/finance-tracker-ai.db
-
-    volumes:
-      - finance_data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
 
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/v1/health HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n' >&3 && grep -q '200' <&3"]
@@ -77,4 +97,4 @@ services:
       start_period: 5s
 
 volumes:
-  finance_data:
+  finance-postgres-data:

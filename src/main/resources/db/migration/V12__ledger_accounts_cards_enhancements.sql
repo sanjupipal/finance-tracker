@@ -1,7 +1,4 @@
--- Normalize any remaining ISO 'T' timestamps in transactions to canonical 'YYYY-MM-DD HH:MM:SS'
-UPDATE transactions
-SET tx_date = REPLACE(SUBSTR(tx_date, 1, 19), 'T', ' ')
-WHERE tx_date LIKE '%T%';
+-- PostgreSQL stores tx_date natively; no ISO/T string normalization is required.
 
 -- Accounts: balances, credit limits, and Safe-to-Spend inclusion
 ALTER TABLE accounts ADD COLUMN current_balance DECIMAL(15, 2);

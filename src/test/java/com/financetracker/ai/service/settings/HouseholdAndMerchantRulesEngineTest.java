@@ -1,5 +1,5 @@
 package com.financetracker.ai.service.settings;
-
+import com.financetracker.ai.test.support.PostgreSQLTestSupport;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -15,25 +15,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
-@SpringBootTest
-class HouseholdAndMerchantRulesEngineTest {
-
-    @TempDir
-    static Path tempDir;
-
-    @DynamicPropertySource
-    static void dbProps(DynamicPropertyRegistry reg) {
-        reg.add("spring.datasource.url", () -> "jdbc:sqlite:" + tempDir.resolve("rules.db"));
-        reg.add("spring.datasource.driver-class-name", () -> "org.sqlite.JDBC");
-        reg.add("app.ai.provider", () -> "none");
-    }
+@SpringBootTest(properties = "app.ai.provider=none")
+class HouseholdAndMerchantRulesEngineTest extends PostgreSQLTestSupport {
 
     @Autowired private HouseholdMemberSettingsService memberService;
     @Autowired private MerchantRuleEngineService ruleEngine;

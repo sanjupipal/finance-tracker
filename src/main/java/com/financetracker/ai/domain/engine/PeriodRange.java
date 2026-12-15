@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /**
  * Resolves calendar and Indian Financial Year (April 1 - March 31) periods
- * into canonical half-open SQLite bounds [startInclusive, endExclusive).
+ * into canonical half-open PostgreSQL timestamp bounds [startInclusive, endExclusive).
  */
 public record PeriodRange(
         String periodType,
@@ -27,12 +27,12 @@ public record PeriodRange(
     private static final Pattern QUARTER_PATTERN =
             Pattern.compile("(?i)Q([1-4])(?:[-\\s]*(?:FY)?(\\d{2,4})(?:-(\\d{2,4}))?)?");
 
-    public String sqlStart() {
-        return startInclusive.format(SQL_DT);
+    public java.sql.Timestamp sqlStart() {
+        return java.sql.Timestamp.valueOf(startInclusive);
     }
 
-    public String sqlEndExclusive() {
-        return endExclusive.format(SQL_DT);
+    public java.sql.Timestamp sqlEndExclusive() {
+        return java.sql.Timestamp.valueOf(endExclusive);
     }
 
     public PeriodRange previous() {

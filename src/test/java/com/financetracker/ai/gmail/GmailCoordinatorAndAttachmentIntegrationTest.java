@@ -1,5 +1,5 @@
 package com.financetracker.ai.gmail;
-
+import com.financetracker.ai.test.support.PostgreSQLTestSupport;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -47,13 +47,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:sqlite:build/test-gmail-intel.db",
-        "app.token-encryption.key=TestOAuthKey32BytesMaterialABCDEF12=",
+                "app.token-encryption.key=TestOAuthKey32BytesMaterialABCDEF12=",
         "app.document-password.key=TestDocVaultKey32BytesMaterial98765=",
         "app.ai.provider=none"
 })
 @ActiveProfiles("test")
-class GmailCoordinatorAndAttachmentIntegrationTest {
+class GmailCoordinatorAndAttachmentIntegrationTest extends PostgreSQLTestSupport {
 
     @Autowired private MailboxConnectionRepository connRepo;
     @Autowired private GmailSyncJobRepository jobRepo;

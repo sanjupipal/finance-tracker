@@ -3,7 +3,6 @@ package com.financetracker.ai.domain.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
@@ -39,8 +38,7 @@ public class DocumentChunk {
     @Column(name = "embedding_dim")
     private Integer embeddingDim;
 
-    @Lob
-    @Column(name = "embedding_blob", columnDefinition = "BLOB")
+    @Column(name = "embedding_blob", columnDefinition = "BYTEA")
     private byte[] embeddingBlob;
 
     @Column(name = "metadata_json", columnDefinition = "TEXT")

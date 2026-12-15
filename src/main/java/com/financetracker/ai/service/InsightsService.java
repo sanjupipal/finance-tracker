@@ -217,7 +217,7 @@ public class InsightsService {
         args.add(limit);
         return jdbc.queryForList(
                 "SELECT DISTINCT t.id FROM transactions t "
-                        + "LEFT JOIN transaction_splits s ON t.is_split = 1 AND s.transaction_id = t.id "
+                        + "LEFT JOIN transaction_splits s ON t.is_split = TRUE AND s.transaction_id = t.id "
                         + "WHERE t.status='CONFIRMED' AND t.type='EXPENSE' "
                         + "AND t.tx_date>=? AND t.tx_date<? "
                         + "AND (COALESCE(s.category_id, t.category_id, 'UNCATEGORIZED')=? "

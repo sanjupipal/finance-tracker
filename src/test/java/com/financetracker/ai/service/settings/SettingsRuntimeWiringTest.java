@@ -1,5 +1,5 @@
 package com.financetracker.ai.service.settings;
-
+import com.financetracker.ai.test.support.PostgreSQLTestSupport;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -14,25 +14,12 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
-@SpringBootTest
-class SettingsRuntimeWiringTest {
-
-    @TempDir
-    static Path tempDir;
-
-    @DynamicPropertySource
-    static void dbProps(DynamicPropertyRegistry reg) {
-        reg.add("spring.datasource.url", () -> "jdbc:sqlite:" + tempDir.resolve("wiring.db"));
-        reg.add("spring.datasource.driver-class-name", () -> "org.sqlite.JDBC");
-        reg.add("app.ai.provider", () -> "none");
-    }
+@SpringBootTest(properties = "app.ai.provider=none")
+class SettingsRuntimeWiringTest extends PostgreSQLTestSupport {
 
     @Autowired private SettingsOverviewService overviewService;
     @Autowired private SettingsPreferencesService prefService;
@@ -47,7 +34,7 @@ class SettingsRuntimeWiringTest {
         String accId = UUID.randomUUID().toString();
         jdbc.update(
                 "INSERT INTO accounts (id, name, institution, account_type, current_balance, include_in_net_worth, active) "
-                        + "VALUES (?, 'HiddenVault', 'HDFC Bank', 'BANK', 50000.00, 1, 1)",
+                        + "VALUES (?, 'HiddenVault', 'HDFC Bank', 'BANK', 50000.00, TRUE, TRUE)",
                 accId);
         BigDecimal before = netWorthService.compute(null).totalAssets();
         overviewService.updateAccountPrefs(accId, new AccountPrefRequest(

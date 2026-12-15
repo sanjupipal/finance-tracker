@@ -1,5 +1,5 @@
 package com.financetracker.ai.validation;
-
+import com.financetracker.ai.test.support.PostgreSQLTestSupport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.financetracker.ai.ingestion.model.ParsedStatementDocument;
@@ -35,15 +35,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.context.TestPropertySource;
 
 @SpringBootTest
-@TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:sqlite:file:rag_perf_test?mode=memory&cache=shared",
-        "spring.datasource.driver-class-name=org.sqlite.JDBC",
-        "app.ai.provider=none"
-})
-class RagAnalyticsAndPerfValidationTest {
+class RagAnalyticsAndPerfValidationTest extends PostgreSQLTestSupport {
 
     @Autowired private StatementImportService statementService;
     @Autowired private DashboardService dashboardService;
