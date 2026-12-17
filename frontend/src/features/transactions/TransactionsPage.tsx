@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getInboxSummary } from '../../services/api/dashboard';
@@ -10,15 +11,18 @@ import { SourcesPanel } from './SourcesPanel';
 type TxTab = 'ledger' | 'review' | 'sources';
 
 export function TransactionsPage({ defaultTab }: { defaultTab?: TxTab }) {
+  const { isAdmin } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const hasOAuthParams = Boolean(searchParams.get('connected') || searchParams.get('error'));
   const rawTab = searchParams.get('tab');
-  const activeTab: TxTab =
+  const requestedTab: TxTab =
     rawTab === 'review' || rawTab === 'sources' || rawTab === 'ledger'
       ? rawTab
       : hasOAuthParams
         ? 'sources'
         : defaultTab || 'ledger';
+  // Import & Sources is ADMIN-only (the backend returns 403 for everyone else).
+  const activeTab: TxTab = !isAdmin && requestedTab === 'sources' ? 'ledger' : requestedTab;
 
   const [tab, setTab] = useState<TxTab>(activeTab);
 
@@ -40,8 +44,8 @@ export function TransactionsPage({ defaultTab }: { defaultTab?: TxTab }) {
         { id: 'ledger', label: 'All Transactions' },
         { id: 'review', label: 'Needs Review & Duplicates', badge: actionCount },
         { id: 'sources', label: 'Import & Sources' },
-      ] as const,
-    [actionCount],
+      ].filter((t) => isAdmin || t.id !== 'sources') as { id: TxTab; label: string; badge?: number }[],
+    [actionCount, isAdmin],
   );
 
   const handleTabChange = (next: TxTab) => {

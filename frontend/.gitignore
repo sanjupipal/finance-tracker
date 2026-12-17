@@ -6,3 +6,7 @@ dist
 .vite
 coverage
 .DS_Store
+
+# Playwright output
+test-results/
+playwright-report/

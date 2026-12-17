@@ -58,3 +58,10 @@
 - **Status:** Open (not modified during `.claude/` restructuring to keep changes scoped)
 - **Proposed resolution:** Update `README.md` / `AGENTS.md` in a dedicated docs PR and run `git worktree prune` when ready.
 - **Verification evidence:** Verified via `git worktree list` and source inspection on 2026-12-11.
+
+## ISS-008: Remaining Multi-User Limitations *(Open, 2026-12-17)*
+- Firebase Hosting forwards only a `__session` cookie to Cloud Run (per its documentation; not verified here). Default
+  `JSESSIONID`/`XSRF-TOKEN` cookies may not survive; prefer serving the SPA from the nginx container. See `docs/AUTH_OPERATIONS.md`.
+- ADMIN-only and not per-user scoped: mailbox/Gmail, statement import (staged imports have no owner), settings centre, chat,
+  RAG, diagnostics. Google OAuth `state` is in memory. Registration reveals existing emails (409) and is not throttled.
+- Sessions have an idle timeout only (30 min); no absolute lifetime.

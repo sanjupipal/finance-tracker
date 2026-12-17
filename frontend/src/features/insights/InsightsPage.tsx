@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAssistant } from '../../context/AssistantContext';
@@ -25,6 +26,7 @@ const PERIODS = [
 ] as const;
 
 export function InsightsPage() {
+  const { isAdmin } = useAuth();
   const { setUiContext, openAssistantWithPrompt } = useAssistant();
   const [searchParams, setSearchParams] = useSearchParams();
   const periodType = searchParams.get('period') || 'MONTH';
@@ -65,7 +67,7 @@ export function InsightsPage() {
         personId: personId === 'ALL' ? undefined : personId,
       }),
   });
-  const briefingQuery = useQuery({ queryKey: ['briefing', currentMonth], queryFn: () => getBriefing(currentMonth) });
+  const briefingQuery = useQuery({ queryKey: ['briefing', currentMonth], queryFn: () => getBriefing(currentMonth), enabled: isAdmin });
   const forecastQuery = useQuery({ queryKey: ['forecast', currentMonth], queryFn: () => getForecast(currentMonth) });
 
   const setFilter = (next: Record<string, string>) => {

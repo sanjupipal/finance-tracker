@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 import { useAssistant } from '../../context/AssistantContext';
 import { getInboxSummary } from '../../services/api/dashboard';
 
 export function Navigation() {
+  const { user, logout, isAdmin } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -56,6 +58,12 @@ export function Navigation() {
               FinanceTracker<span>.AI</span>
             </Link>
           </div>
+          <div className="auth-user-controls">
+            {user ? <span className="auth-user-name" title={user.email}>{user.name}</span> : null}
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void logout()}>
+              Sign out
+            </button>
+          </div>
 
           <div className="desktop-nav" aria-label="Primary navigation">
             {primaryItems.map((item) => (
@@ -72,6 +80,8 @@ export function Navigation() {
           </div>
 
           <div className="nav-utilities">
+            {isAdmin ? (
+              <>
             <NavLink
               to="/assistant"
               className={({ isActive }) => `icon-pill-btn ${isActive ? 'active' : ''}`}
@@ -84,6 +94,8 @@ export function Navigation() {
             >
               Settings
             </NavLink>
+              </>
+            ) : null}
             <button
               type="button"
               className="icon-pill-btn desktop-only-util"
@@ -164,14 +176,18 @@ export function Navigation() {
               <span>Investments & Assets</span>
               <span>→</span>
             </Link>
+            {isAdmin ? (
             <Link to="/assistant" className={`sheet-link ${location.pathname === '/assistant' ? 'active' : ''}`} onClick={() => setMoreOpen(false)}>
               <span>AI Financial Assistant</span>
               <span>→</span>
             </Link>
+            ) : null}
+            {isAdmin ? (
             <Link to="/settings" className={`sheet-link ${location.pathname === '/settings' ? 'active' : ''}`} onClick={() => setMoreOpen(false)}>
               <span>Settings & Rules</span>
               <span>→</span>
             </Link>
+            ) : null}
             <button
               type="button"
               className="sheet-link"
