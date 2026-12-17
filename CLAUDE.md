@@ -25,3 +25,86 @@ Always read [.claude/MEMORY.md](file:///home/sanju/Desktop/Fnc-app/.claude/MEMOR
 
 ## 4. Organization, Agents, Skills & Governance
 See [.claude/CLAUDE.md](file:///home/sanju/Desktop/Fnc-app/.claude/CLAUDE.md) for the multi-agent operating model, 14 specialist agents (`.claude/agents/`), 8 skills (`.claude/skills/`), and governance rules (`.claude/governance/`).
+
+## 5. Multi-Agent Execution & Output Management
+
+### 5.1 Model Assignment
+Use Claude Code model tiers through OmniRoute:
+- Opus: Architecture, complex debugging, security and final reviews.
+- Sonnet: Backend, frontend, database, integration and implementation.
+- Haiku: Simple QA checks, documentation updates, summaries and routine analysis.
+
+Do not assume model tier aliases are configured correctly. Verify actual OmniRoute routing before execution.
+
+### 5.2 Output Management
+- Keep agent responses concise and task-focused.
+- Never return complete source files unless explicitly requested.
+- Modify repository files directly.
+- Return changed file paths instead of embedding entire implementations.
+- Never forward complete agent conversation histories.
+- Summarize sub-agent findings before passing them to another agent.
+- Save detailed analysis and logs in appropriate project files.
+- Split large tasks into smaller independently verifiable tasks.
+
+Recommended response budgets (soft targets):
+- Architect: 3,000 tokens.
+- Developers: 5,000 tokens.
+- QA: 2,000 tokens.
+- Reviewer: 2,500 tokens.
+- Orchestrator: 4,000 tokens.
+
+These are workflow targets, not API-enforced limits.
+
+### 5.3 Parallel Execution
+- Delegate only independent tasks in parallel.
+- Define file ownership before parallel implementation.
+- Never allow multiple agents to modify the same files concurrently without coordination.
+- Establish API and DTO contracts before backend/frontend integration.
+- Run integration tests after parallel work is merged.
+
+### 5.4 Context Management
+- Inspect context usage before starting large tasks.
+- Avoid repeatedly loading complete project documentation.
+- Load only relevant memory and source files.
+- Compact context before it becomes critically full.
+- Preserve task progress in a checkpoint document.
+- Never treat context compaction as successful task completion.
+
+### 5.5 Recovery and Continuation
+When approaching output or context limits:
+1. Stop expanding the response.
+2. Save completed implementation changes.
+3. Record completed and pending tasks.
+4. Record modified files and test results.
+5. Identify the next exact execution step.
+6. Resume from the checkpoint without repeating completed work.
+
+### 5.6 Agent Completion Contract
+Every agent must return:
+- Status: PASS / FAIL / BLOCKED / NOT TESTED.
+- Task summary.
+- Changed files.
+- Tests actually executed.
+- Outstanding issues.
+- Dependencies or blockers.
+
+Never claim successful implementation or verification without evidence.
+
+## 6. Deployment & Production Safety
+
+- Never deploy without validating the active environment and target.
+- Never expose secrets in logs or generated reports.
+- Verify database configuration and migration compatibility.
+- Run backend and frontend quality gates before deployment.
+- Verify health endpoints after deployment.
+- Distinguish local, staging and production configuration.
+- Never delete production data as a debugging shortcut.
+
+## 7. Final Project Completion Rule
+
+A task is complete only when:
+1. Requirements are implemented.
+2. Relevant tests have executed.
+3. Regressions have been checked.
+4. Changed files are documented.
+5. Remaining limitations are explicitly reported.

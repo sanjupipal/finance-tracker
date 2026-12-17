@@ -1,59 +1,68 @@
-# System Architecture (Verified)
+# Finance Tracker AI System Architecture (Verified)
 
-> Verified directly against `src/main/java/`, `src/main/resources/`, `frontend/src/`, `docker-compose.yml`, and `frontend/nginx.conf` on 2026-12-11.
+## 1. Top-Level Directories
+- `.claude/agents/`: Contains 14 agent definitions (solution-architect.md, lead-engineer.md, scrum-master.md, backend-technical-lead.md, frontend-technical-lead.md, qa-lead.md, backend-engineer.md, frontend-engineer.md, database-engineer.md, qa-engineer.md, code-reviewer.md, security-reviewer.md, release-manager.md, product-owner.md).
+- `.claude/memory/`: Contains 6 files (engineering-decisions.md, architecture.md, tech-stack.md, development-workflow.md, known-issues.md, changelog.md).
+- `.git/`: Contains 1872+ files (description, hooks, objects, etc.).
 
-## 1. High-Level Topology
+## 2. Tracked Files at HEAD
+- `docker-compose.yml`: `/home/sanju/Desktop/FNC-app/Backend/docker-compose.yml`
+- `Dockerfile*`: `/home/sanju/Desktop/FNC-app/Backend/Dockerfile`, `/home/sanju/Desktop/FNC-app/frontend/Dockerfile`
+- `nginx.conf`: Not found in `src/main/resources/`; found at `/home/sanju/Desktop/FNC-app/frontend/nginx.conf`
+- `application*.yml`: 
+  - `/home/sanju/Desktop/FNC-app/Backend/src/main/resources/application.yml`
+  - `/home/sanju/Desktop/FNC-app/Backend/src/main/resources/application-prod.yml`
+  - `/home/sanju/Desktop/FNC-app/Backend/src/main/resources/application-docker.yml`
 
-Finance Tracker AI is a single-deployable Java/Spring Boot backend paired with a React SPA served by Nginx (in Docker) or Vite dev proxy (locally), backed by a local SQLite file database.
+## 3. Service Topology
+- **Backend**: Spring Boot Java (JAR), runs on port 8080 (container), health check on `/api/v1/health`.
+- **Frontend**: React/Vite + Nginx, serves SPA on port 3000 (host) → 8080 (container), health check on `http://127.0.0.1/`.
+- **PostgreSQL**: Runs on port 5432 (container), health check via `pg_isready`.
+- **Flyway Migrations**: V1-V15 in `src/main/resources/db/migration/`.
+- **OCR**: Tesseract (command configurable via `OCR_TESSERACT_CMD`).
+- **Google OAuth**: Uses `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`.
+- **AI Providers**: OpenRouter (default), OpenCode, or none via `AI_PROVIDER` config.
+
+## 4. Obsolete Configurations
+- `ollama`: Not referenced in any config files (only tesseract mentioned for OCR).
+- `openrouter` old: `AI_PROVIDER` defaults to `openrouter` but no version indication; `OPENROUTER_MODEL` defaults to `google/gemini-2.5-flash-lite`.
+- `finance_data` volume: Not present; only `finance-postgres-data` volume for PostgreSQL.
+- `api/v1/health` endpoint: Health check exists (tested via `curl` on port 8080).
+- `${POSTGRES_PASSWORD:-finance_app}`: Not present; uses `${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}` (fails if not set).
+- `${APP_CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}`: Defaults to these origins.
+
+## 5. Deployment Architecture Diagram
+Centralized root-level `docker-compose.yml` deploys:
 
 ```
-[React SPA :3000 (Nginx) / :5173 (Vite)] ──(/api/*, /assistant/*)──▶ [Spring Boot :8080]
-[Thymeleaf SSR :8080] ─────────────────────────────────────────────▶ [Spring Boot :8080]
-[Android SMS Sync / Python Scripts] ──────(/api/v1/import/*)───────▶ [Spring Boot :8080]
-                                                                             │
-                         ┌───────────────────────────────────────────────────┼──────────────────┐
-                         ▼                                                   ▼                  ▼
-               [SQLite + Flyway V1–V15 + FTS5]                      [OpenRouter / OpenCode]   [Google OAuth / Gmail]
+[PostgreSQL] (finance-postgres-data volume) 
+      │
+      ▼
+[Backend] (Spring Boot) 
+  - Port 8080 (container) → 127.0.0.1:8080 (host)
+  - Health check: /api/v1/health
+  - Depends on: PostgreSQL (healthy)
+  - Environment: SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/finance_tracker
+
+      │
+      ▼
+[Frontend] (React/Vite + Nginx)
+  - Port 3000 (host) → 8080 (container)
+  - Health check: http://127.0.0.1/
+  - Depends on: Backend (healthy)
+  - Serves: SPA at / (Nginx config: try_files $uri $uri/ /index.html)
+  - Proxies: /api/* and /assistant/* → http://backend:8080
+
+Networking: Docker bridge network with extra_hosts for host.docker.internal
 ```
 
-## 2. Backend Package Structure (`com.financetracker.ai`)
+## 6. Conflicting Ports
+- **8080**: Backend container port (mapped to 127.0.0.1:8080 host port) - no conflict.
+- **3000**: Frontend exposed port (mapped to 127.0.0.1:3000 host port) - no conflict with 8080 since frontend proxies to backend:8080 internally.
+- **80**: Nginx container port (mapped to 3000 host port) - no conflict.
 
-| Package | Responsibility | Key Classes |
-|---|---|---|
-| `controller/` | Thymeleaf SSR & non-v1 endpoints | `HomeController`, `DashboardController`, `ActionController`, `AppPageController`, `AssistantController` (`POST /assistant/ask`), `FloatingChatController` (`/api/v1/chat/widget`), `OAuthCallbackController` (`/callback`, `/api/v1/mailbox/callback`) |
-| `controller/api/` | Primary JSON REST API (`/api/v1`) | `ApiController`, `LedgerApiController` (overview, safe-to-spend, accounts, bills, splits, tags, duplicates, insights, budget copy), `CreditCardController` (DTOs), `MailboxController` (DTOs) |
-| `service/` | `@Service` / `@Transactional` business logic | `AccountService`, `BillService`, `SafeToSpendCalculator`, `InsightsService`, `DuplicateResolutionService`, `TransactionIngestionWriter`, `RawMessageProcessor`, `TransactionDetailHelper`, `TransactionService`, `DashboardService`, `ImportService`, `GoalService`, `InvestmentService`, `ReferenceService`, `AutoReferenceService`, `ExportService`, `BudgetService`, `CreditCardService`, `MailboxService`, `GoogleOAuthClient`, `GmailSyncService`, `SubscriptionService` |
-| `ingestion/` | Statement & email parsers | `CsvStatementParser` (`commons-csv`), `PdfStatementParser` (`pdfbox`), `EmailAlertAndBillParser`, `ParsedTransactionCandidate` |
-| `service/assistant/` | Grounded AI assistant orchestration | `FinancialAssistantService`, `AssistantPrompts` |
-| `domain/engine/` | Deterministic `BigDecimal` math (`HALF_UP`) | `FinanceEngine` (transfer/investment exclusion, split-aware breakdown, refund netting), `PeriodRange` (DAY/WEEK/MONTH/QUARTER/Indian FY Apr-Mar/CUSTOM) |
-| `domain/entity/` | JPA entities (`ddl-auto=validate`) | `BaseEntity` (`Person`, `Account`, `Transaction`), standalone entities (`Bill`, `Budget`, `Category`, `ChatConversation`, `ChatMessage`, `CreditCard`, `DocumentChunk`, `DuplicateCandidate`, `FinancialSourceDocument`, `Goal`, `ImportBatch`, `IngestionCursor`, `Investment`, `MailboxConnection`, `MerchantRule`, `RawMessage`, `Tag`, `TransactionSplit`, `TransactionTag`) |
-| `dto/` | Record DTOs + Jakarta Validation + mapping | `DtoMapper`, `Create*Request`, `*Response`, `Views` |
-| `repository/jpa/` | Typed Spring Data JPA interfaces | `AccountRepository`, `BudgetRepository`, `CategoryRepository`, `CreditCardRepository`, `FinancialSourceDocumentRepository`, `GoalRepository`, `ImportBatchRepository`, `InvestmentRepository`, `JpaTransactionRepository`, `MailboxConnectionRepository`, `MerchantRuleRepository`, `PersonRepository`, `RawMessageRepository` |
-| `repository/` | Legacy `JdbcTemplate` repositories | `TransactionRepository`, `ReferenceRepository`, `ChatConversationRepository`, `ChatMessageRepository` |
-| `rules/` | Rule-first SMS parsing | `RuleEngine`, `SmsPatterns`, `ParsedDraft` |
-| `ai/` | Hybrid RAG, LLM abstraction & security | `QueryIntentRouter` (Type A/B/C), `DatePeriodParser`, `ConversationFilterState`, `RagQueryHandlers`, `RagComparisonHelper`, `HybridDocumentRetriever` (FTS5 BM25 + LIKE + metadata rerank), `DocumentIndexingService` (HTML/entity sanitizer + FTS5 sync), `NumericGroundingVerifier`, `AssistantLlm`, `OpenRouterApiClient`/`OpenRouterAssistantLlm`, `OpenCodeApiClient`/`OpenCodeAssistantLlm`, `AiClassifier`, `AssistantService`, `ConversationService` |
-| `config/` & `exception/` | Security, crypto, web & error handling | `ApiTokenAuthFilter`, `TokenCryptoService` (AES-256-GCM), `EncryptedTokenConverter`, `CorsConfig`, `SecurityHeadersFilter`, `GlobalExceptionHandler`, `PdfPasswordException` |
-
-> **JPA Bootstrap Note:** `FinanceTrackerApplication` uses `@SpringBootApplication(exclude = JdbcRepositoriesAutoConfiguration.class)` so Spring Data *JDBC* does not conflict with SQLite, while Spring Data *JPA* remains active.
-
-## 3. Frontend Structure (`frontend/src/`)
-
-- **Router (`app/router.tsx`):** Nested under `<AppShell />` with 13 routes: `/` (`HomePage`), `/dashboard`, `/transactions`, `/mailbox`, `/credit-cards`, `/subscriptions`, `/import`, `/review`, `/investments`, `/goals`, `/assistant`, `/settings`, `/budget`.
-- **HTTP Layer (`services/http/client.ts`):** Uses `credentials: 'same-origin'` and `VITE_API_BASE_URL || ''`. Exposes `getJson`, `postJson`, `postNoBodyJson`, `postVoid`, `deleteVoid`, `postForm` throwing typed `ApiError`.
-- **API Modules (`services/api/`):** `budgets.ts`, `chat.ts`, `creditCards.ts`, `dashboard.ts`, `goals.ts`, `imports.ts`, `investments.ts`, `mailbox.ts`, `review.ts`, `settings.ts`, `subscriptions.ts`, `transactions.ts`.
-- **Mobile / Native Bridge (`plugins/sms-import.ts`):** Integrates Capacitor (`@capacitor/core`, `@capacitor/ios`) alongside `ImportPage.tsx` for iOS document import and Android SMS sync (`android-sms-sync/`).
-
-## 4. AI & Ingestion Data Flow
-
-1. **SMS / File / Gmail Ingestion:**
-   - SMS blocks / `.txt` / `.csv` / Android payloads → `ImportService` computes SHA-256 hashes (`raw_messages`), filters OTP/noise (`RuleEngine`), extracts drafts via rules or `AiClassifier` fallback, detects duplicate fingerprints, and writes `CONFIRMED` or `NEEDS_REVIEW` transactions.
-   - Mailbox sync → `MailboxService` + `GmailSyncService` store `MailboxConnection` tokens and track ingested `FinancialSourceDocument` rows.
-2. **AI Assistant (`AssistantService` / `FinancialAssistantService`):**
-   - `AssistantService.ask()` routes summary/category/transaction intents deterministically through `FinanceEngine` and `TransactionService` before falling back to `AssistantLlm`.
-   - `AssistantLlm` is wired via `app.ai.provider` (`openrouter` default, `opencode`, or `none`). `OpenCodeApiClient` forces `tools-enabled: false`. Neither LLM can execute SQL or mutate balances.
-
-## 5. Deployment & Networking
-
-- **Docker Compose (`docker-compose.yml`):** Two services (`backend` on `:8080`, `frontend` on `:3000`→`80`), persistent volume `finance_data:/app/data`, `extra_hosts: host.docker.internal:host-gateway` for host `opencode serve`.
-- **Nginx (`frontend/nginx.conf`):** Serves SPA with `try_files $uri $uri/ /index.html` and proxies `/api/` and `/assistant/` to `http://backend:8080`.
-- **CORS & Security Headers:** `CorsConfig` defaults to loopback origins (`localhost`/`127.0.0.1` `:3000/:5173`, configurable via `APP_CORS_ALLOWED_ORIGINS`) with `allowCredentials(false)`. `SecurityHeadersFilter` + `frontend/nginx.conf` apply security headers and `Cache-Control: no-store` on API routes. Opt-in `APP_AUTH_MODE=token` gates all non-static/non-callback endpoints.
+## 7. Ownership Matrix
+- `docker-compose.yml`: `solution-architect` (infrastructure definition)
+- `Dockerfile*` (Backend & Frontend): `backend-engineer` and `frontend-engineer` (build configuration)
+- `nginx.conf`: `frontend-technical-lead` (frontend configuration)
+- `application*.yml`: `backend-technical-lead` (Spring Boot configuration)

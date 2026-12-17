@@ -1,7 +1,0 @@
-# 13. Remaining Limitations & Operational Notes
-
-1. **Multi-Currency Ledger Rollups**: Statements preserve row-level `currency` (e.g., `INR`, `USD`, `EUR`, `GBP`) and `StatementReconciliationService` emits an explicit warning when mixed currencies appear in a statement, but `FinanceEngine` still aggregates ledger totals in the primary currency without live FX rate conversion.
-2. **Tesseract Availability on Bare Host vs Docker**: `tesseract-ocr` `4.1.1` is installed inside the Docker runtime image (`Dockerfile`); when running the JAR directly on a host OS without `tesseract` installed on `$PATH`, scanned PDFs emit an explicit warning (`Pages [...] appear scanned/image-based, but Tesseract OCR is not available`) rather than silently failing.
-3. **Real Private Statement Fixtures**: All automated tests use synthetic bank/card fixtures for privacy and security; real-world layout quirks from exotic regional PDF exports can be added incrementally as `BankProfile` configs or `PdfColumnMapper` aliases without altering core pipeline stages.
-4. **Deprecated Test Annotation (`ISS-005` pre-existing)**: `DashboardServiceTest.java` still logs a compile warning for deprecated Spring Boot `@MockBean`.
-5. **Client-Side Bundle Size Notice**: Vite reports an informational bundle size warning (`584.19 kB` minified / `164.29 kB` gzipped) for the single frontend chunk; non-blocking and ready for route-level `React.lazy` splitting if desired later.

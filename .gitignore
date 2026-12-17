@@ -1,61 +1,52 @@
-.gradle
-build/
-!gradle/wrapper/gradle-wrapper.jar
-!**/src/main/**/build/
-!**/src/test/**/build/
+# Environment files (secrets)
+.env
+.env.local
+.env.*.local
 
-### IntelliJ IDEA ###
-.idea/modules.xml
-.idea/jarRepositories.xml
-.idea/compiler.xml
-.idea/libraries/
-*.iws
+# Backend-specific
+Backend/.env
+Backend/.env.*
+
+# Build outputs
+build/
+Backend/build/
+frontend/dist/
+.gradle/
+
+# IDE
+.idea/
 *.iml
 *.ipr
-out/
-!**/src/main/**/out/
-!**/src/test/**/out/
+*.iws
 
-### Eclipse ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-bin/
-!**/src/main/**/bin/
-!**/src/test/**/bin/
+# Git
+.git/
+.gitignore
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
+# Logs
+*.log
 
-### VS Code ###
-.vscode/
-
-### Mac OS ###
+# OS
 .DS_Store
+Thumbs.db
 
-### SQLite Database ###
-*.db
-*.db-wal
-*.db-shm
+# Backups
+.opencode-backups/
 .backups/
 
-### Secrets & Environment ###
-.env
-.env.*
-!.env.example
+# Reports (generated)
+DOCKER-IMPLEMENTATION-REVIEW.md
+AGENT_OUTPUT_POLICY.md
+*_REPORT.md
+*_AUDIT.md
+*_SUMMARY.md
+*_SPECIFICATION.html
+*_STRUCTURE.txt
+*_VALIDATION_REPORT.html
 
-### Spring Boot DevTools ###
-.springBeans
+# Database files (user data)
+*.db
+*.sqlite
 
-### Generated
-!**/src/main/**/generated/
-**/target/
-**/.gradle/
+# Local properties
+local.properties
