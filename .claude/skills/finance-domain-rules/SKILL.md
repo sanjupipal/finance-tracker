@@ -9,7 +9,7 @@ description: Use when modifying money math, FinanceEngine, SMS/Gmail ingestion, 
 Financial calculation invariants, household data integrity (`P01`/`P02`), ingestion pipelines, and read-only AI behavior.
 
 ## Prerequisites & Required References
-- Read [MEMORY.md](file:///home/sanju/Desktop/Fnc-app/.claude/MEMORY.md) §6 and [architecture.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/architecture.md).
+- Read [MEMORY.md](file:///home/sanju/Desktop/FNC-app/.claude/MEMORY.md) §6 and [architecture.md](file:///home/sanju/Desktop/FNC-app/.claude/memory/architecture.md).
 - Inspect `FinanceEngine.java`, `RuleEngine.java`, `ImportService.java`, and `AssistantService.java`.
 
 ## Workflow
@@ -24,11 +24,11 @@ Financial calculation invariants, household data integrity (`P01`/`P02`), ingest
 - **Transaction Review State Machine:** Ingested transactions start as `NEEDS_REVIEW` or `CONFIRMED` (high-confidence rule match) and support Approve, Reject, and Re-categorize transitions.
 - **SMS & Mailbox Ingestion:** `ImportService` hashes messages (SHA-256 in `raw_messages`), filters OTPs (`RuleEngine`), classifies via rules before `AiClassifier` fallback, and deduplicates fingerprints. `MailboxService`/`GmailSyncService` track ingested source documents in `financial_source_documents`.
 - **Subscriptions & Budgets:** `SubscriptionService` detects recurring expenses (≥2 occurrences within ±5% amount); `BudgetService` computes monthly category spend vs. budget and zero-base allocation via `FinanceEngine`.
-- **AI Invariants:** `AssistantService` resolves summary/category/transaction queries deterministically first; `OpenCodeApiClient` forces `tools-enabled: false`; LLMs never compute totals or write to SQLite.
+- **AI Invariants:** `AssistantService` resolves summary/category/transaction queries deterministically first; `OpenCodeApiClient` forces `tools-enabled: false`; LLMs never compute totals or write to the database.
 
 ## Restrictions
 - Never use `double` or `float` for money arithmetic.
-- Never grant LLM providers SQLite write access or database-mutating tools.
+- Never grant LLM providers database write access or database-mutating tools.
 
 ## Verification Commands
 ```bash

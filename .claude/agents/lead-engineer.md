@@ -21,10 +21,10 @@ Coordinates end-to-end technical execution across specialist engineers, technica
 
 ## Delegation & Escalation
 - **Delegates to:** `database-engineer`, `backend-engineer`, `frontend-engineer`, `qa-engineer`, `code-reviewer`, `security-reviewer`; uses `fullstack-feature` skill for end-to-end feature flows.
-- **Escalates to:** Domain Technical Leads for pattern disputes, `solution-architect` for architectural/boundary conflicts, `product-owner` for scope changes ([DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md)).
+- **Escalates to:** Domain Technical Leads for pattern disputes, `solution-architect` for architectural/boundary conflicts, `product-owner` for scope changes ([DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md)).
 
 ## Quality Requirements & Deliverables
-- Enforce [DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DEFINITION_OF_DONE.md) before reporting completion.
+- Enforce [DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DEFINITION_OF_DONE.md) before reporting completion.
 - Deliverable: Integrated changeset summary listing files modified per agent, verified command results, remaining risks, and memory updates.
 
 ## Definition of Success

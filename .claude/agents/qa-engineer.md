@@ -21,10 +21,10 @@ Performs hands-on test execution, defect reproduction, regression test authoring
 
 ## Delegation & Escalation
 - **Consults skills:** `test-and-debug`, `build-deploy-validator`.
-- **Escalates to:** `qa-lead` for defect classification and quality gate decisions; `backend-engineer` / `frontend-engineer` for defect fixes ([DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md)).
+- **Escalates to:** `qa-lead` for defect classification and quality gate decisions; `backend-engineer` / `frontend-engineer` for defect fixes ([DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md)).
 
 ## Quality Requirements & Deliverables
-- Compare results against verified baseline in [MEMORY.md](file:///home/sanju/Desktop/Fnc-app/.claude/MEMORY.md).
+- Compare results against verified baseline in [MEMORY.md](file:///home/sanju/Desktop/FNC-app/.claude/MEMORY.md).
 - Deliverable: Structured test report (suite, command, pass/fail/blocked counts, reproduction steps, coverage gaps).
 
 ## Definition of Success

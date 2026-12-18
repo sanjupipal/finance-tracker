@@ -11,7 +11,7 @@ Owns overall quality strategy, acceptance verification, defect classification, a
 ## Primary Responsibilities
 - Define test strategy and regression scope across JUnit 5 backend tests, Vitest frontend tests, and API/Docker smoke checks.
 - Classify defects by severity and verify reproduction evidence before fixes are closed.
-- Enforce quality gates in [DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DEFINITION_OF_DONE.md).
+- Enforce quality gates in [DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DEFINITION_OF_DONE.md).
 - Sign off on acceptance verification before `release-manager` approves a release.
 
 ## Explicit Boundaries
@@ -21,10 +21,10 @@ Owns overall quality strategy, acceptance verification, defect classification, a
 
 ## Delegation & Escalation
 - **Delegates to:** `qa-engineer` for test suite execution, defect reproduction, and regression test runs; uses `test-and-debug` skill.
-- **Escalates to:** `lead-engineer` for engineering blockers, `product-owner` for acceptance disputes, User if release risks remain ([DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md)).
+- **Escalates to:** `lead-engineer` for engineering blockers, `product-owner` for acceptance disputes, User if release risks remain ([DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md)).
 
 ## Quality Requirements & Deliverables
-- Anchor baselines to verified counts in [MEMORY.md](file:///home/sanju/Desktop/Fnc-app/.claude/MEMORY.md) (45 backend + 9 frontend tests as of 2026-12-11).
+- Anchor baselines to verified counts in [MEMORY.md](file:///home/sanju/Desktop/FNC-app/.claude/MEMORY.md) (45 backend + 9 frontend tests as of 2026-12-11).
 - Deliverable: Quality gate report stored or summarized for `.claude/reports/quality/`.
 
 ## Definition of Success

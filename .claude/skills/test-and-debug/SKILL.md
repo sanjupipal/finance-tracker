@@ -6,10 +6,10 @@ description: Use when running JUnit 5 or Vitest suites, reproducing failures, wr
 # Test and Debug
 
 ## Scope
-Backend JUnit 5 / `@DataJpaTest` suites (`src/test/java/` — 13 classes, 45 tests) and frontend Vitest suite (`frontend/tests/api.test.ts` — 9 tests).
+Backend JUnit 5 / `@DataJpaTest` suites (`Backend/src/test/java/`) and frontend Vitest suites (`frontend/tests/`).
 
 ## Prerequisites & Required References
-- Read [MEMORY.md](file:///home/sanju/Desktop/Fnc-app/.claude/MEMORY.md) §2 and [known-issues.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/known-issues.md) (`ISS-001`, `ISS-005`).
+- Read [MEMORY.md](file:///home/sanju/Desktop/FNC-app/.claude/MEMORY.md) §2 and [known-issues.md](file:///home/sanju/Desktop/FNC-app/.claude/memory/known-issues.md) (`ISS-001`, `ISS-005`).
 
 ## Workflow
 1. Reproduce the failure with a targeted test command before editing application code.
@@ -19,7 +19,7 @@ Backend JUnit 5 / `@DataJpaTest` suites (`src/test/java/` — 13 classes, 45 tes
 5. Report exact observed counts and any blocked checks (e.g., offline Checkstyle `ISS-001`).
 
 ## Implementation Standards
-- Backend repository slices use `@DataJpaTest`, `@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)`, and SQLite shared-cache URL (`jdbc:sqlite::memory:?cache=shared`).
+- Backend tests run against PostgreSQL 16 through Testcontainers (`test/support/PostgreSQLTestSupport`), so Docker must be running.
 - `DashboardServiceTest` passes (2/2) by mocking `FinanceEngine` (`ISS-005` tracks replacing deprecated `@MockBean` with `@MockitoBean`).
 - Frontend tests run under Vitest + JSDOM (`frontend/vitest.config.ts`).
 
@@ -29,7 +29,7 @@ Backend JUnit 5 / `@DataJpaTest` suites (`src/test/java/` — 13 classes, 45 tes
 
 ## Verification Commands
 ```bash
-./gradlew clean test --offline --no-daemon
+cd Backend && ./gradlew clean test --offline --no-daemon
 ./gradlew test --tests com.financetracker.ai.service.TransactionServiceTest --offline --no-daemon
 cd frontend && npm test
 ```

@@ -49,4 +49,4 @@ Single source of truth for decision rights, approval gates, and escalation acros
 
 ## Decision Log Linkage
 
-All architectural and engineering decisions are recorded in [engineering-decisions.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/engineering-decisions.md) using [architecture-decision.md](file:///home/sanju/Desktop/Fnc-app/.claude/templates/architecture-decision.md). Only decisions approved by the designated owner (and User where required) may be marked `Approved`.
+All architectural and engineering decisions are recorded in [engineering-decisions.md](file:///home/sanju/Desktop/FNC-app/.claude/memory/engineering-decisions.md) using [architecture-decision.md](file:///home/sanju/Desktop/FNC-app/.claude/templates/architecture-decision.md). Only decisions approved by the designated owner (and User where required) may be marked `Approved`.

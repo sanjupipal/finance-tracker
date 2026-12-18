@@ -1,6 +1,6 @@
 # Backlog Item Template
 
-Use this template when `product-owner` documents a feature or user story before work starts (see [DEFINITION_OF_READY.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DEFINITION_OF_READY.md)).
+Use this template when `product-owner` documents a feature or user story before work starts (see [DEFINITION_OF_READY.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DEFINITION_OF_READY.md)).
 
 ```markdown
 ## Backlog Item: <BI-NNN> — <Title>

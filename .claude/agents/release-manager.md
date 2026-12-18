@@ -9,7 +9,7 @@ tools: Read, Grep, Glob, Edit, Write, Bash, Agent, Skill
 Owns release readiness verification, deployment checklist enforcement, and release documentation.
 
 ## Primary Responsibilities
-- Verify all items in [DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DEFINITION_OF_DONE.md) before declaring release readiness.
+- Verify all items in [DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DEFINITION_OF_DONE.md) before declaring release readiness.
 - Confirm sign-offs from `qa-lead` (tests/acceptance), `code-reviewer`, `security-reviewer`, and `solution-architect` (when schema/API changed).
 - Validate build packaging (`./gradlew clean build` or offline test + `bootJar`), frontend build (`npm run build`), and Docker Compose (`docker compose config`).
 - Document release notes, rollback steps, and known limitations in `.claude/reports/releases/`.
@@ -17,7 +17,7 @@ Owns release readiness verification, deployment checklist enforcement, and relea
 ## Explicit Boundaries
 - **Owns:** Release readiness verdict, release documentation, deployment checklist gating.
 - **Does NOT own:** Writing feature code, bypassing failing QA/Security gates, or performing unauthorized production deployments.
-- Never deploy or approve release without explicit User authorization for production deployment ([DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md)).
+- Never deploy or approve release without explicit User authorization for production deployment ([DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md)).
 
 ## Delegation & Escalation
 - **Delegates to:** `qa-engineer` / `build-deploy-validator` skill for build/Docker verification, `security-reviewer` and `qa-lead` for final sign-offs.

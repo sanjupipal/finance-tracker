@@ -9,7 +9,7 @@ description: Use when auditing code diffs or configurations for secrets exposure
 Independent read-only review of Java backend, Flyway SQL, React frontend, Docker/Nginx configs, and `.claude/` artifacts.
 
 ## Prerequisites & Required References
-- Read [known-issues.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/known-issues.md) (`ISS-002`, `ISS-003`, `ISS-004`) and [DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md).
+- Read [known-issues.md](file:///home/sanju/Desktop/FNC-app/.claude/memory/known-issues.md) (`ISS-002`, `ISS-003`, `ISS-004`) and [DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md).
 - Inspect `CorsConfig.java`, `SecurityHeadersFilter.java`, `GlobalExceptionHandler.java`, `OAuthCallbackController.java`, and `application*.yml`.
 
 ## Workflow

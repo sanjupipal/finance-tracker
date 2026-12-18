@@ -1,13 +1,15 @@
 # AGENTS.md
 
-Compact ramp-up for OpenCode sessions. **`README.md` is the authoritative
+Compact ramp-up for OpenCode sessions. Read `CLAUDE.md` and `.claude/MEMORY.md` too.
+
+> **Partly stale (checked 2026-12-18):** database facts below were corrected. Other claims (Ollama/Spring AI, Thymeleaf, test counts, "no authentication") are unverified or wrong: `Backend/build.gradle.kts` includes Spring Security. Verify against code. Backend paths are under `Backend/`.
 implementation contract** — read it before non-trivial work (it has the full API
 inventory, DTO tables, Docker/Nginx details, and the new-feature playbooks).
 This file lists only what an agent would otherwise miss or get wrong.
 
 ## Stack (verified from source)
 - Java **17** (not 21), Spring Boot 3.4.4, Spring AI 1.0.0 (Ollama starter),
-  Gradle 8.11.1, SQLite + Flyway, Jakarta Validation, Lombok.
+  Gradle 8.14.5, PostgreSQL 16 + Flyway, Jakarta Validation, Lombok.
 - **Two selectable LLM backends** behind `AssistantLlm`
   (`ai/llm/`), chosen by `app.ai.provider` (env `AI_PROVIDER`):
   `ollama` (default — Spring AI `ChatClient`), `opencode` (the
@@ -15,8 +17,8 @@ This file lists only what an agent would otherwise miss or get wrong.
   `ai/opencode/OpenCodeApiClient`), or `none` (deterministic only).
   All degrade gracefully when the model server is unreachable.
 - Spring Data **JPA is used** (only `JdbcRepositoriesAutoConfiguration` — Spring
-  Data *JDBC* — is excluded; JPA works via the Hibernate community
-  `SQLiteDialect`). Dual repository layer: `repository/jpa/*` (new, typed) +
+  Data *JDBC* — is excluded; JPA works via Hibernate
+  `PostgreSQLDialect`). Dual repository layer: `repository/jpa/*` (new, typed) +
   `repository/*` `JdbcTemplate` (legacy — owns the import pipeline, dynamic
   search, and older write paths). Intentional strangler migration.
 - **Three UI surfaces from one deployable:** Thymeleaf SSR (`:8080`, fully
@@ -25,7 +27,7 @@ This file lists only what an agent would otherwise miss or get wrong.
   TypeScript + Vite + TanStack Query + react-hook-form + zod.
 
 ## Commands
-- Backend: `./gradlew clean build` (**always** run after Java changes) ·
+- Backend (run inside `Backend/`): `./gradlew clean build` (**always** run after Java changes) ·
   `./gradlew bootRun` (serves `:8080`) · `./gradlew clean test`.
 - Frontend: `cd frontend && npm ci && npm run dev` (`:5173`) · `npm run build`
   (`tsc -b && vite build`) · `npm test` (vitest) · `npm run lint`.
@@ -37,7 +39,7 @@ This file lists only what an agent would otherwise miss or get wrong.
 ## Hard rules
 - **Money:** `BigDecimal` + `RoundingMode.HALF_UP` only, inside `FinanceEngine`
   and services. The AI model never computes totals and never writes to the DB.
-- **DB:** SQLite is the single source of truth; `spring.jpa.hibernate.ddl-auto=
+- **DB:** PostgreSQL 16 is the single source of truth; `spring.jpa.hibernate.ddl-auto=
   validate` (Hibernate never creates/alters schema). Every schema/seed change is
   a new Flyway `V<n+1>__desc.sql`; **never edit an applied migration**.
 - **API boundary:** validated `record` DTOs only; entities never leave the
@@ -50,10 +52,8 @@ This file lists only what an agent would otherwise miss or get wrong.
   file-length limit**, max 1000 warnings. JaCoCo runs with `test`.
 
 ## Gotchas an agent will miss
-- **Tests: 38 total, 2 currently FAIL** (both in `DashboardServiceTest`) —
-  `FinanceEngine` needs a `JdbcTemplate`, which is unavailable in the
-  `@DataJpaTest` slice. Do **not** claim "all tests pass"; run
-  `./gradlew clean test` and report the real result.
+- **Tests** need Docker (Testcontainers `postgres:16-alpine`). Run
+  `./gradlew clean test` in `Backend/` and report the real result.
 - **Ollama deployment is profile-gated:** `ollama` and `ollama-init`
   in `docker-compose.yml` carry `profiles: [ollama]` — the flag to
   disable the Ollama deployment is simply *not* passing
@@ -103,6 +103,5 @@ This file lists only what an agent would otherwise miss or get wrong.
   `http://localhost:11434` locally. In Docker with `AI_PROVIDER=opencode`,
   the backend reaches a host `opencode serve` at
   `http://host.docker.internal:4096` (`host-gateway` extra host).
-- No authentication/authorization (no Spring Security on the classpath). The
-  frontend HTTP client has no CSRF token plumbing (removed with the legacy
-  adapter).
+- Authentication and authorization exist (Spring Security, Spring Session JDBC);
+  see `SecurityConfig`.

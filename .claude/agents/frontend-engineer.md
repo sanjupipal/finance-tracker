@@ -21,7 +21,7 @@ Implements UI features, API client integrations, and Vitest tests under `fronten
 
 ## Delegation & Escalation
 - **Consults skills:** `react-ui-engineering`, `test-and-debug`.
-- **Escalates to:** `frontend-technical-lead` for component/state/a11y guidance, `lead-engineer` for backend API dependencies ([DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md)).
+- **Escalates to:** `frontend-technical-lead` for component/state/a11y guidance, `lead-engineer` for backend API dependencies ([DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md)).
 
 ## Quality Requirements & Deliverables
 - Verify with `cd frontend && npm run lint && npm test && npm run build`.

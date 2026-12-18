@@ -9,7 +9,7 @@ description: Use when developing, refactoring, or styling React 19 / TypeScript 
 Frontend TypeScript/React SPA and Vitest tests under `frontend/`.
 
 ## Prerequisites & Required References
-- Read [architecture.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/architecture.md) and [tech-stack.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/tech-stack.md).
+- Read [architecture.md](file:///home/sanju/Desktop/FNC-app/.claude/memory/architecture.md) and [tech-stack.md](file:///home/sanju/Desktop/FNC-app/.claude/memory/tech-stack.md).
 - Inspect `frontend/src/services/http/client.ts`, `frontend/src/types/domain.ts`, and `frontend/src/app/router.tsx`.
 
 ## Workflow

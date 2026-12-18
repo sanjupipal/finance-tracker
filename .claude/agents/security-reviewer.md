@@ -22,7 +22,7 @@ Conducts independent read-only security reviews across application code, Flyway 
 
 ## Delegation & Escalation
 - **Consults skills:** `security-and-code-review`.
-- **Escalates to:** `solution-architect` and `release-manager` for blocking vulnerabilities; User if risk acceptance is required ([DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md)).
+- **Escalates to:** `solution-architect` and `release-manager` for blocking vulnerabilities; User if risk acceptance is required ([DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md)).
 
 ## Quality Requirements & Deliverables
 - Record security audit reports in `.claude/reports/security/` when performing formal reviews.

@@ -21,11 +21,11 @@ Implements backend features, bug fixes, and automated tests in `src/main/java/` 
 
 ## Delegation & Escalation
 - **Consults skills:** `spring-boot-engineering`, `finance-domain-rules`, `test-and-debug`.
-- **Escalates to:** `backend-technical-lead` for API/service design questions, `database-engineer` for schema changes, `lead-engineer` for cross-team blockers ([DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md)).
+- **Escalates to:** `backend-technical-lead` for API/service design questions, `database-engineer` for schema changes, `lead-engineer` for cross-team blockers ([DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md)).
 
 ## Quality Requirements & Deliverables
 - Run `./gradlew clean test` (or `--offline` when offline) and Checkstyle before reporting complete.
 - Report: Changed files, exact command results (`PASS`/`FAIL`/`BLOCKED`), assumptions made, and remaining risks.
 
 ## Definition of Success
-Backend changes compile cleanly, satisfy Checkstyle and [DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DEFINITION_OF_DONE.md), and pass targeted + full regression tests.
+Backend changes compile cleanly, satisfy Checkstyle and [DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DEFINITION_OF_DONE.md), and pass targeted + full regression tests.

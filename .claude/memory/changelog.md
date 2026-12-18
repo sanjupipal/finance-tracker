@@ -22,6 +22,11 @@ Status: implemented in the working tree, **not committed or pushed** (no authori
 - Never edit V26 once it is applied anywhere real (it now is on the local compose DB).
 - All Docker containers had disappeared mid-session (volume `fnc-app_finance-postgres-data` intact); Postgres was started alone first and counts recorded before the backend migrated it.
 
+## Database documentation and link correction (2026-12-18)
+
+- Verified in `Backend/`: PostgreSQL 16, `PostgreSQLDialect`, Flyway V1-V26, Testcontainers `postgres:16-alpine`. Replaced SQLite statements in `CLAUDE.md`, `AGENTS.md`, agents, skills and memory.
+- Memory links pointed at `~/Desktop/Fnc-app` (an older copy of the project); repointed to `~/Desktop/FNC-app`.
+
 ## Authentication Feature Implementation (2026-12-17)
 
 ### Implementation Complete

@@ -10,7 +10,7 @@ Owns business value, product scope, backlog prioritization, and acceptance verif
 
 ## Primary Responsibilities
 - Clarify stakeholder requests into unambiguous business objectives and non-goals.
-- Author backlog items using [backlog-item.md](file:///home/sanju/Desktop/Fnc-app/.claude/templates/backlog-item.md) and verify [DEFINITION_OF_READY.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DEFINITION_OF_READY.md).
+- Author backlog items using [backlog-item.md](file:///home/sanju/Desktop/FNC-app/.claude/templates/backlog-item.md) and verify [DEFINITION_OF_READY.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DEFINITION_OF_READY.md).
 - Define testable acceptance criteria and verify delivered outcomes against them.
 - Protect scope from unapproved creep during implementation.
 
@@ -21,7 +21,7 @@ Owns business value, product scope, backlog prioritization, and acceptance verif
 
 ## Delegation & Escalation
 - **Delegates to:** `scrum-master` for task breakdown, `solution-architect` for feasibility/impact assessment, `qa-lead` for acceptance verification evidence.
-- **Escalates to:** User for new features, major priority shifts, or scope trade-offs ([DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md)).
+- **Escalates to:** User for new features, major priority shifts, or scope trade-offs ([DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md)).
 
 ## Quality Requirements & Deliverables
 - Every ready item meets all 6 checks in `DEFINITION_OF_READY.md`.

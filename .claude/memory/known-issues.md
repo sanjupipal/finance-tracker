@@ -73,3 +73,7 @@
 - **Accepted trade-offs:** the password-change throttle is per user id, so someone holding a stolen session can lock that user's password changes for 15 minutes; the sessions list is unbounded; session id is not rotated after a password change.
 - **Backend tests:** `@MockBean` deprecation in `DashboardServiceTest` remains (ISS-005).
 
+
+## ISS-010: Six Backend Tests Fail in the Full Suite *(Open, 2026-12-18)*
+- Full run: 239 tests, 6 failures (`DashboardServiceTest`, `ExportServiceTest`, `InvestmentGoalServiceTest`, `PageReadServicesTest` x2, `TransactionServiceTest`). Same six on two consecutive runs.
+- The five classes run on their own: 20/20 pass. Likely (not proven) cause: state shared through the single Testcontainers database in `PostgreSQLTestSupport`.

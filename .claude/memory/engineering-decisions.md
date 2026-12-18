@@ -1,12 +1,13 @@
 # Engineering Decision Log
 
-> Record architectural and engineering decisions using [architecture-decision.md](file:///home/sanju/Desktop/Fnc-app/.claude/templates/architecture-decision.md). Only `solution-architect` (or User for major/breaking decisions) may mark a decision `Approved`.
+> Record architectural and engineering decisions using [architecture-decision.md](file:///home/sanju/Desktop/FNC-app/.claude/templates/architecture-decision.md). Only `solution-architect` (or User for major/breaking decisions) may mark a decision `Approved`.
 
 ---
 
 ## DEC-001: Dual Persistence (Spring Data JPA + Legacy JdbcTemplate) with SQLite + Flyway
 
 - Date: 2024-01-15 (verified against source 2026-12-11)
+- Note (2026-12-18): the code now runs on PostgreSQL 16, not SQLite. SQLite references in this log are historical; no ADR recording the switch was found under DEC-001.
 - Status: Approved
 - Owner: Solution Architect
 - Context: Application runs as a single-node household monolith with SQLite persistence.
@@ -94,7 +95,7 @@
 - Options considered:
   1. Keep ad-hoc 15 agents and duplicated `CLAUDE.md`.
   2. Standardize 14 governed agents (retiring `developer` into backend/frontend/database specialists), 8 updated skills, centralized `.claude/governance/` & `.claude/templates/`, and `.claude/MEMORY.md` + `.claude/memory/*`.
-- Decision: Option 2 — structured `.claude/` organization aligned with [DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md).
+- Decision: Option 2 — structured `.claude/` organization aligned with [DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md).
 - Reasoning: Eliminates context bloat, resolves authority conflicts, and ensures fresh sessions inherit verified facts.
 - Consequences: Agents and skills reference `.claude/governance/` and `.claude/memory/` as single sources of truth.
 - Related files:

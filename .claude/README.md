@@ -59,7 +59,7 @@ This directory houses the Claude Code AI engineering organization, reusable skil
 
 ## Quick Start for Fresh Sessions
 
-1. Read root [CLAUDE.md](file:///home/sanju/Desktop/Fnc-app/CLAUDE.md) and [MEMORY.md](file:///home/sanju/Desktop/Fnc-app/.claude/MEMORY.md).
+1. Read root [CLAUDE.md](file:///home/sanju/Desktop/FNC-app/CLAUDE.md) and [MEMORY.md](file:///home/sanju/Desktop/FNC-app/.claude/MEMORY.md).
 2. Load relevant `.claude/memory/*.md` documents for your task.
-3. Follow [DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md) and [DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DEFINITION_OF_DONE.md).
+3. Follow [DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md) and [DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DEFINITION_OF_DONE.md).
 4. Invoke only the specialist agents and skills needed for the requested scope.

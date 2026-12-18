@@ -6,7 +6,7 @@
 
 - **Run local server (`:8080`):**
   ```bash
-  ./gradlew bootRun
+  cd Backend && ./gradlew bootRun
   ```
 - **Run full build (compile + Checkstyle + tests + JaCoCo + bootJar) — requires network or full Gradle cache:**
   ```bash
@@ -14,7 +14,7 @@
   ```
 - **Run backend tests, JaCoCo & Checkstyle offline (verified 57/57 PASS on 2026-12-11):**
   ```bash
-  rm -f ':memory:?cache=shared' && ./gradlew clean test checkstyleMain checkstyleTest --offline --no-daemon
+  ./gradlew clean test checkstyleMain checkstyleTest --offline --no-daemon
   ```
 - **Run a single test class:**
   ```bash
@@ -39,10 +39,10 @@ cd frontend && npm run lint && npm test && npm run build
 
 ## 3. Database & Flyway Migration Workflow
 
-1. Inspect existing migrations in `src/main/resources/db/migration/` (`V1` through `V15`).
+1. Inspect existing migrations in `Backend/src/main/resources/db/migration/` (`V1` through `V26`).
 2. **Never modify an applied migration.** Create `V<next>__<short_description>.sql`.
 3. Update or create the matching JPA entity in `src/main/java/com/financetracker/ai/domain/entity/` so `spring.jpa.hibernate.ddl-auto=validate` succeeds on boot.
-4. Add or update repository tests (`@DataJpaTest`) and verify startup against a clean SQLite database file (never reset a user's persistent DB as a debugging shortcut).
+4. Add or update repository tests (`@DataJpaTest`) and verify startup against a clean PostgreSQL 16 database, as Testcontainers provides (never reset a user's persistent DB as a debugging shortcut).
 
 ## 4. Docker Compose Workflow
 

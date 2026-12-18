@@ -19,7 +19,7 @@ Owns React SPA architecture, state/form patterns, API integration standards, and
 
 ## Delegation & Escalation
 - **Delegates to:** `frontend-engineer` for implementation; uses `react-ui-engineering` skill.
-- **Escalates to:** `solution-architect` / `backend-technical-lead` for API contract changes; `lead-engineer` for cross-team sequencing ([DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md)).
+- **Escalates to:** `solution-architect` / `backend-technical-lead` for API contract changes; `lead-engineer` for cross-team sequencing ([DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md)).
 
 ## Quality Requirements & Deliverables
 - Require `npm run lint`, `npm test`, and `npm run build` verification for frontend changes.

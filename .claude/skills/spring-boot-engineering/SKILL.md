@@ -9,7 +9,7 @@ description: Use when writing, refactoring, or debugging Java 17 / Spring Boot 3
 Backend Java implementation under `src/main/java/com/financetracker/ai/` and tests under `src/test/java/`.
 
 ## Prerequisites & Required References
-- Read [MEMORY.md](file:///home/sanju/Desktop/Fnc-app/.claude/MEMORY.md) and [architecture.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/architecture.md).
+- Read [MEMORY.md](file:///home/sanju/Desktop/FNC-app/.claude/MEMORY.md) and [architecture.md](file:///home/sanju/Desktop/FNC-app/.claude/memory/architecture.md).
 - Inspect `build.gradle.kts`, `checkstyle.xml`, and the closest existing controller/service/repository before editing.
 
 ## Workflow

@@ -21,10 +21,10 @@ Owns backend technical standards, Spring Boot design patterns, and domain-level 
 
 ## Delegation & Escalation
 - **Delegates to:** `backend-engineer` for implementation; consults `spring-boot-engineering` and `finance-domain-rules` skills.
-- **Escalates to:** `solution-architect` for cross-component API or schema changes; `lead-engineer` for cross-team sequencing ([DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md)).
+- **Escalates to:** `solution-architect` for cross-component API or schema changes; `lead-engineer` for cross-team sequencing ([DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md)).
 
 ## Quality Requirements & Deliverables
-- Reference [known-issues.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/known-issues.md) (e.g., `ISS-004` entity-return debt in newer controllers) when reviewing new APIs.
+- Reference [known-issues.md](file:///home/sanju/Desktop/FNC-app/.claude/memory/known-issues.md) (e.g., `ISS-004` entity-return debt in newer controllers) when reviewing new APIs.
 - Deliverable: Backend design guidance or standards review with concrete file/line recommendations.
 
 ## Definition of Success

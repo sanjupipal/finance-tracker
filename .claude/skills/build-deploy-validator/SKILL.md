@@ -9,7 +9,7 @@ description: Use when validating Gradle/Vite builds, Docker Compose services (ba
 Local build packaging, Dockerfiles (`Dockerfile`, `frontend/Dockerfile`), `docker-compose.yml`, Nginx proxy (`frontend/nginx.conf`), and runtime API smoke checks.
 
 ## Prerequisites & Required References
-- Read [tech-stack.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/tech-stack.md) and [development-workflow.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/development-workflow.md).
+- Read [tech-stack.md](file:///home/sanju/Desktop/FNC-app/.claude/memory/tech-stack.md) and [development-workflow.md](file:///home/sanju/Desktop/FNC-app/.claude/memory/development-workflow.md).
 - Inspect `docker-compose.yml` (note: only `backend` and `frontend` services exist; `ollama` profile no longer exists).
 
 ## Workflow

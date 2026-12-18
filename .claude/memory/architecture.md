@@ -18,7 +18,7 @@
 - **Backend**: Spring Boot Java (JAR), runs on port 8080 (container), health check on `/api/v1/health`.
 - **Frontend**: React/Vite + Nginx, serves SPA on port 3000 (host) → 8080 (container), health check on `http://127.0.0.1/`.
 - **PostgreSQL**: Runs on port 5432 (container), health check via `pg_isready`.
-- **Flyway Migrations**: V1-V15 in `src/main/resources/db/migration/`.
+- **Flyway Migrations**: V1-V26 in `Backend/src/main/resources/db/migration/` (PostgreSQL 16).
 - **OCR**: Tesseract (command configurable via `OCR_TESSERACT_CMD`).
 - **Google OAuth**: Uses `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`.
 - **AI Providers**: OpenRouter (default), OpenCode, or none via `AI_PROVIDER` config.
@@ -68,7 +68,7 @@ Networking: Docker bridge network with extra_hosts for host.docker.internal
 - `application*.yml`: `backend-technical-lead` (Spring Boot configuration)
 
 ## 8. Access Control & Personal Settings (Verified 2026-12-18)
-- **Database is PostgreSQL 16 + Flyway (latest V26) + Spring Session JDBC**; sections 3/4 above and `MEMORY.md` still describe SQLite/V1-V15 and are stale.
+- **Database is PostgreSQL 16 + Flyway (latest V26) + Spring Session JDBC** (verified in code 2026-12-18); any SQLite wording in older sections is historical.
 - **Backend authorization is URL-based in `SecurityConfig`** (first match wins, no `@PreAuthorize`): USER+ADMIN for dashboard, transactions, budgets, goals, investments, bills, subscriptions, credit-cards, accounts, net-worth, insights, reference reads, and `/api/v1/me/**`; everything else under `/api/v1/**` is ADMIN-only. Role is re-read from the DB on every request.
 - **`/api/v1/me/**`**: profile (name only), preferences, notification-preferences (SYSTEM-category alerts only for ADMIN), `password/change`, `security-activity`, `sessions`. Services in `service/me/`; DTO records in `dto/me/`.
 - **Per-user tables:** `user_preferences` (UNIQUE user_id), `notification_preferences` (UNIQUE user_id+alert_key; NULL-owner rows are seed templates), `user_security_events` (90-day retention). USER rows are created lazily from entity defaults.

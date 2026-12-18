@@ -10,9 +10,9 @@
 | Spring Boot | **3.4.4** | `build.gradle.kts` |
 | Gradle Wrapper | **8.14.5** | `gradle/wrapper/gradle-wrapper.properties` |
 | Spring Dependency Mgmt | **1.1.7** | `build.gradle.kts` |
-| ORM / Persistence | Spring Data JPA + Hibernate community `SQLiteDialect` + `JdbcTemplate` | `build.gradle.kts`, `application.yml` |
-| SQLite JDBC Driver | **3.45.1.0** | `build.gradle.kts` |
-| Migrations | Flyway (`flyway-core`, `V1`–`V15` + SQLite FTS5 `document_chunks_fts`) | `build.gradle.kts`, `src/main/resources/db/migration/` |
+| ORM / Persistence | Spring Data JPA + Hibernate `PostgreSQLDialect` + `JdbcTemplate`; Spring Session JDBC | `Backend/build.gradle.kts`, `application.yml` |
+| Database / Driver | **PostgreSQL 16** (`postgres:16-alpine`), driver `42.7.5` | `docker-compose.yml`, `Backend/build.gradle.kts` |
+| Migrations | Flyway (`V1`–`V26`; `tsvector` full-text search) | `Backend/src/main/resources/db/migration/` |
 | Document & Statement Parsers | Apache PDFBox **3.0.3** (`pdfbox`), Apache Commons CSV **1.12.0** (`commons-csv`) | `build.gradle.kts` |
 | Validation & Mapping | Jakarta Validation + Jackson (`jackson-databind`, `jackson-datatype-jsr310`) + Lombok | `build.gradle.kts` |
 | Static Analysis / Coverage | Checkstyle **10.12.5** (`checkstyle.xml`) + JaCoCo **0.8.11** | `build.gradle.kts`, `checkstyle.xml` |
@@ -46,4 +46,4 @@
 ## Companion Utilities & Scripts
 
 - `android-sms-sync/`: Android Gradle Kotlin/Java companion project for syncing SMS messages to `/api/v1/import/android`.
-- `scripts/extract_sms.py` & `scripts/android_sms_sync.py`: Python utilities for iPhone `sms.db` extraction (documented in [IOS_SMS_EXTRACTION.md](file:///home/sanju/Desktop/Fnc-app/docs/IOS_SMS_EXTRACTION.md)) and Android sync.
+- `scripts/extract_sms.py` & `scripts/android_sms_sync.py`: Python utilities for iPhone `sms.db` extraction (documented in [IOS_SMS_EXTRACTION.md](file:///home/sanju/Desktop/FNC-app/docs/IOS_SMS_EXTRACTION.md)) and Android sync.

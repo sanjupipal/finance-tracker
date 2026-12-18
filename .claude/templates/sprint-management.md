@@ -27,5 +27,5 @@ Use this template when `scrum-master` coordinates multi-task feature delivery or
 ### Sprint Review & DoD Verification
 - [ ] All tasks `Done` or explicitly `Blocked`
 - [ ] Acceptance criteria verified by `qa-lead`
-- [ ] DoD satisfied ([DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DEFINITION_OF_DONE.md))
+- [ ] DoD satisfied ([DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DEFINITION_OF_DONE.md))
 ```

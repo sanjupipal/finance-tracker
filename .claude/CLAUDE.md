@@ -1,17 +1,17 @@
 # `.claude` Engineering Operating System
 
-This directory governs multi-agent execution, reusable skills, persistent project memory, and quality gates for **Finance Tracker AI**. Core project invariants and memory loading live in [CLAUDE.md](file:///home/sanju/Desktop/Fnc-app/CLAUDE.md) and [MEMORY.md](file:///home/sanju/Desktop/Fnc-app/.claude/MEMORY.md).
+This directory governs multi-agent execution, reusable skills, persistent project memory, and quality gates for **Finance Tracker AI**. Core project invariants and memory loading live in [CLAUDE.md](file:///home/sanju/Desktop/FNC-app/CLAUDE.md) and [MEMORY.md](file:///home/sanju/Desktop/FNC-app/.claude/MEMORY.md).
 
 ---
 
 ## 1. Governance & Single Sources of Truth
-- **Authority & Escalation:** [DECISION_MATRIX.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DECISION_MATRIX.md)
-- **Task Readiness:** [DEFINITION_OF_READY.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DEFINITION_OF_READY.md)
-- **Completion Gate:** [DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/Fnc-app/.claude/governance/DEFINITION_OF_DONE.md)
+- **Authority & Escalation:** [DECISION_MATRIX.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DECISION_MATRIX.md)
+- **Task Readiness:** [DEFINITION_OF_READY.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DEFINITION_OF_READY.md)
+- **Completion Gate:** [DEFINITION_OF_DONE.md](file:///home/sanju/Desktop/FNC-app/.claude/governance/DEFINITION_OF_DONE.md)
 - **Templates:** `.claude/templates/` (`architecture-decision.md`, `backlog-item.md`, `sprint-management.md`)
 - **Reports:** `.claude/reports/` (`architecture/`, `quality/`, `security/`, `releases/`)
 
-No agent may silently override an approved decision in [engineering-decisions.md](file:///home/sanju/Desktop/Fnc-app/.claude/memory/engineering-decisions.md) or another role's authority in `DECISION_MATRIX.md`.
+No agent may silently override an approved decision in [engineering-decisions.md](file:///home/sanju/Desktop/FNC-app/.claude/memory/engineering-decisions.md) or another role's authority in `DECISION_MATRIX.md`.
 
 ---
 
@@ -26,7 +26,7 @@ No agent may silently override an approved decision in [engineering-decisions.md
 | **Technical Leadership** | `backend-technical-lead` | Spring Boot / Java 17 / DTO / repository standards |
 | | `frontend-technical-lead` | React 19 / TypeScript / TanStack Query / a11y standards |
 | | `qa-lead` | Test strategy, coverage gates, defect severity, QA sign-off |
-| **Implementation** | `database-engineer` | SQLite schema, Flyway `V<n>` migrations, JPA validation |
+| **Implementation** | `database-engineer` | PostgreSQL schema, Flyway `V<n>` migrations, JPA validation |
 | | `backend-engineer` | Java services, controllers, DTOs, JUnit 5 tests |
 | | `frontend-engineer` | React pages/components, `client.ts` services, Vitest tests |
 | | `qa-engineer` | Test execution, defect reproduction, regression verification |
@@ -43,7 +43,7 @@ No agent may silently override an approved decision in [engineering-decisions.md
 | `fullstack-feature` | End-to-end features spanning DB, backend, frontend, and QA |
 | `spring-boot-engineering` | Java 17 / Spring Boot 3.4.4 backend work |
 | `react-ui-engineering` | React 19 / TypeScript / Vite / Capacitor UI work |
-| `sqlite-flyway-dba` | SQLite schema design and Flyway migrations |
+| `sqlite-flyway-dba` | PostgreSQL schema design and Flyway migrations (skill name is historical) |
 | `finance-domain-rules` | `FinanceEngine`, `BigDecimal`, SMS/Gmail ingestion, AI rules |
 | `test-and-debug` | JUnit 5, Vitest, reproduction, regression debugging |
 | `security-and-code-review` | Security and independent code quality audits |
