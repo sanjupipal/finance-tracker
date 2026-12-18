@@ -148,6 +148,16 @@ export const DEFAULT_FIXTURES: Record<string, unknown> = {
     unallocated: 60000,
   },
   '/api/v1/me/preferences': USER_PREFERENCES,
+  // `/settings` opens on Profile, so the shared fixtures need one.
+  '/api/v1/me/profile': {
+    id: 'u-me',
+    name: 'Fixture Person',
+    email: 'person@example.test',
+    role: 'USER',
+    status: 'ACTIVE',
+    createdAt: '2026-01-05T08:30:00Z',
+    lastLoginAt: null,
+  },
 };
 
 // ── Fetch recorder / fake backend ────────────────────────────────────────────
@@ -447,3 +457,81 @@ export async function typeInto(input: HTMLInputElement, value: string): Promise<
 
 /** Text shown by the 403 page. */
 export const FORBIDDEN_TEXT = 'Access denied (403)';
+
+// ── Shell ────────────────────────────────────────────────────────────────────
+
+/** Makes `matchMedia` answer width queries for a viewport of `width` px. Call before rendering. */
+export function stubViewport(width: number): void {
+  vi.stubGlobal('matchMedia', (query: string) => {
+    const min = /min-width:\s*(\d+)px/.exec(query);
+    const max = /max-width:\s*(\d+)px/.exec(query);
+    const matches = Boolean(min || max) && (!min || width >= Number(min[1])) && (!max || width <= Number(max[1]));
+    return { matches, media: query, addEventListener: () => undefined, removeEventListener: () => undefined };
+  });
+}
+
+async function openDisclosure(trigger: HTMLButtonElement | null): Promise<void> {
+  if (trigger && trigger.getAttribute('aria-expanded') !== 'true') {
+    await act(async () => {
+      trigger.click();
+    });
+  }
+}
+
+export const accountButton = (container: HTMLElement) =>
+  container.querySelector<HTMLButtonElement>('button[aria-label^="Account menu"]');
+export const moreButton = (container: HTMLElement) =>
+  container.querySelector<HTMLButtonElement>('.more-disclosure > button');
+
+/** Opens the profile menu, where "Sign out" lives. */
+export async function openAccountMenu(container: HTMLElement): Promise<void> {
+  if (!accountButton(container)) throw new Error('no account menu button');
+  await openDisclosure(accountButton(container));
+}
+
+/** Opens More. Does nothing when the role has no More button at all. */
+export async function openMore(container: HTMLElement): Promise<void> {
+  await openDisclosure(moreButton(container));
+}
+
+function linkLabels(container: HTMLElement, selector: string): string[] {
+  return Array.from(container.querySelectorAll(selector)).map((anchor) => {
+    const copy = anchor.cloneNode(true) as HTMLElement;
+    copy.querySelector('.nav-badge')?.remove();
+    return copy.textContent?.trim() ?? '';
+  });
+}
+
+/** The links of the primary bar, at every width. */
+export const primaryLabels = (container: HTMLElement) => linkLabels(container, 'nav[aria-label="Primary"] .nav-slot > a');
+
+export async function moreLabels(container: HTMLElement): Promise<string[]> {
+  await openMore(container);
+  return linkLabels(container, '.more-disclosure a');
+}
+
+export async function accountLabels(container: HTMLElement): Promise<string[]> {
+  await openAccountMenu(container);
+  return linkLabels(container, '.profile-disclosure a');
+}
+
+/** What sits outside the primary bar and depends on the role: the assistant and the settings links. */
+export async function utilityLabels(container: HTMLElement): Promise<string[]> {
+  const assistant = (await moreLabels(container)).filter((label) => label === 'Assistant');
+  return [...assistant, ...(accountButton(container) ? await accountLabels(container) : [])];
+}
+
+export async function waitForUtility(container: HTMLElement, label: string, timeoutMs = 3000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!(accountButton(container) && (await utilityLabels(container)).includes(label))) {
+    if (Date.now() > deadline) throw new Error(`timed out waiting for: ${label}`);
+    await sleep(10);
+  }
+}
+
+/** Alerts that say something: the toast region's assertive live region is in the DOM, empty, all the time. */
+export function alerts(container: HTMLElement): Element[] {
+  return Array.from(container.querySelectorAll('[role="alert"]')).filter(
+    (element) => !(element.parentElement?.classList.contains('toast-region') && !element.textContent),
+  );
+}

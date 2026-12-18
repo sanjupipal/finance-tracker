@@ -81,7 +81,7 @@ class PreferencesValidationTest {
     assertThatThrownBy(() -> PreferencesMapper.apply(
         PatchFactory.prefs(Map.of("theme", "dark", "timezone", "Mars/Olympus")), row))
         .isInstanceOf(ApiException.class);
-    assertThat(row.getTheme()).isEqualTo("system");
+    assertThat(row.getTheme()).isEqualTo("light");
   }
 
   @Test
@@ -116,7 +116,7 @@ class PreferencesValidationTest {
     PreferencesMapper.apply(PatchFactory.prefs(Map.of("theme", "dark", "decimalPrecision", 0,
         "defaultCurrency", "USD", "reducedMotion", true)), row);
     PreferencesMapper.resetToDefaults(row);
-    assertThat(row.getTheme()).isEqualTo("system");
+    assertThat(row.getTheme()).isEqualTo("light");
     assertThat(row.getDecimalPrecision()).isEqualTo(2);
     assertThat(row.getDefaultCurrency()).isEqualTo("INR");
     assertThat(row.isReducedMotion()).isFalse();

@@ -1,0 +1,186 @@
+/* Settings (IMPLEMENTATION_PLAN Phase 7, agent S). */
+@layer features {
+  .settings-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .settings-sidebar {
+    position: sticky;
+    top: calc(var(--sticky-offset) + var(--space-3));
+    max-height: calc(100vh - var(--sticky-offset) - var(--space-6));
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: var(--space-2);
+  }
+
+  .settings-nav,
+  .settings-nav-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .settings-nav-group .eyebrow {
+    padding: var(--space-2) var(--space-3) 0;
+  }
+
+  .settings-nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    width: 100%;
+    text-align: left;
+    min-height: var(--control-height);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: var(--text-small-size);
+    font-weight: var(--weight-semibold);
+  }
+
+  .settings-nav-item:hover {
+    background: var(--surface-subtle);
+    color: var(--ink);
+  }
+
+  .settings-nav-item[aria-current="page"] {
+    background: var(--surface-subtle);
+    color: var(--ink);
+    box-shadow: inset 2px 0 0 var(--brass);
+  }
+
+  .settings-attention {
+    color: var(--warning);
+  }
+
+  .settings-section-button {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .settings-content {
+    min-width: 0;
+  }
+
+  .settings-card-head {
+    margin-bottom: var(--space-4);
+  }
+
+  .settings-card-title {
+    margin: 0;
+    font-size: var(--text-title-size);
+    line-height: var(--text-title-line);
+  }
+
+  .settings-actions,
+  .settings-note {
+    margin-top: var(--space-3);
+  }
+
+  .settings-align-end {
+    align-self: end;
+  }
+
+  .settings-row-actions {
+    justify-content: flex-end;
+  }
+
+  .settings-tile {
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .settings-warning {
+    color: var(--warning);
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+    font-weight: var(--weight-semibold);
+  }
+
+  .settings-day-input {
+    max-width: 6rem;
+  }
+
+  .settings-form-single {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .settings-matches {
+    margin: var(--space-2) 0 0;
+    padding-left: var(--space-5);
+    font-size: var(--text-small-size);
+  }
+
+  .alert-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .alert-row {
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .alert-row-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .alert-row-details summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-height);
+    color: var(--muted);
+    font-size: var(--text-small-size);
+    cursor: pointer;
+  }
+
+  /* Stays in reach while the alert list scrolls. */
+  .settings-savebar {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 767px) {
+    .settings-savebar {
+      bottom: calc(var(--bottom-bar-h) + env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (min-width: 768px) {
+    .settings-shell {
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: var(--space-5);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .settings-shell {
+      grid-template-columns: 260px minmax(0, 1fr);
+    }
+  }
+}

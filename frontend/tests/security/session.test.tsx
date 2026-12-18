@@ -19,12 +19,16 @@ import {
   findButton,
   hasText,
   installBackend,
+  alerts,
   jsonResponse,
+  openAccountMenu,
   renderApp,
   settle,
   sleep,
   textOf,
   typeInto,
+  utilityLabels,
+  waitForUtility,
   USER_PREFERENCES,
   waitFor,
   type Mounted,
@@ -33,12 +37,8 @@ import {
 afterEach(cleanup);
 
 const ASSISTANT_MARKER = 'Suggested Questions';
-const OVERVIEW_MARKER = 'Financial Overview';
+const OVERVIEW_MARKER = 'Safe to spend · next';
 const EXPIRED_COPY = 'Your session has expired. Please sign in again.';
-
-function utilityLabels(container: HTMLElement): string[] {
-  return Array.from(container.querySelectorAll('.nav-utilities a')).map((anchor) => anchor.textContent?.trim() ?? '');
-}
 
 async function fireForbidden(method = 'GET', path = '/api/v1/x') {
   await act(async () => {
@@ -57,7 +57,8 @@ describe('session restore', () => {
     const mounted = await renderApp('/');
     await waitFor(() => hasText(mounted.container, OVERVIEW_MARKER), 'overview');
     await settle(backend);
-    expect(utilityLabels(mounted.container)).not.toContain('Ask AI');
+    expect(await utilityLabels(mounted.container)).not.toContain('Assistant');
+    await openAccountMenu(mounted.container);
     expect(textOf(mounted.container, 'Uma User')).not.toBeNull();
   });
 
@@ -66,7 +67,8 @@ describe('session restore', () => {
     const mounted = await renderApp('/');
     await waitFor(() => hasText(mounted.container, OVERVIEW_MARKER), 'overview');
     await settle(backend);
-    expect(utilityLabels(mounted.container)).toEqual(['Ask AI', 'Settings']);
+    expect(await utilityLabels(mounted.container)).toEqual(['Assistant', 'Profile', 'Account settings', 'Household settings']);
+    await openAccountMenu(mounted.container);
     expect(textOf(mounted.container, 'Adam Admin')).not.toBeNull();
   });
 
@@ -93,13 +95,14 @@ describe('logout', () => {
     expect(cacheSurvives(mounted)).toBe(true);
 
     const mark = backend.requests.length;
+    await openAccountMenu(mounted.container);
     await clickButton(mounted.container, 'Sign out');
     await waitFor(() => textOf(mounted.container, 'Sign in to Finance Tracker'), 'login page');
     await settle(backend);
 
     expect(mounted.location().pathname).toBe('/login');
     expect(cacheSurvives(mounted)).toBe(false);
-    expect(mounted.container.querySelector('.top-nav')).toBeNull();
+    expect(mounted.container.querySelector('.app-header')).toBeNull();
     expect(hasText(mounted.container, ASSISTANT_MARKER)).toBe(false);
     expect(backend.since(mark).map((r) => `${r.method} ${r.pathname}`)).toEqual(['POST /api/v1/auth/logout']);
   });
@@ -111,6 +114,7 @@ describe('logout', () => {
     });
     const mounted = await renderApp('/');
     await waitFor(() => hasText(mounted.container, OVERVIEW_MARKER), 'overview');
+    await openAccountMenu(mounted.container);
     await clickButton(mounted.container, 'Sign out');
     await waitFor(() => textOf(mounted.container, 'Sign in to Finance Tracker'), 'login page');
     await settle(backend);
@@ -127,11 +131,12 @@ describe('logout', () => {
       },
     });
     const mounted = await renderApp('/');
-    await waitFor(() => utilityLabels(mounted.container).includes('Ask AI'), 'admin nav');
+    await waitForUtility(mounted.container, 'Assistant');
     await settle(backend);
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     seedCache(mounted);
 
+    await openAccountMenu(mounted.container);
     await clickButton(mounted.container, 'Sign out');
     await waitFor(() => textOf(mounted.container, 'Sign in to Finance Tracker'), 'login page');
     await typeInto(field(mounted.container, 'Email'), 'uma@example.test');
@@ -140,7 +145,7 @@ describe('logout', () => {
     await waitFor(() => hasText(mounted.container, OVERVIEW_MARKER), 'overview as USER');
     await settle(backend);
 
-    expect(utilityLabels(mounted.container)).not.toContain('Ask AI');
+    expect(await utilityLabels(mounted.container)).not.toContain('Assistant');
     expect(cacheSurvives(mounted)).toBe(false);
     // One load per session (ADMIN, then USER) from the personal endpoint, and the USER never
     // inherits the previous ADMIN's theme.
@@ -156,15 +161,15 @@ describe('role changes while the app is open', () => {
     const mounted = await renderApp('/');
     await waitFor(() => hasText(mounted.container, OVERVIEW_MARKER), 'overview');
     await settle(backend);
-    expect(utilityLabels(mounted.container)).not.toContain('Ask AI');
+    expect(await utilityLabels(mounted.container)).not.toContain('Assistant');
     seedCache(mounted);
 
     await fireForbidden();
-    await waitFor(() => utilityLabels(mounted.container).includes('Ask AI'), 'admin nav after re-sync');
+    await waitForUtility(mounted.container, 'Assistant');
     await settle(backend);
 
     expect(backend.meCalls()).toBe(2);
-    expect(utilityLabels(mounted.container)).toEqual(['Ask AI', 'Settings']);
+    expect(await utilityLabels(mounted.container)).toEqual(['Assistant', 'Profile', 'Account settings', 'Household settings']);
     expect(cacheSurvives(mounted)).toBe(false);
   });
 
@@ -181,7 +186,7 @@ describe('role changes while the app is open', () => {
     await settle(backend);
 
     expect(hasText(mounted.container, ASSISTANT_MARKER)).toBe(false);
-    expect(utilityLabels(mounted.container)).not.toContain('Ask AI');
+    expect(await utilityLabels(mounted.container)).not.toContain('Assistant');
     expect(cacheSurvives(mounted)).toBe(false);
     expect(backend.since(mark).filter((r) => isAdminOnly(r.method, r.pathname))).toEqual([]);
   });
@@ -197,6 +202,7 @@ describe('role changes while the app is open', () => {
     await waitFor(() => backend.meCalls() === 2, 'second /me');
     await settle(backend);
     expect(cacheSurvives(mounted)).toBe(true);
+    await openAccountMenu(mounted.container);
     expect(textOf(mounted.container, 'Sign out')).not.toBeNull();
   });
 
@@ -214,13 +220,13 @@ describe('role changes while the app is open', () => {
   it('a re-sync that returns an unrecognised role locks the UI down', async () => {
     const backend = installBackend({ me: ['ADMIN', 'SUPERUSER'] });
     const mounted = await renderApp('/');
-    await waitFor(() => utilityLabels(mounted.container).includes('Ask AI'), 'admin nav');
+    await waitForUtility(mounted.container, 'Assistant');
     await settle(backend);
 
     await fireForbidden();
     await waitFor(() => textOf(mounted.container, FORBIDDEN_TEXT), '403 page');
     await settle(backend);
-    expect(utilityLabels(mounted.container)).toEqual([]);
+    expect(await utilityLabels(mounted.container)).toEqual([]);
     expect(hasText(mounted.container, OVERVIEW_MARKER)).toBe(false);
   });
 });
@@ -238,7 +244,7 @@ describe('401 handling', () => {
     expect(mounted.location().pathname).toBe('/login');
     expect(mounted.location().state).toMatchObject({ from: '/transactions', expired: true });
     expect(textOf(mounted.container, EXPIRED_COPY)).not.toBeNull();
-    expect(mounted.container.querySelector('.top-nav')).toBeNull();
+    expect(mounted.container.querySelector('.app-header')).toBeNull();
   });
 
   it('UNAUTHORIZED_EVENT clears cache and session', async () => {
@@ -308,7 +314,7 @@ describe('403 handling', () => {
       routes: { 'GET /api/v1/transactions': () => jsonResponse(403, { message: RAW }, '/api/v1/transactions') },
     });
     const mounted = await renderApp('/transactions');
-    await waitFor(() => mounted.container.querySelector('[role="alert"]'), 'access notice');
+    await waitFor(() => alerts(mounted.container).length > 0, 'access notice');
     await settle(backend);
 
     const notice = Array.from(mounted.container.querySelectorAll('[role="alert"]')).find((el) =>
@@ -318,8 +324,9 @@ describe('403 handling', () => {
     expect(hasText(mounted.container, RAW)).toBe(false);
     expect(hasText(mounted.container, 'secret-thing')).toBe(false);
     expect(mounted.location().pathname).toBe('/transactions');
+    await openAccountMenu(mounted.container);
     expect(findButton(mounted.container, 'Sign out')).not.toBeNull();
-    expect(mounted.container.querySelector('.top-nav')).not.toBeNull();
+    expect(mounted.container.querySelector('.app-header')).not.toBeNull();
     expect(backend.meCalls()).toBe(2); // initial restore + exactly one re-sync
 
     await clickButton(mounted.container, 'Dismiss');
@@ -350,8 +357,8 @@ describe('403 handling', () => {
     await fireForbidden('GET', '/api/v1/x');
     await waitFor(() => hasText(mounted.container, "Some content isn't available for your role."), 'banner');
 
-    const link = Array.from(mounted.container.querySelectorAll<HTMLAnchorElement>('.desktop-nav a')).find(
-      (a) => a.textContent?.trim() === 'Planning',
+    const link = Array.from(mounted.container.querySelectorAll<HTMLAnchorElement>('.primary-nav a')).find(
+      (a) => a.textContent?.trim() === 'Budget',
     );
     await act(async () => {
       link?.click();

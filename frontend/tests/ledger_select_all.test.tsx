@@ -59,6 +59,7 @@ vi.mock('../src/services/api/transactions', async () => {
       accounts: [{ id: 'A01', name: 'HDFC', institution: 'HDFC', accountType: 'BANK' }],
     }),
     bulkTransactions: vi.fn().mockResolvedValue({ updated: 2, action: 'CONFIRM' }),
+    searchTransactions: vi.fn().mockResolvedValue([]),
   };
 });
 
@@ -86,12 +87,12 @@ describe('LedgerPanel Select All & Bulk Actions', () => {
     vi.clearAllMocks();
   });
 
-  it('selects all visible transactions via Select All button and triggers bulk Confirm', async () => {
+  async function renderLedger(path = '/transactions') {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => {
       root.render(
         <QueryClientProvider client={qc}>
-          <MemoryRouter>
+          <MemoryRouter initialEntries={[path]}>
             <AssistantProvider>
               <LedgerPanel />
             </AssistantProvider>
@@ -100,33 +101,80 @@ describe('LedgerPanel Select All & Bulk Actions', () => {
       );
     });
     await flushUi();
+  }
 
-    const selectAllBtn = Array.from(container.querySelectorAll('button')).find(
-      (b) => b.textContent?.includes('Select All (2)'),
-    );
-    expect(selectAllBtn).toBeTruthy();
-
+  const click = async (element: Element | null | undefined) => {
+    expect(element).toBeTruthy();
     await act(async () => {
-      selectAllBtn!.click();
+      (element as HTMLElement).click();
     });
     await flushUi();
+  };
+  const button = (name: string, scope: ParentNode = container) =>
+    Array.from(scope.querySelectorAll('button')).find((b) => b.textContent?.trim() === name);
+  const selectAll = () => container.querySelector('input[aria-label="Select all rows shown"]');
 
-    expect(container.textContent).toContain('2 selected');
-    expect(container.textContent).toContain('Deselect All');
+  it('selects the rows shown and triggers bulk Confirm with exactly those ids', async () => {
+    await renderLedger();
+    await click(selectAll());
+    expect(container.textContent).toContain('2 selected (of 2 shown)');
 
-    const confirmBtn = Array.from(container.querySelectorAll('.bulk-bar button')).find(
-      (b) => b.textContent === 'Confirm',
-    );
-    expect(confirmBtn).toBeTruthy();
-
-    await act(async () => {
-      confirmBtn!.click();
-    });
-    await flushUi();
-
+    await click(button('Confirm', container.querySelector('.bulk-bar')!));
+    // Newest first is the default order.
     expect(txApi.bulkTransactions).toHaveBeenCalledWith({
-      transactionIds: ['tx-1', 'tx-2'],
+      transactionIds: ['tx-2', 'tx-1'],
       action: 'CONFIRM',
     });
+    expect(container.querySelector('.bulk-bar')).toBeNull();
+  });
+
+  it('never carries a selection, or a bulk action, over to rows a filter has hidden', async () => {
+    vi.mocked(txApi.searchTransactions).mockResolvedValue([
+      { id: 'tx-2', txDate: '2026-12-11 14:00:00', amount: 1200, type: 'EXPENSE', merchant: 'Amazon', status: 'CONFIRMED' },
+    ]);
+    await renderLedger();
+    await click(selectAll());
+
+    const search = container.querySelector('input[aria-label="Filter by merchant or notes"]') as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!;
+    await act(async () => {
+      setter.call(search, 'Amazon');
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await flushUi();
+
+    expect(container.textContent).not.toContain('Swiggy');
+    expect(container.querySelector('.bulk-bar')).toBeNull();
+
+    await click(selectAll());
+    expect(container.textContent).toContain('1 selected (of 1 shown)');
+    await click(button('Delete', container.querySelector('.bulk-bar')!));
+    await click(button('Delete Selected'));
+    expect(txApi.bulkTransactions).toHaveBeenCalledWith({ transactionIds: ['tx-2'], action: 'DELETE' });
+  });
+
+  it('pages 50 rows at a time, keeps the selection to the page, and says when the 200 cap is reached', async () => {
+    const many = Array.from({ length: 200 }, (_, i) => ({
+      id: `tx-${i}`,
+      txDate: '2026-12-10 12:00:00',
+      amount: i + 1,
+      type: 'EXPENSE',
+      merchant: `Shop ${i}`,
+      status: 'CONFIRMED',
+    }));
+    vi.mocked(txApi.loadTransactionsView).mockResolvedValueOnce({
+      transactions: many,
+      categories: [],
+      persons: [],
+      accounts: [],
+    });
+    await renderLedger();
+    expect(container.textContent).toContain('Showing the latest 200 transactions');
+    expect(container.textContent).toContain('1–50 of 200 loaded');
+
+    await click(selectAll());
+    expect(container.textContent).toContain('50 selected (of 50 shown)');
+    await click(button('Next'));
+    expect(container.querySelector('.bulk-bar')).toBeNull();
   });
 });

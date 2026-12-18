@@ -34,3 +34,8 @@ const ROLE_LABELS: Readonly<Record<string, string>> = { ADMIN: 'Administrator', 
 export function roleLabel(role: string): string {
   return Object.hasOwn(ROLE_LABELS, role) ? ROLE_LABELS[role] : humanize(role);
 }
+
+/** `oauthKeyConfigured` -> "Oauth key configured". */
+export function keyLabel(key: string): string {
+  return humanize(key.replace(/([a-z0-9])([A-Z])/g, '$1 $2'));
+}

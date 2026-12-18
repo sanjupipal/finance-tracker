@@ -19,7 +19,7 @@ afterEach(cleanup);
 
 /** Text that only appears once a page's data has loaded, so "present" proves a real render. */
 const MARKERS = {
-  overview: 'Financial Overview',
+  overview: 'Safe to spend · next',
   ledger: 'Search & Filter Ledger',
   review: 'Duplicate Candidates (0)',
   sources: 'Step 1 · Multi-Format Statement Engine',
@@ -78,7 +78,7 @@ describe('USER personal settings (/settings is open to every signed-in role)', (
   it('shows Personal Settings only and never requests an administrative endpoint', async () => {
     const backend = installBackend({ me: 'USER' });
     const { container } = await renderApp('/settings');
-    await waitFor(() => hasText(container, 'Settings Overview'), 'settings overview');
+    await waitFor(() => hasText(container, 'Personal Settings'), 'settings');
     await settle(backend);
 
     expect(hasText(container, FORBIDDEN_TEXT)).toBe(false);
@@ -87,7 +87,7 @@ describe('USER personal settings (/settings is open to every signed-in role)', (
     for (const title of ['Profile', 'Security', 'Preferences', 'Notifications']) {
       expect(textOf(container, title), `personal section "${title}"`).not.toBeNull();
     }
-    expect(hasText(container, MARKERS.settings)).toBe(false); // admin-only "Transaction Automation" card
+    expect(hasText(container, MARKERS.settings)).toBe(false); // admin-only "Transaction Automation" entry
     expect(backend.adminOnly()).toEqual([]);
     expect(backend.find('/api/v1/me/preferences', 'GET')).toHaveLength(1);
   });
@@ -107,10 +107,10 @@ describe('USER personal settings (/settings is open to every signed-in role)', (
     },
   );
 
-  it('an unknown section falls back to the overview and the legacy appearance key opens Preferences', async () => {
+  it('an unknown section falls back to Profile and the legacy appearance key opens Preferences', async () => {
     const backend = installBackend({ me: 'USER' });
     const unknown = await renderApp('/settings?section=nope');
-    await waitFor(() => hasText(unknown.container, 'Settings Overview'), 'overview for unknown section');
+    await waitFor(() => hasText(unknown.container, 'Personal Settings'), 'settings for unknown section');
     expect(hasText(unknown.container, FORBIDDEN_TEXT)).toBe(false);
     await cleanup();
 

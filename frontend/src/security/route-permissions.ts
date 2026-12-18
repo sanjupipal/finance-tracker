@@ -3,8 +3,8 @@ import type { Requirement } from './permissions';
 import { ROLES, type Role } from './roles';
 
 /**
- * Central route, tab, and navigation policy. The router, the sidebar, the mobile tab bar, the
- * "More" sheet, and dashboard shortcuts all read from here, so there is exactly one place that
+ * Central route, tab, and navigation policy. The router, the primary navigation, the More and
+ * profile menus, and dashboard shortcuts all read from here, so there is exactly one place that
  * says who may see what. Pure data + pure functions: no React imports.
  */
 
@@ -99,85 +99,91 @@ export function tabRequirement(path: TabbedPath, tab: string): Requirement | und
 
 // ── Navigation ────────────────────────────────────────────────────────────────
 
-export type NavPlacement = 'desktop-primary' | 'desktop-utility' | 'mobile-tab' | 'mobile-more';
+/** `primary`: the bar. `money`/`plan`/`analyse`: groups inside More. `account`: the profile menu. */
+export type NavGroup = 'primary' | 'money' | 'plan' | 'analyse' | 'account';
 
 export interface NavItem {
   readonly id: string;
-  readonly to: AppPath;
+  /** A protected route, optionally with the tab it opens. */
+  readonly to: AppPath | `${TabbedPath}?tab=${string}` | `/settings?section=${string}`;
   readonly label: string;
-  readonly end?: boolean;
-  /** Paths (including legacy aliases) that should highlight this item. */
-  readonly activePaths: readonly AppPath[];
-  readonly placements: readonly NavPlacement[];
-  readonly placementLabels?: Readonly<Partial<Record<NavPlacement, string>>>;
+  readonly group: NavGroup;
+  /** A primary item the phone bar has no room for: below 768 px it is listed in this More group. */
+  readonly phoneGroup?: 'money';
+  /** Only where the target page is open to more people than the item is meant for. */
+  readonly requirement?: Requirement;
 }
 
-/** Visibility is derived from the target route's policy; nav items carry no permissions of their own. */
+/** In display order. Visibility is derived from the target route and tab policies (`canSeeNavItem`). */
 export const NAV_ITEMS = [
-  {
-    id: 'overview',
-    to: '/',
-    label: 'Overview',
-    end: true,
-    activePaths: ['/', '/dashboard'],
-    placements: ['desktop-primary', 'mobile-tab'],
-  },
-  {
-    id: 'transactions',
-    to: '/transactions',
-    label: 'Transactions',
-    activePaths: ['/transactions', '/import', '/mailbox', '/review'],
-    placements: ['desktop-primary', 'mobile-tab'],
-    placementLabels: { 'mobile-tab': 'Ledger' },
-  },
-  {
-    id: 'planning',
-    to: '/planning',
-    label: 'Planning',
-    activePaths: ['/planning', '/budget', '/subscriptions', '/goals'],
-    placements: ['desktop-primary', 'mobile-tab'],
-    placementLabels: { 'mobile-tab': 'Plan' },
-  },
-  {
-    id: 'insights',
-    to: '/insights',
-    label: 'Insights',
-    activePaths: ['/insights'],
-    placements: ['desktop-primary', 'mobile-more'],
-    placementLabels: { 'mobile-more': 'Financial Insights' },
-  },
-  {
-    id: 'wealth',
-    to: '/wealth',
-    label: 'Wealth',
-    activePaths: ['/wealth', '/investments', '/credit-cards'],
-    placements: ['desktop-primary', 'mobile-more'],
-    placementLabels: { 'mobile-more': 'Investments & Assets' },
-  },
-  {
-    id: 'assistant',
-    to: '/assistant',
-    label: 'Ask AI',
-    activePaths: ['/assistant'],
-    placements: ['desktop-utility', 'mobile-more'],
-    placementLabels: { 'mobile-more': 'AI Financial Assistant' },
-  },
-  {
-    id: 'settings',
-    to: '/settings',
-    label: 'Settings',
-    activePaths: ['/settings'],
-    placements: ['desktop-utility', 'mobile-more'],
-    placementLabels: { 'mobile-more': 'Settings & Rules' },
-  },
+  { id: 'dashboard', to: '/', label: 'Dashboard', group: 'primary' },
+  { id: 'budget', to: '/planning?tab=budgets', label: 'Budget', group: 'primary' },
+  { id: 'transactions', to: '/transactions', label: 'Transactions', group: 'primary' },
+  { id: 'credit-cards', to: '/wealth?tab=cards', label: 'Credit Cards', group: 'primary', phoneGroup: 'money' },
+  { id: 'investments', to: '/wealth?tab=investments', label: 'Investments', group: 'primary', phoneGroup: 'money' },
+  { id: 'accounts', to: '/wealth?tab=accounts', label: 'Accounts & net worth', group: 'money' },
+  { id: 'review', to: '/transactions?tab=review', label: 'Review', group: 'money' },
+  { id: 'sources', to: '/transactions?tab=sources', label: 'Import & sources', group: 'money' },
+  { id: 'bills', to: '/planning?tab=bills', label: 'Bills & subscriptions', group: 'plan' },
+  { id: 'goals', to: '/planning?tab=goals', label: 'Goals', group: 'plan' },
+  { id: 'insights', to: '/insights', label: 'Insights', group: 'analyse' },
+  { id: 'assistant', to: '/assistant', label: 'Assistant', group: 'analyse' },
+  { id: 'profile', to: '/settings?section=profile', label: 'Profile', group: 'account' },
+  { id: 'preferences', to: '/settings?section=preferences', label: 'Account settings', group: 'account' },
+  { id: 'household', to: '/settings?section=household', label: 'Household settings', group: 'account', requirement: 'household.manage' },
 ] as const satisfies readonly NavItem[];
 
-export function navItemLabel(item: NavItem, placement: NavPlacement): string {
-  return item.placementLabels?.[placement] ?? item.label;
+export type NavId = (typeof NAV_ITEMS)[number]['id'];
+
+export function canSeeNavItem(role: unknown, item: NavItem): boolean {
+  return canAccessPath(role, item.to) && (item.requirement === undefined || satisfies(role, item.requirement));
 }
 
-export function isNavItemActive(item: NavItem, pathname: string): boolean {
-  return (item.activePaths as readonly string[]).includes(normalizePath(pathname));
+/** Settings has no single item: its links live in the profile menu. */
+export type NavMatch = NavId | 'settings';
+
+/**
+ * The destination a URL belongs to, tab-aware and including legacy aliases. Review and sources stay
+ * under Transactions. A missing or unknown tab means the page's default tab.
+ */
+export function matchNav(pathname: string, search: string): NavMatch | null {
+  const path = normalizePath(pathname);
+  const tab = new URLSearchParams(search).get('tab');
+  const planning = (fallback: NavId): NavId =>
+    tab === 'budgets' ? 'budget' : tab === 'bills' ? 'bills' : tab === 'goals' ? 'goals' : fallback;
+  const wealth = (fallback: NavId): NavId =>
+    tab === 'accounts' ? 'accounts' : tab === 'investments' ? 'investments' : tab === 'cards' ? 'credit-cards' : fallback;
+  switch (path) {
+    case '/':
+    case '/dashboard':
+      return 'dashboard';
+    case '/transactions':
+    case '/review':
+    case '/import':
+    case '/mailbox':
+      return 'transactions';
+    case '/planning':
+    case '/budget':
+      return planning('budget');
+    case '/subscriptions':
+      return planning('bills');
+    case '/goals':
+      return planning('goals');
+    case '/wealth':
+      return wealth('accounts');
+    case '/investments':
+      return wealth('investments');
+    case '/credit-cards':
+      return wealth('credit-cards');
+    case '/insights':
+      return 'insights';
+    case '/assistant':
+      return 'assistant';
+    case '/settings':
+      return 'settings';
+    default:
+      return null;
+  }
 }
 
 // ── Resolution helpers ────────────────────────────────────────────────────────
@@ -216,8 +222,8 @@ export function canAccessPath(role: unknown, to: string): boolean {
 }
 
 /** The first top-level destination `role` may open; a safe landing spot that never loops back. */
-export function firstAccessiblePath(role: unknown): AppPath | null {
-  const item = NAV_ITEMS.find((candidate) => canAccessPath(role, candidate.to));
+export function firstAccessiblePath(role: unknown): NavItem['to'] | null {
+  const item = NAV_ITEMS.find((candidate) => canSeeNavItem(role, candidate));
   return item ? item.to : null;
 }
 

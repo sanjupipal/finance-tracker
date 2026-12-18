@@ -1,5 +1,7 @@
 package com.financetracker.ai.test.support;
 
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -22,6 +24,14 @@ public abstract class PostgreSQLTestSupport {
                 .locations("classpath:db/migration")
                 .load()
                 .migrate();
+        restoreSampleFixtures();
+    }
+
+    /** V27 deletes the unused V2 sample rows; many tests use them as fixtures. */
+    private static void restoreSampleFixtures() {
+        new ResourceDatabasePopulator(new ClassPathResource("fixtures/sample_household.sql"))
+                .execute(new DriverManagerDataSource(
+                        POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
     }
 
     @DynamicPropertySource
@@ -30,6 +40,8 @@ public abstract class PostgreSQLTestSupport {
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+        // The default bootstrap admin would claim the shared fixtures before the fixture user can.
+        registry.add("app.bootstrap-admin.email", () -> "");
         // MockMvc supplies its own MockHttpSession; the JDBC session store is covered by the browser E2E suite.
         registry.add("spring.autoconfigure.exclude",
                 () -> "org.springframework.boot.autoconfigure.session.SessionAutoConfiguration");

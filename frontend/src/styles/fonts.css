@@ -1,0 +1,19 @@
+/* Self-hosted (CSP font-src 'self'). Provenance and glyph checks: docs/ui-ux/qa/font-gate.md.
+   "FT Serif" is a subset of Source Serif 4; "Source" is a Reserved Font Name, so the subset is renamed. */
+@layer base {
+  @font-face {
+    font-family: "Inter";
+    src: url("/fonts/Inter-roman.var.woff2") format("woff2");
+    font-weight: 400 600;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: "FT Serif";
+    src: url("/fonts/SourceSerif4-roman.var.woff2") format("woff2");
+    font-weight: 400 600;
+    font-style: normal;
+    font-display: swap;
+  }
+}

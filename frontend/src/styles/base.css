@@ -1,170 +1,118 @@
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-  min-width: 320px;
-  font-family: var(--font-sans);
-  color: var(--ink);
-  background: var(--bg);
-  line-height: 1.5;
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-}
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    min-width: 320px;
+  }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
+  /* Keeps focused and scrolled-to elements clear of the sticky header and the phone bar. */
+  html {
+    scroll-padding-top: calc(var(--sticky-offset, 0px) + var(--space-2));
+  }
 
-button {
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
+  @media (max-width: 767px) {
+    html {
+      scroll-padding-bottom: calc(var(--bottom-bar-h) + var(--space-4) + env(safe-area-inset-bottom, 0px));
+    }
+  }
 
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.58;
-}
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-body-size);
+    line-height: var(--text-body-line);
+    color: var(--ink);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  strong,
+  b,
+  th {
+    font-weight: var(--weight-semibold);
+  }
 
-:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
 
-code {
-  font-family: var(--font-mono);
-}
+  button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
+  }
 
-.stack-sm {
-  display: grid;
-  gap: 8px;
-}
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--primary);
+  }
 
-.stack-md {
-  display: grid;
-  gap: 14px;
-}
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 
-.stack-lg {
-  display: grid;
-  gap: 22px;
-}
+  [hidden] {
+    display: none !important;
+  }
 
-.narrow {
-  max-width: 960px;
-  margin-inline: auto;
-  width: 100%;
-}
+  :focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: var(--focus-width);
+  }
 
-.flex-between {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
+  code {
+    font-family: var(--font-mono);
+  }
 
-.inline-actions,
-.inline-form,
-.backup-actions,
-.ask-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
+  /* Reduced motion: the operating-system setting or the in-app preference. */
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --dur-fast: 0ms;
+      --dur-base: 0ms;
+      --dur-slow: 0ms;
+    }
 
-.inline-form .field,
-.ask-row .field {
-  flex: 1;
-  min-width: 170px;
-}
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+  }
 
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
+  :root[data-motion="reduced"] {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
 
-.grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.grid-3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.grid-4 {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.two-col {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 20px;
-}
-
-.import-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  align-items: start;
-}
-
-.muted {
-  color: var(--muted);
-  font-size: 12.5px;
-  margin-top: 3px;
-}
-
-.strong {
-  font-weight: 700;
-}
-
-.text-positive {
-  color: var(--primary);
-}
-
-.text-negative {
-  color: var(--danger);
-}
-
-.text-warning {
-  color: var(--warning);
-}
-
-.eyebrow {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  :root[data-motion="reduced"] *,
+  :root[data-motion="reduced"] *::before,
+  :root[data-motion="reduced"] *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

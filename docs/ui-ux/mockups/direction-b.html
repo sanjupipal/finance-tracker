@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction B — Command Deck (static mockup, sample data)</title>
+<style>
+/* Mockup only. Production fonts: IBM Plex Sans + IBM Plex Mono (self-hosted). System fallbacks here: no external requests. */
+:root{
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --bg:#0B0E12; --surface:#12161C; --surface-subtle:#1A2029; --border:#262D38; --field-border:#5F6977;
+  --ink:#E8ECF1; --ink-2:#B4BDC9; --muted:#8C96A5;
+  --primary:#5EEAD4; --on-primary:#04201C; --primary-soft:rgba(94,234,212,.10);
+  --positive:#4ADE80; --negative:#FB7185; --warning:#FBBF24; --info:#7DD3FC; --focus:#7DD3FC;
+  --chart-1:#5EEAD4; --chart-2:#7DD3FC; --chart-3:#A78BFA; --chart-4:#FBBF24; --chart-5:#FB7185; --chart-6:#A3E635;
+  --track:#1F2630; --grid:rgba(255,255,255,.035);
+  --shadow-menu:0 18px 48px rgba(0,0,0,.6);
+  --r:8px; --header-h:56px;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F3F5F8; --surface:#FFFFFF; --surface-subtle:#E9EDF2; --border:#D5DBE3; --field-border:#7B8594;
+  --ink:#0E1116; --ink-2:#39414D; --muted:#5B6472;
+  --primary:#0F766E; --on-primary:#FFFFFF; --primary-soft:rgba(15,118,110,.08);
+  --positive:#15803D; --negative:#BE123C; --warning:#A16207; --info:#0369A1; --focus:#0369A1;
+  --chart-1:#0F766E; --chart-2:#0369A1; --chart-3:#7C3AED; --chart-4:#C2410C; --chart-5:#BE185D; --chart-6:#4D7C0F;
+  --track:#E3E8EE; --grid:rgba(14,17,22,.035);
+  --shadow-menu:0 18px 40px rgba(14,17,22,.16);
+  color-scheme:light;
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;color:var(--ink);font:400 14px/1.45 var(--font-sans)}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.icon{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mono,.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.micro{font:500 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.mock-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 16px;font-size:12px;background:repeating-linear-gradient(45deg,var(--surface-subtle),var(--surface-subtle) 8px,var(--bg) 8px,var(--bg) 16px);border-bottom:1px dashed var(--field-border);color:var(--ink-2)}
+.mock-bar strong{color:var(--ink)}
+.mock-bar button{border:1px solid var(--field-border);background:var(--surface);border-radius:4px;padding:2px 8px;cursor:pointer}
+
+/* header */
+.header{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--border)}
+.hrow{height:var(--header-h);max-width:1440px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.mark{width:30px;height:30px;border-radius:7px;border:1.5px solid var(--primary);color:var(--primary);display:grid;place-items:center;font:600 15px var(--font-mono)}
+.brand b{font-weight:600;font-size:16px;letter-spacing:-.01em}
+.brand b span{color:var(--primary)}
+.nav{flex:1;display:flex;justify-content:center;gap:2px;min-width:0}
+.nav a,.nav button{position:relative;display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:0;background:none;border-radius:6px;color:var(--ink-2);font-weight:500;cursor:pointer;white-space:nowrap}
+.nav a:hover,.nav button:hover{background:var(--surface-subtle);color:var(--ink)}
+.nav [aria-current="page"]{color:var(--ink);background:var(--primary-soft)}
+.nav [aria-current="page"]::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;background:var(--primary);border-radius:2px}
+.count{font:600 11px var(--font-mono);color:var(--on-primary);background:var(--primary);border-radius:4px;padding:0 5px;line-height:17px}
+.more-hint{display:none;font:500 11px var(--font-mono);color:var(--muted)}
+.chev{width:14px;height:14px}
+.jump{display:flex;align-items:center;gap:8px;height:34px;width:200px;padding:0 10px;border:1px solid var(--field-border);border-radius:6px;background:var(--bg);color:var(--muted);cursor:text}
+.jump kbd{margin-left:auto;font:500 11px var(--font-mono);border:1px solid var(--border);border-radius:4px;padding:0 4px}
+.jump-icon{display:none}
+.split{display:flex;border-radius:6px;overflow:hidden}
+.split button{height:36px;border:0;background:var(--primary);color:var(--on-primary);font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.split .main{padding:0 14px}
+.split .caret{padding:0 8px;border-left:1px solid color-mix(in srgb,var(--on-primary) 25%,transparent)}
+.cta-short{display:none}
+.iconbtn{width:36px;height:36px;border-radius:6px;border:1px solid var(--border);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--ink-2)}
+.avatar{width:34px;height:34px;border-radius:6px;background:var(--surface-subtle);border:1px solid var(--border);display:grid;place-items:center;font:600 12px var(--font-mono);cursor:pointer;color:var(--ink)}
+
+/* menus */
+.scrim{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.45);display:none}
+.scrim.open{display:block}
+@media (min-width:768px){ .scrim.desktop-clear{background:transparent} }
+.panel{position:fixed;z-index:60;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-menu);display:none}
+.panel.open{display:block}
+#menu-more{width:560px;padding:14px}
+.more-search{display:none}
+.more-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.more-group{margin-bottom:8px}
+.more-group .micro{display:block;padding:6px 8px}
+.mitem{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:6px;cursor:pointer;border:0;background:none;width:100%;text-align:left}
+.mitem:hover{background:var(--surface-subtle)}
+.mitem .icon{margin-top:2px;color:var(--primary)}
+.mitem strong{display:block;font-weight:500;color:var(--ink)}
+.mitem small{color:var(--muted);font-size:12px}
+.mitem .count{margin-left:auto}
+.tablet-extra{display:none}
+#menu-profile{width:290px;padding:8px}
+.phead{display:flex;gap:12px;padding:10px 8px 12px;align-items:center}
+.phead .avatar{width:44px;height:44px;font-size:14px}
+.role{display:inline-block;margin-top:4px;font:500 11px var(--font-mono);border:1px solid var(--primary);color:var(--primary);border-radius:4px;padding:0 6px}
+.panel hr{border:0;border-top:1px solid var(--border);margin:6px 0}
+.plink{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:6px;border:0;background:none;width:100%;cursor:pointer;color:var(--ink);text-align:left}
+.plink:hover{background:var(--surface-subtle)}
+.plink .meta{margin-left:auto}
+.seg{display:flex;border:1px solid var(--border);border-radius:6px;margin:4px 8px 8px;overflow:hidden}
+.seg button{flex:1;border:0;background:none;padding:6px;font-size:13px;cursor:pointer;color:var(--ink-2)}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button[aria-pressed="true"]{background:var(--primary-soft);color:var(--ink);box-shadow:inset 0 -2px 0 var(--primary)}
+.sheet-top{display:none}
+
+/* page */
+main{max-width:1440px;margin:0 auto;padding:20px 20px 96px}
+.phead-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.phead-row h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.phead-row .sub{color:var(--muted);font-size:13px}
+.sample{font:500 11px var(--font-mono);color:var(--warning);border:1px dashed var(--warning);border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:middle}
+.seg-ctl{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg-ctl button{border:0;background:none;padding:6px 12px;font-size:13px;color:var(--ink-2);cursor:pointer}
+.seg-ctl button+button{border-left:1px solid var(--border)}
+.seg-ctl [aria-pressed="true"]{color:var(--ink);background:var(--primary-soft);box-shadow:inset 0 -2px 0 var(--primary)}
+.ctl-row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;gap:6px;align-items:center;height:32px;padding:0 10px;border:1px solid var(--field-border);border-radius:6px;background:var(--surface);font-size:13px}
+
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;min-width:0}
+.tile-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
+.tile-h a{font-size:12px;color:var(--info)}
+.s5{grid-column:span 5}.s4{grid-column:span 4}.s3{grid-column:span 3}.s7{grid-column:span 7}
+.big{font:600 40px/1.1 var(--font-mono);letter-spacing:-.02em}
+.wf{display:flex;height:22px;margin:14px 0 8px;border-radius:4px;overflow:hidden;background:var(--track)}
+.wf span{display:block}
+.wf-rows{display:grid;gap:4px;font-size:13px}
+.wf-rows div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--border);padding:3px 0}
+.wf-rows i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.asof{margin-top:10px;font-size:12px;color:var(--warning)}
+.queue{list-style:none;margin:0;padding:0}
+.queue li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border)}
+.queue li:first-child{border-top:0;padding-top:0}
+.queue .n{font:600 18px var(--font-mono);min-width:30px}
+.queue .t{flex:1} .queue .t small{display:block;color:var(--muted);font-size:12px}
+.queue .go{color:var(--info);font-size:12px}
+.nw-bar{display:flex;height:10px;border-radius:3px;overflow:hidden;margin:12px 0 10px;gap:2px}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+.kv span:first-child{color:var(--ink-2)}
+.kv i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.kpi-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;border-top:1px solid var(--border);padding-top:12px}
+.kpi-strip .v{font:600 16px var(--font-mono);margin-top:2px}
+.kpi-strip .d{font-size:12px;color:var(--muted)}
+.pos{color:var(--positive)} .neg{color:var(--negative)} .warn{color:var(--warning)}
+.cat{display:grid;grid-template-columns:96px 1fr 80px 44px;gap:10px;align-items:center;padding:6px 0;font-size:13px}
+.cat .tr{height:14px;background:var(--track);border-radius:2px;overflow:hidden}
+.cat .tr span{display:block;height:100%}
+.cat .a{text-align:right}
+.cat .p{text-align:right;color:var(--muted);font-size:12px}
+.timeline{position:relative;margin:8px 0 4px;padding-top:28px}
+.tl-axis{height:2px;background:var(--border);position:relative}
+.tl-axis::before{content:"";position:absolute;left:0;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.tl-days{display:flex;justify-content:space-between;font:500 10px var(--font-mono);color:var(--muted);margin-top:6px}
+.tl-pin{position:absolute;top:0;transform:translateX(-50%);text-align:center;font:600 11px var(--font-mono)}
+.tl-pin::after{content:"";display:block;width:2px;height:16px;margin:2px auto 0;background:currentColor}
+.due-list{margin-top:12px}
+.due{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
+.tag{font:500 11px var(--font-mono);border:1px solid currentColor;border-radius:4px;padding:0 6px}
+.meters{display:grid;gap:10px}
+.meter-row{font-size:13px}
+.meter-row .top{display:flex;justify-content:space-between}
+.meter{position:relative;height:8px;background:var(--track);border-radius:2px;margin-top:5px;overflow:visible}
+.meter span{display:block;height:100%;border-radius:2px}
+.meter .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink-2)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font:500 11px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:0 8px 8px;border-bottom:1px solid var(--border)}
+td{padding:8px;border-bottom:1px solid var(--border);height:36px}
+.r{text-align:right}
+.chat{position:fixed;right:20px;bottom:20px;width:48px;height:48px;border-radius:10px;border:1px solid var(--primary);background:var(--surface);color:var(--primary);display:grid;place-items:center;box-shadow:var(--shadow-menu)}
+.bbar{display:none}
+
+/* lg+md 768–1279: priority-plus */
+@media (max-width:1279px){
+  .pri-low{display:none!important}
+  .more-hint{display:inline}
+  .tablet-extra{display:block}
+  .jump{display:none} .jump-icon{display:grid}
+  .cta-long{display:none} .cta-short{display:inline}
+  .s5{grid-column:span 6}.s4{grid-column:span 6}.s3{grid-column:span 12}.s7{grid-column:span 12}
+  .bento .budgets{grid-column:span 12}
+}
+@media (max-width:900px){
+  .brand b{display:none}
+  .split .caret{display:none}
+}
+/* < 768 */
+@media (max-width:767px){
+  .hrow .nav,.hrow .split{display:none}
+  .hrow{justify-content:space-between;padding:0 12px}
+  .brand b{display:inline}
+  main{padding:14px 12px 110px}
+  .bento{grid-template-columns:1fr}
+  .bento>*{grid-column:1/-1!important}
+  .big{font-size:34px}
+  .phead-row .ctl-row{width:100%}
+  .seg-ctl{flex:1}.seg-ctl button{flex:1}
+  .cat{grid-template-columns:80px 1fr 70px}
+  .cat .p{display:none}
+  .hide-xs{display:none}
+  .chat{bottom:84px;right:12px}
+  .kpi-strip{grid-template-columns:1fr 1fr}
+  .kpi-strip>div:last-child{grid-column:1/-1}
+  .bbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--border);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+  .bbar a,.bbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;font-size:11px;font-weight:500;color:var(--muted);border:0;background:none;position:relative}
+  .bbar [aria-current="page"]{color:var(--ink)}
+  .bbar [aria-current="page"]::before{content:"";position:absolute;top:-4px;left:25%;right:25%;height:2px;background:var(--primary)}
+  .bbar .add .sq{width:44px;height:44px;border-radius:10px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center}
+  .bbar .count{position:absolute;top:2px;left:calc(50% + 6px)}
+  #menu-more,#menu-profile{inset:0!important;width:auto;border-radius:0;border:0;overflow:auto;padding:12px 12px 24px}
+  .sheet-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .sheet-top strong{font-size:18px}
+  .more-search{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border:1px solid var(--field-border);border-radius:6px;margin-bottom:12px;color:var(--muted)}
+  .more-grid{grid-template-columns:1fr}
+  .mobile-extra{display:block!important}
+}
+.mobile-extra{display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-budget" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></symbol>
+  <symbol id="i-tx" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></symbol>
+  <symbol id="i-invest" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-insight" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></symbol>
+  <symbol id="i-bill" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+  <symbol id="i-goal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+</svg>
+
+<div class="mock-bar" role="region" aria-label="Mockup controls">
+  <strong>Mockup controls (not part of the design):</strong>
+  <button type="button" data-set-theme="light">Light</button>
+  <button type="button" data-set-theme="dark">Dark</button>
+  <button type="button" data-open="more">Open More</button>
+  <button type="button" data-open="profile">Open profile</button>
+  <span>· URL: <code>?theme=dark|light&amp;menu=more|profile</code></span>
+</div>
+
+<header class="header">
+  <div class="hrow">
+    <a class="brand" href="#" aria-label="FinanceTracker.AI home"><span class="mark" aria-hidden="true">₹</span><b>FinanceTracker<span>.AI</span></b></a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#" aria-current="page">Dashboard</a>
+      <a href="#">Budget</a>
+      <a href="#">Transactions <span class="count" aria-label="3 to review">3</span></a>
+      <a href="#" class="pri-low">Credit Cards</a>
+      <a href="#" class="pri-low">Investments</a>
+      <button type="button" data-menu="more" aria-haspopup="true" aria-expanded="false" aria-controls="menu-more">More <span class="more-hint">+2</span><svg class="icon chev"><use href="#i-chev"/></svg></button>
+    </nav>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="jump" role="button" tabindex="0" aria-label="Jump to a page or action"><svg class="icon"><use href="#i-search"/></svg>Jump to…<kbd>Ctrl K</kbd></div>
+      <button class="iconbtn jump-icon" type="button" aria-label="Jump to a page or action"><svg class="icon"><use href="#i-search"/></svg></button>
+      <div class="split">
+        <button class="main" type="button"><svg class="icon"><use href="#i-plus"/></svg><span class="cta-long">Add income / expense</span><span class="cta-short">Add</span></button>
+        <button class="caret" type="button" aria-label="Choose transaction type"><svg class="icon chev"><use href="#i-chev"/></svg></button>
+      </div>
+      <button class="avatar" type="button" data-menu="profile" aria-haspopup="true" aria-expanded="false" aria-controls="menu-profile" aria-label="Account menu for Sample User">SU</button>
+    </div>
+  </div>
+</header>
+
+<div class="scrim" id="scrim"></div>
+
+<div class="panel" id="menu-more" role="dialog" aria-label="More destinations">
+  <div class="sheet-top"><strong>More</strong><button class="iconbtn" type="button" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="more-search"><svg class="icon"><use href="#i-search"/></svg>Search pages and actions</div>
+  <div class="tablet-extra more-group">
+    <span class="micro">Not shown in the bar at this width</span>
+    <div class="more-grid">
+      <a class="mitem" href="#"><svg class="icon"><use href="#i-card"/></svg><span><strong>Credit Cards</strong><small>Dues, limits, rewards</small></span></a>
+      <a class="mitem" href="#"><svg class="icon"><use href="#i-invest"/></svg><span><strong>Investments</strong><small>Contributions at cost</small></span></a>
+    </div>
+  </div>
+  <div class="more-grid">
+    <div class="more-group"><span class="micro">Plan</span>
+      <a class="mitem" href="#"><svg class="icon"><use href="#i-bill"/></svg><span><strong>Bills &amp; subscriptions</strong><small>Recurring payments, 2 due soon</small></span></a>
+      <a class="mitem" href="#"><svg class="icon"><use href="#i-goal"/></svg><span><strong>Goals</strong><small>Savings targets</small></span></a>
+    </div>
+    <div class="more-group"><span class="micro">Money</span>
+      <a class="mitem" href="#"><svg class="icon"><use href="#i-bank"/></svg><span><strong>Accounts &amp; net worth</strong><small>2 balances missing</small></span></a>
+      <a class="mitem" href="#"><svg class="icon"><use href="#i-review"/></svg><span><strong>Review</strong><small>Imported, awaiting approval</small></span><span class="count">3</span></a>
+      <a class="mitem" href="#"><svg class="icon"><use href="#i-import"/></svg><span><strong>Import &amp; sources</strong><small>Admin · statements, Gmail, SMS</small></span></a>
+    </div>
+    <div class="more-group"><span class="micro">Analyse</span>
+      <a class="mitem" href="#"><svg class="icon"><use href="#i-insight"/></svg><span><strong>Insights</strong><small>Trends, forecast, runway</small></span></a>
+      <a class="mitem" href="#"><svg class="icon"><use href="#i-spark"/></svg><span><strong>Assistant</strong><small>Admin · ask about your money</small></span></a>
+    </div>
+    <div class="more-group mobile-extra"><span class="micro">Appearance</span>
+      <div class="seg" role="group" aria-label="Theme"><button type="button" data-set-theme="light">Light</button><button type="button" data-set-theme="dark">Dark</button><button type="button" data-set-theme="system">System</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="menu-profile" role="dialog" aria-label="Account">
+  <div class="sheet-top"><strong>Account</strong><button class="iconbtn" type="button" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="phead"><span class="avatar" aria-hidden="true">SU</span><div><strong>Sample User</strong><div style="color:var(--muted);font-size:13px">sample.user@example.test</div><span class="role">ADMIN</span></div></div>
+  <hr>
+  <a class="plink" href="#"><svg class="icon"><use href="#i-user"/></svg>Profile</a>
+  <a class="plink" href="#"><svg class="icon"><use href="#i-gear"/></svg>Account settings</a>
+  <a class="plink" href="#"><svg class="icon"><use href="#i-home"/></svg>Household settings<span class="meta micro">admin</span></a>
+  <hr>
+  <span class="micro" style="display:block;padding:4px 8px">Theme</span>
+  <div class="seg" role="group" aria-label="Theme"><button type="button" data-set-theme="light">Light</button><button type="button" data-set-theme="dark">Dark</button><button type="button" data-set-theme="system">System</button></div>
+  <hr>
+  <button class="plink" type="button"><svg class="icon"><use href="#i-out"/></svg>Sign out</button>
+</div>
+
+<main>
+  <div class="phead-row">
+    <div><h1>Dashboard <span class="sample">SAMPLE DATA</span></h1><div class="sub">Dec 2026 · Whole household · balances as of 17 Dec</div></div>
+    <div class="ctl-row">
+      <div class="seg-ctl" role="group" aria-label="Period"><button aria-pressed="false">Week</button><button aria-pressed="true">Month</button><button aria-pressed="false">Quarter</button><button aria-pressed="false">FY</button></div>
+      <span class="chip">Household <svg class="icon chev"><use href="#i-chev"/></svg></span>
+    </div>
+  </div>
+
+  <div class="bento">
+    <section class="tile s5" aria-labelledby="sts">
+      <div class="tile-h"><span class="micro" id="sts">Safe to spend · 15d</span><a href="#">How it's calculated</a></div>
+      <div class="big">₹2,28,801</div>
+      <div class="wf" aria-hidden="true"><span style="width:92%;background:var(--positive)"></span><span style="width:.4%;background:var(--warning)"></span><span style="width:7.6%;background:var(--negative)"></span></div>
+      <div class="wf-rows mono">
+        <div><span><i style="background:var(--positive)"></i>Liquid cash</span><span>₹2,48,200</span></div>
+        <div><span><i style="background:var(--warning)"></i>Bills due</span><span>− ₹999</span></div>
+        <div><span><i style="background:var(--negative)"></i>Card dues</span><span>− ₹18,400</span></div>
+      </div>
+      <div class="asof">⚠ 2 accounts have no balance, so this figure is partial.</div>
+      <div class="kpi-strip">
+        <div><span class="micro">Income</span><div class="v">₹1,85,000</div><div class="d">confirmed</div></div>
+        <div><span class="micro">Spending</span><div class="v">₹18,350</div><div class="d"><span class="pos">↓3.6%</span> vs Nov full</div></div>
+        <div><span class="micro">Next due</span><div class="v">₹18,400</div><div class="d">HDFC card · 22 Dec</div></div>
+      </div>
+    </section>
+
+    <section class="tile s4" aria-labelledby="att">
+      <div class="tile-h"><span class="micro" id="att">Needs attention</span><span class="micro">3 items</span></div>
+      <ul class="queue">
+        <li><span class="n">3</span><div class="t">Transactions to review<small>From statement import</small></div><a class="go" href="#">Review →</a></li>
+        <li><span class="n warn">2</span><div class="t">Balances missing<small>HDFC Salary, ICICI Savings</small></div><a class="go" href="#">Set →</a></li>
+        <li><span class="n neg">1</span><div class="t">Budget over limit<small>Shopping · 132%</small></div><a class="go" href="#">Open →</a></li>
+      </ul>
+    </section>
+
+    <section class="tile s3" aria-labelledby="nw">
+      <div class="tile-h"><span class="micro" id="nw">Net worth</span><a href="#">Accounts →</a></div>
+      <div class="big" style="font-size:28px">₹2,79,800</div>
+      <div class="nw-bar" aria-hidden="true"><span style="flex:248200;background:var(--chart-1)"></span><span style="flex:50000;background:var(--chart-3)"></span><span style="flex:18400;background:var(--negative)"></span></div>
+      <div class="mono">
+        <div class="kv"><span><i style="background:var(--chart-1)"></i>Cash</span><span>₹2,48,200</span></div>
+        <div class="kv"><span><i style="background:var(--chart-3)"></i>Invested (cost)</span><span>₹50,000</span></div>
+        <div class="kv"><span><i style="background:var(--negative)"></i>Liabilities</span><span>− ₹18,400</span></div>
+      </div>
+    </section>
+
+    <section class="tile s7" aria-labelledby="cat">
+      <div class="tile-h"><span class="micro" id="cat">Spending by category · Dec</span><a href="#">Insights →</a></div>
+      <div class="mono">
+        <div class="cat"><span>Shopping</span><div class="tr"><span style="width:100%;background:var(--chart-1)"></span></div><span class="a">₹7,900</span><span class="p">43%</span></div>
+        <div class="cat"><span>Groceries</span><div class="tr"><span style="width:58%;background:var(--chart-2)"></span></div><span class="a">₹4,600</span><span class="p">25%</span></div>
+        <div class="cat"><span>Utilities</span><div class="tr"><span style="width:39%;background:var(--chart-3)"></span></div><span class="a">₹3,100</span><span class="p">17%</span></div>
+        <div class="cat"><span>Dining</span><div class="tr"><span style="width:23%;background:var(--chart-4)"></span></div><span class="a">₹1,850</span><span class="p">10%</span></div>
+        <div class="cat"><span>Transport</span><div class="tr"><span style="width:11%;background:var(--chart-5)"></span></div><span class="a">₹900</span><span class="p">5%</span></div>
+      </div>
+    </section>
+
+    <section class="tile s5" aria-labelledby="tl">
+      <div class="tile-h"><span class="micro" id="tl">Payments · next 15 days</span><a href="#">Bills →</a></div>
+      <div class="timeline" aria-hidden="true">
+        <span class="tl-pin warn" style="left:26.6%">22</span>
+        <span class="tl-pin" style="left:40%;color:var(--info)">24</span>
+        <div class="tl-axis"></div>
+        <div class="tl-days"><span>18 Dec</span><span>25</span><span>1 Jan</span></div>
+      </div>
+      <div class="due-list mono">
+        <div class="due"><span>HDFC Rewards card</span><span class="tag warn">DUE 22 DEC</span><span>₹18,400</span></div>
+        <div class="due"><span>Sample Internet</span><span class="tag" style="color:var(--info)">DUE 24 DEC</span><span>₹999</span></div>
+      </div>
+    </section>
+
+    <section class="tile s5 budgets" aria-labelledby="bd">
+      <div class="tile-h"><span class="micro" id="bd">Budgets · Dec</span><a href="#">Budget →</a></div>
+      <div class="meters mono">
+        <div class="meter-row"><div class="top"><span>Shopping</span><span class="neg">₹7,900 / 6,000</span></div><div class="meter"><span style="width:100%;background:var(--negative)"></span></div></div>
+        <div class="meter-row"><div class="top"><span>Groceries</span><span>₹4,600 / 12,000</span></div><div class="meter"><span style="width:38%;background:var(--positive)"></span><i class="mark" style="left:58%" title="Expected by today"></i></div></div>
+        <div class="meter-row"><div class="top"><span>Dining</span><span>₹1,850 / 6,000</span></div><div class="meter"><span style="width:31%;background:var(--positive)"></span><i class="mark" style="left:58%"></i></div></div>
+      </div>
+      <div class="micro" style="margin-top:10px;text-transform:none;letter-spacing:0">Tick = share of month elapsed (18 / 31)</div>
+    </section>
+
+    <section class="tile s7" aria-labelledby="rc">
+      <div class="tile-h"><span class="micro" id="rc">Recent transactions</span><a href="#">All →</a></div>
+      <table>
+        <caption class="sr">Five most recent transactions</caption>
+        <thead><tr><th>Date</th><th>Merchant</th><th class="hide-xs">Category</th><th class="r">Amount</th></tr></thead>
+        <tbody class="mono">
+          <tr><td>17 Dec</td><td>Sample Store</td><td class="hide-xs">Shopping</td><td class="r">−7,900</td></tr>
+          <tr><td>14 Dec</td><td>Sample Power Co</td><td class="hide-xs">Utilities</td><td class="r">−3,100</td></tr>
+          <tr><td>11 Dec</td><td>Sample Metro</td><td class="hide-xs">Transport</td><td class="r">−900</td></tr>
+          <tr><td>08 Dec</td><td>Sample Cafe</td><td class="hide-xs">Dining</td><td class="r">−1,850</td></tr>
+          <tr><td>01 Dec</td><td>Sample Employer</td><td class="hide-xs">Salary</td><td class="r pos">+1,85,000</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<button class="chat" type="button" aria-label="Open assistant (admin)"><svg class="icon" style="width:22px;height:22px"><use href="#i-chat"/></svg></button>
+
+<nav class="bbar" aria-label="Primary (mobile)">
+  <a href="#" aria-current="page"><svg class="icon"><use href="#i-dash"/></svg>Dashboard</a>
+  <a href="#"><svg class="icon"><use href="#i-tx"/></svg>Transactions<span class="count" aria-label="3 to review">3</span></a>
+  <button type="button" class="add" aria-label="Add income or expense"><span class="sq"><svg class="icon"><use href="#i-plus"/></svg></span></button>
+  <a href="#"><svg class="icon"><use href="#i-budget"/></svg>Budget</a>
+  <button type="button" data-menu="more" aria-haspopup="true" aria-expanded="false" aria-controls="menu-more"><svg class="icon"><use href="#i-more"/></svg>More</button>
+</nav>
+
+<script>
+(function(){
+  var root=document.documentElement, params=new URLSearchParams(location.search);
+  function applyTheme(t){
+    var eff=t==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;
+    root.setAttribute('data-theme',eff);
+    document.querySelectorAll('.seg [data-set-theme]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.setTheme===t));});
+  }
+  var t=params.get('theme'); applyTheme(t==='dark'||t==='light'?t:'dark');
+  document.querySelectorAll('[data-set-theme]').forEach(function(b){b.addEventListener('click',function(){applyTheme(b.dataset.setTheme);});});
+
+  var scrim=document.getElementById('scrim'), openId=null, lastTrigger=null;
+  function visibleTrigger(name){
+    var list=[].slice.call(document.querySelectorAll('[data-menu="'+name+'"]'));
+    return list.find(function(el){return el.getBoundingClientRect().width>0;})||list[0];
+  }
+  function close(){
+    if(!openId)return;
+    document.getElementById('menu-'+openId).classList.remove('open');
+    document.querySelectorAll('[data-menu="'+openId+'"]').forEach(function(b){b.setAttribute('aria-expanded','false');});
+    scrim.classList.remove('open'); openId=null;
+    if(lastTrigger)lastTrigger.focus();
+  }
+  function open(name,trigger){
+    close(); trigger=trigger||visibleTrigger(name); lastTrigger=trigger;
+    var m=document.getElementById('menu-'+name); m.classList.add('open'); openId=name;
+    document.querySelectorAll('[data-menu="'+name+'"]').forEach(function(b){b.setAttribute('aria-expanded','true');});
+    scrim.classList.add('open'); scrim.classList.toggle('desktop-clear',innerWidth>=768);
+    if(innerWidth>=768&&trigger){
+      var r=trigger.getBoundingClientRect(), w=m.offsetWidth;
+      m.style.top=(r.bottom+8)+'px';
+      var left=name==='profile'?r.right-w:r.left+r.width/2-w/2;
+      m.style.left=Math.max(8,Math.min(innerWidth-w-8,left))+'px';
+    } else { m.style.top=''; m.style.left=''; }
+    var first=m.querySelector('a,button:not([data-close])'); if(first)first.focus({preventScroll:true});
+  }
+  document.querySelectorAll('[data-menu]').forEach(function(b){
+    b.addEventListener('click',function(){openId===b.dataset.menu?close():open(b.dataset.menu,b);});
+  });
+  document.querySelectorAll('[data-open]').forEach(function(b){b.addEventListener('click',function(){open(b.dataset.open);});});
+  document.querySelectorAll('[data-close]').forEach(function(b){b.addEventListener('click',close);});
+  scrim.addEventListener('click',close);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+  addEventListener('resize',function(){if(openId){var n=openId;close();open(n);}});
+  var mq=params.get('menu'); if(mq==='more'||mq==='profile')open(mq);
+})();
+</script>
+</body>
+</html>

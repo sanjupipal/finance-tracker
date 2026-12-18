@@ -1,97 +1,98 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAssistant } from '../../context/AssistantContext';
 import {
   bulkTransactions,
   deleteTransaction,
-  getTransactionSource,
   loadTransactionsView,
   searchTransactions,
-  setTransactionSplits,
-  updateTransaction,
 } from '../../services/api/transactions';
-import {
-  Badge,
-  Button,
-  Card,
-  ConfirmDialog,
-  DetailDrawer,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  StatusPill,
-  Toast,
-} from '../../components/common/ui';
-import { FormField, Input, Select } from '../../components/common/FormInput';
+import { invalidateLedgerWrites } from '../../services/queryKeys';
+import type { ActionItem } from '../../components/ui/ActionMenu';
+import { Amount } from '../../components/ui/Amount';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { DataTable, type Column } from '../../components/ui/DataTable';
+import { DateText } from '../../components/ui/DateText';
+import { ConfirmDialog } from '../../components/ui/Dialog';
+import { ErrorState, Skeleton } from '../../components/ui/Feedback';
+import { FilterBar, type FilterChip } from '../../components/ui/FilterBar';
+import { Field, Input, Select } from '../../components/ui/Form';
+import { StatusPill } from '../../components/ui/StatusPill';
+import { Toast } from '../../components/ui/Toast';
+import { formatAmount, kindForType } from '../../lib/format/amount';
+import { formatShortDate } from '../../lib/format/date';
 import { useToast } from '../../hooks';
 import type { TransactionResponse } from '../../types/domain';
-import { formatINR } from '../../utils/format';
 import { PermissionGuard } from '../../security/PermissionGuard';
 import { useAuthorization } from '../../security/useAuthorization';
+import { codeLabel, sourceLabel } from './labels';
+import { TRANSACTION_TYPES, TransactionDrawer, type DrawerTab } from './TransactionDrawer';
+
+const STATUSES = ['CONFIRMED', 'NEEDS_REVIEW', 'REJECTED'];
+const FILTER_KEYS = ['ids', 'merchant', 'category', 'type', 'status', 'account', 'person', 'from', 'to'] as const;
+
+type BulkPayload = {
+  action: 'CATEGORIZE' | 'CONFIRM' | 'DELETE' | 'SET_TYPE';
+  categoryId?: string;
+  type?: string;
+};
+type BulkRequest = BulkPayload & { ids: string[]; clear: () => void };
+
+const merchantName = (t: TransactionResponse) => t.merchant || 'Unknown';
+
+/** Names one row, e.g. "Sample Cafe, − ₹1,850.00, 8 Dec". */
+const rowName = (t: TransactionResponse) =>
+  `${merchantName(t)}, ${formatAmount(t.amount, { kind: kindForType(t.type), precision: 'paise' })}, ${formatShortDate(t.txDate)}`;
 
 export function LedgerPanel() {
   const client = useQueryClient();
   const { toast, show, clear } = useToast();
-  const { setQuickAddOpen, openAssistantWithPrompt } = useAssistant();
+  const { setQuickAddOpen } = useAssistant();
   const { can } = useAuthorization();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const fIds = searchParams.get('ids') || '';
-  const fMerchant = searchParams.get('merchant') || '';
-  const fCategory = searchParams.get('category') || '';
-  const fType = searchParams.get('type') || '';
-  const fStatus = searchParams.get('status') || '';
-  const fAccount = searchParams.get('account') || '';
-  const fPerson = searchParams.get('person') || '';
-  const fFrom = searchParams.get('from') || '';
-  const fTo = searchParams.get('to') || '';
+  const filters = Object.fromEntries(FILTER_KEYS.map((key) => [key, searchParams.get(key) || ''])) as Record<
+    (typeof FILTER_KEYS)[number],
+    string
+  >;
+  const filterKey = FILTER_KEYS.map((key) => filters[key]).join('|');
   const urlTxId = searchParams.get('txId') || '';
+  const idsList = filters.ids.split(',').map((s) => s.trim()).filter(Boolean);
+  const hasFilters = FILTER_KEYS.some((key) => (key === 'ids' ? idsList.length > 0 : filters[key] !== ''));
+  const [openedFiltered] = useState(hasFilters);
 
-  const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [active, setActive] = useState<{ tx: TransactionResponse; tab: DrawerTab } | null>(null);
+  const [deleteTx, setDeleteTx] = useState<TransactionResponse | null>(null);
+  const [bulkDelete, setBulkDelete] = useState<{ ids: string[]; clear: () => void } | null>(null);
   const [bulkCat, setBulkCat] = useState('');
   const [bulkType, setBulkType] = useState('');
-  const [activeTx, setActiveTx] = useState<TransactionResponse | null>(null);
-  const [drawerTab, setDrawerTab] = useState<'edit' | 'split' | 'source'>('edit');
-  const [editState, setEditState] = useState<{
-    txDate: string;
-    merchant: string;
-    amount: string;
-    type: string;
-    categoryId: string;
-    accountId: string;
-    personId: string;
-    linkedTransactionId: string;
-    notes: string;
-    tagsText: string;
-    saveRule: boolean;
-  } | null>(null);
-  const [splitRows, setSplitRows] = useState<Array<{ categoryId: string; amount: string; notes: string }>>([]);
+
+  // A pending bulk delete must not outlive the rows it was chosen from.
+  useEffect(() => {
+    setBulkDelete(null);
+  }, [filterKey]);
 
   const query = useQuery({ queryKey: ['transactions'], queryFn: loadTransactionsView });
-  const idsList = fIds ? fIds.split(',').map((s) => s.trim()).filter(Boolean) : [];
-  const hasFilters = Boolean(
-    idsList.length || fMerchant || fCategory || fType || fStatus || fAccount || fPerson || fFrom || fTo,
-  );
-
   const searchQuery = useQuery({
-    queryKey: ['transactions-search', fIds, fMerchant, fCategory, fType, fStatus, fAccount, fPerson, fFrom, fTo],
+    queryKey: ['transactions-search', ...FILTER_KEYS.map((key) => filters[key])],
     queryFn: () =>
       searchTransactions({
         ids: idsList.length ? idsList : undefined,
-        merchant: fMerchant || undefined,
-        categoryId: fCategory || undefined,
-        type: fType || undefined,
-        status: fStatus || undefined,
-        accountId: fAccount || undefined,
-        personId: fPerson || undefined,
-        fromDate: fFrom || undefined,
-        toDate: fTo || undefined,
+        merchant: filters.merchant || undefined,
+        categoryId: filters.category || undefined,
+        type: filters.type || undefined,
+        status: filters.status || undefined,
+        accountId: filters.account || undefined,
+        personId: filters.person || undefined,
+        fromDate: filters.from || undefined,
+        toDate: filters.to || undefined,
         limit: 200,
       }),
     enabled: hasFilters,
+    // Typing must not blank the table between two searches.
+    placeholderData: keepPreviousData,
   });
 
   const deepLinkQuery = useQuery({
@@ -105,65 +106,6 @@ export function LedgerPanel() {
     ),
   });
 
-  const drawerTabs = (['edit', 'split', 'source'] as const).filter((t) =>
-    t === 'source' ? can('transactions.view') : can('transactions.update'),
-  );
-  const activeDrawerTab = drawerTabs.includes(drawerTab) ? drawerTab : drawerTabs[0];
-
-  const sourceQuery = useQuery({
-    queryKey: ['tx-source', activeTx?.id],
-    queryFn: () => getTransactionSource(activeTx!.id),
-    enabled: Boolean(activeTx && activeDrawerTab === 'source'),
-  });
-
-  const setFilter = (next: Record<string, string>) => {
-    const p = new URLSearchParams(searchParams);
-    Object.entries(next).forEach(([k, v]) => (v ? p.set(k, v) : p.delete(k)));
-    setSearchParams(p, { replace: true });
-  };
-
-  const resetFilters = () => {
-    const p = new URLSearchParams();
-    const tab = searchParams.get('tab');
-    if (tab) p.set('tab', tab);
-    setSearchParams(p, { replace: true });
-  };
-
-  const refresh = async () => {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: ['transactions'] }),
-      client.invalidateQueries({ queryKey: ['transactions-search'] }),
-      client.invalidateQueries({ queryKey: ['dashboard'] }),
-      client.invalidateQueries({ queryKey: ['review'] }),
-      client.invalidateQueries({ queryKey: ['inbox-summary'] }),
-      client.invalidateQueries({ queryKey: ['budgets'] }),
-      client.invalidateQueries({ queryKey: ['insights'] }),
-    ]);
-  };
-
-  const openDrawer = (t: TransactionResponse) => {
-    setActiveTx(t);
-    setDrawerTab('edit');
-    setEditState({
-      txDate: t.txDate ? t.txDate.slice(0, 16).replace(' ', 'T') : '',
-      merchant: t.merchant || '',
-      amount: String(t.amount),
-      type: t.type,
-      categoryId: t.categoryId || '',
-      accountId: t.accountId || '',
-      personId: t.personId || '',
-      linkedTransactionId: t.linkedTransactionId || '',
-      notes: t.notes || '',
-      tagsText: (t.tags || []).join(', '),
-      saveRule: false,
-    });
-    setSplitRows(
-      t.splits && t.splits.length
-        ? t.splits.map((s) => ({ categoryId: s.categoryId, amount: String(s.amount), notes: s.notes || '' }))
-        : [{ categoryId: t.categoryId || '', amount: String(t.amount), notes: '' }],
-    );
-  };
-
   useEffect(() => {
     if (!urlTxId) return;
     const pool = [
@@ -172,479 +114,272 @@ export function LedgerPanel() {
       ...(deepLinkQuery.data || []),
     ];
     const found = pool.find((t) => t.id === urlTxId);
-    if (found && activeTx?.id !== found.id) {
-      openDrawer(found);
-    }
-  }, [urlTxId, query.data, searchQuery.data, deepLinkQuery.data, activeTx?.id]);
+    if (found && active?.tx.id !== found.id) setActive({ tx: found, tab: 'edit' });
+  }, [urlTxId, query.data, searchQuery.data, deepLinkQuery.data, active?.tx.id]);
 
-  const closeDrawer = () => {
-    setActiveTx(null);
-    if (urlTxId) {
-      const p = new URLSearchParams(searchParams);
-      p.delete('txId');
-      setSearchParams(p, { replace: true });
-    }
+  const setFilter = (next: Record<string, string>) => {
+    const p = new URLSearchParams(searchParams);
+    Object.entries(next).forEach(([k, v]) => (v ? p.set(k, v) : p.delete(k)));
+    setSearchParams(p, { replace: true });
   };
 
-  const updateMut = useMutation({
-    mutationFn: () =>
-      updateTransaction(activeTx!.id, {
-        txDate: editState!.txDate ? `${editState!.txDate}:00`.slice(0, 19) : undefined,
-        amount: Number(editState!.amount),
-        type: editState!.type,
-        merchant: editState!.merchant,
-        categoryId: editState!.categoryId,
-        accountId: editState!.accountId,
-        personId: editState!.personId,
-        linkedTransactionId: editState!.linkedTransactionId,
-        notes: editState!.notes,
-        tags: editState!.tagsText.split(',').map((s) => s.trim()).filter(Boolean),
-        saveRule: editState!.saveRule,
-      }),
-    onSuccess: async (updated) => {
-      setActiveTx(updated);
-      await refresh();
-      show(editState?.saveRule ? 'Transaction updated & merchant rule saved.' : 'Transaction updated.');
-    },
-    onError: (e: Error) => show(e.message, 'error'),
-  });
+  const resetFilters = () => setFilter(Object.fromEntries(FILTER_KEYS.map((key) => [key, ''])));
 
-  const splitMut = useMutation({
-    mutationFn: () =>
-      setTransactionSplits(
-        activeTx!.id,
-        splitRows.map((s) => ({ categoryId: s.categoryId, amount: Number(s.amount), notes: s.notes || undefined })),
-      ),
-    onSuccess: async (updated) => {
-      setActiveTx(updated);
-      await refresh();
-      show('Transaction splits saved.');
-    },
-    onError: (e: Error) => show(e.message, 'error'),
-  });
+  const closeDrawer = () => {
+    setActive(null);
+    if (urlTxId) setFilter({ txId: '' });
+  };
 
   const bulkMut = useMutation({
-    mutationFn: (payload: { action: 'CATEGORIZE' | 'CONFIRM' | 'DELETE' | 'SET_TYPE'; categoryId?: string; type?: string }) =>
-      bulkTransactions({ transactionIds: selectedIds, ...payload }),
-    onSuccess: async (res) => {
-      setSelectedIds([]);
-      setBulkDeleteConfirm(false);
-      await refresh();
-      show(`Bulk ${res.action.toLowerCase()} completed (${res.updated} updated).`);
+    mutationFn: ({ ids, clear: _clear, ...payload }: BulkRequest) =>
+      bulkTransactions({ transactionIds: ids, ...payload }),
+    onSuccess: async (res, request) => {
+      request.clear();
+      setBulkDelete(null);
+      await invalidateLedgerWrites(client);
+      show(`Bulk ${codeLabel(res.action).toLowerCase()} completed (${res.updated} updated).`);
     },
     onError: (e: Error) => {
-      setBulkDeleteConfirm(false);
+      setBulkDelete(null);
       show(e.message, 'error');
     },
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => deleteTransaction(id),
-    onSuccess: async () => {
-      await refresh();
-      setDeleteId(null);
-      if (activeTx?.id === deleteId) closeDrawer();
+    onSuccess: async (_, id) => {
+      await invalidateLedgerWrites(client);
+      setDeleteTx(null);
+      if (active?.tx.id === id) closeDrawer();
       show('Transaction deleted.');
     },
     onError: (error: Error) => {
-      setDeleteId(null);
+      setDeleteTx(null);
       show(error.message, 'error');
     },
   });
 
-  if (query.isLoading) return <LoadingState label="Loading ledger..." />;
+  if (query.isLoading) {
+    return (
+      <Card>
+        <Skeleton rows={5} />
+      </Card>
+    );
+  }
   if (query.isError || !query.data) {
     return <ErrorState message="Unable to load transactions." onRetry={() => query.refetch()} />;
   }
 
   const { transactions: allTransactions, categories, persons, accounts } = query.data;
-  const transactions: TransactionResponse[] = hasFilters
-    ? (searchQuery.data || [])
-    : allTransactions;
+  const searchFailed = hasFilters && searchQuery.isError;
+  // Until the first search answers, keep what was on screen; a filtered deep link had nothing yet.
+  const rows: TransactionResponse[] = !hasFilters
+    ? allTransactions
+    : searchFailed
+      ? []
+      : (searchQuery.data ?? (openedFiltered ? [] : allTransactions));
+  const stale = hasFilters && !searchFailed && (!searchQuery.data || searchQuery.isPlaceholderData);
 
-  const toggleSelect = (id: string) => {
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const nameOf = (list: ReadonlyArray<{ id: string; name: string }>, id: string) =>
+    list.find((item) => item.id === id)?.name ?? id;
+  const chip = (id: (typeof FILTER_KEYS)[number], label: string): FilterChip[] =>
+    filters[id] ? [{ id, label, onRemove: () => setFilter({ [id]: '' }) }] : [];
+  const chips: FilterChip[] = [
+    ...(idsList.length ? chip('ids', `Linked evidence (${idsList.length})`) : []),
+    ...chip('category', nameOf(categories, filters.category)),
+    ...chip('type', codeLabel(filters.type)),
+    ...chip('status', codeLabel(filters.status)),
+    ...chip('account', nameOf(accounts, filters.account)),
+    ...chip('person', filters.person === 'SHARED' ? 'Shared only' : nameOf(persons, filters.person)),
+    ...chip('from', `From ${formatShortDate(filters.from)}`),
+    ...chip('to', `To ${formatShortDate(filters.to)}`),
+  ];
+
+  const columns: Array<Column<TransactionResponse>> = [
+    {
+      id: 'merchant',
+      header: 'Merchant',
+      sortValue: (t) => merchantName(t).toLowerCase(),
+      cell: (t) => (
+        <span className="tx-merchant" title={merchantName(t)}>
+          <button type="button" className="link-btn tx-name" onClick={() => setActive({ tx: t, tab: 'edit' })}>
+            {merchantName(t)}
+          </button>
+          <span className="tx-meta">
+            {codeLabel(t.type)} · {sourceLabel(t.source)}
+            {t.split ? ' · Split' : ''}
+          </span>
+        </span>
+      ),
+    },
+    { id: 'date', header: 'Date', sortValue: (t) => t.txDate, cell: (t) => <DateText value={t.txDate} /> },
+    { id: 'category', header: 'Category', cell: (t) => t.categoryName || t.categoryId || 'Uncategorized' },
+    { id: 'status', header: 'Status', cell: (t) => <StatusPill status={t.status} /> },
+    {
+      id: 'amount',
+      header: 'Amount',
+      align: 'end',
+      sortValue: (t) => t.amount,
+      cell: (t) => <Amount value={t.amount} kind={kindForType(t.type)} precision="paise" />,
+    },
+  ];
+
+  const canUpdate = can('transactions.update');
+  const canView = can('transactions.view');
+  const canDelete = can('transactions.delete');
+  const rowActions = (t: TransactionResponse): ActionItem[] => [
+    ...(canUpdate ? [{ id: 'edit', label: 'Edit', onSelect: () => setActive({ tx: t, tab: 'edit' }) }] : []),
+    ...(canView ? [{ id: 'inspect', label: 'Inspect', onSelect: () => setActive({ tx: t, tab: 'source' }) }] : []),
+    ...(canDelete
+      ? [{ id: 'delete', label: 'Delete', tone: 'danger' as const, onSelect: () => setDeleteTx(t) }]
+      : []),
+  ];
+
+  const bulkBusy = bulkMut.isPending || stale;
+  const bulkActions = (ids: string[], clearSelection: () => void) => {
+    const run = (payload: BulkPayload) => bulkMut.mutate({ ...payload, ids, clear: clearSelection });
+    return (
+      <>
+        <PermissionGuard permission="transactions.update">
+          <Select value={bulkCat} onChange={(e) => setBulkCat(e.target.value)} aria-label="Bulk category">
+            <option value="">Category...</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+          <Button variant="secondary" onClick={() => run({ action: 'CATEGORIZE', categoryId: bulkCat })} disabled={!bulkCat || bulkBusy}>
+            Categorize
+          </Button>
+          <Select value={bulkType} onChange={(e) => setBulkType(e.target.value)} aria-label="Bulk type">
+            <option value="">Type...</option>
+            {TRANSACTION_TYPES.filter((type) => type !== 'REFUND').map((type) => (
+              <option key={type} value={type}>{codeLabel(type)}</option>
+            ))}
+          </Select>
+          <Button variant="secondary" onClick={() => run({ action: 'SET_TYPE', type: bulkType })} disabled={!bulkType || bulkBusy}>
+            Set Type
+          </Button>
+          <Button variant="secondary" onClick={() => run({ action: 'CONFIRM' })} disabled={bulkBusy}>
+            Confirm
+          </Button>
+        </PermissionGuard>
+        <PermissionGuard permission="transactions.delete">
+          <Button variant="secondary" onClick={() => setBulkDelete({ ids, clear: clearSelection })} disabled={bulkBusy}>
+            Delete
+          </Button>
+        </PermissionGuard>
+        <Button variant="secondary" onClick={clearSelection}>
+          Clear
+        </Button>
+      </>
+    );
   };
-
-  const visibleIds = transactions.map((t) => t.id);
-  const selectedVisibleCount = visibleIds.filter((id) => selectedIds.includes(id)).length;
-  const allVisibleSelected = visibleIds.length > 0 && selectedVisibleCount === visibleIds.length;
-  const someVisibleSelected = selectedVisibleCount > 0 && !allVisibleSelected;
-
-  const toggleSelectAll = () => {
-    if (allVisibleSelected) {
-      setSelectedIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
-    } else {
-      setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
-    }
-  };
-
-  const splitSum = splitRows.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
-  const splitRemaining = activeTx ? Number((activeTx.amount - splitSum).toFixed(2)) : 0;
 
   return (
     <div className="stack-lg">
-      <Card>
-        <div className="section-heading">
-          <h2>Search & Filter Ledger</h2>
-          <div className="inline-actions">
-            {idsList.length > 0 ? (
-              <Badge>Linked Evidence ({idsList.length} IDs)</Badge>
-            ) : null}
+      <Card className="stack-md">
+        <h2 className="sr-only">Search &amp; Filter Ledger</h2>
+        <FilterBar
+          search={filters.merchant}
+          searchLabel="Filter by merchant or notes"
+          onSearchChange={(merchant) => setFilter({ merchant })}
+          chips={chips}
+          onClearAll={resetFilters}
+        >
+          <Field label="Category">
+            <Select value={filters.category} onChange={(e) => setFilter({ category: e.target.value })}>
+              <option value="">All Categories</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </Field>
+          <Field label="Type">
+            <Select value={filters.type} onChange={(e) => setFilter({ type: e.target.value })}>
+              <option value="">All Types</option>
+              {TRANSACTION_TYPES.map((type) => <option key={type} value={type}>{codeLabel(type)}</option>)}
+            </Select>
+          </Field>
+          <Field label="Status">
+            <Select value={filters.status} onChange={(e) => setFilter({ status: e.target.value })}>
+              <option value="">All Statuses</option>
+              {STATUSES.map((status) => <option key={status} value={status}>{codeLabel(status)}</option>)}
+            </Select>
+          </Field>
+          <Field label="Account">
+            <Select value={filters.account} onChange={(e) => setFilter({ account: e.target.value })}>
+              <option value="">All Accounts</option>
+              {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </Select>
+          </Field>
+          <Field label="Household member">
+            <Select value={filters.person} onChange={(e) => setFilter({ person: e.target.value })}>
+              <option value="">Whole Household</option>
+              {persons.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              <option value="SHARED">Shared Only</option>
+            </Select>
+          </Field>
+          <Field label="From date">
+            <Input type="date" value={filters.from} onChange={(e) => setFilter({ from: e.target.value })} />
+          </Field>
+          <Field label="To date">
+            <Input type="date" value={filters.to} onChange={(e) => setFilter({ to: e.target.value })} />
+          </Field>
+        </FilterBar>
+
+        <DataTable
+          rows={rows}
+          columns={columns}
+          rowKey={(t) => t.id}
+          rowLabel={rowName}
+          caption="Transactions"
+          initialSort={{ id: 'date', direction: 'desc' }}
+          actions={canUpdate || canView || canDelete ? rowActions : undefined}
+          bulkActions={bulkActions}
+          resetKey={filterKey}
+          loading={hasFilters && searchQuery.isFetching}
+          error={searchFailed}
+          onRetry={() => searchQuery.refetch()}
+          filtered={hasFilters}
+          onClearFilters={resetFilters}
+          emptyAction={
             <PermissionGuard permission="transactions.create">
-              <Button size="sm" onClick={() => setQuickAddOpen(true)}>+ Add Transaction</Button>
+              <Button onClick={() => setQuickAddOpen(true)}>Add transaction</Button>
             </PermissionGuard>
-          </div>
-        </div>
-        <div className="form-grid">
-          <Input
-            placeholder="Merchant or notes..."
-            value={fMerchant}
-            onChange={(e) => setFilter({ merchant: e.target.value })}
-            aria-label="Filter by merchant or notes"
-          />
-          <Select value={fCategory} onChange={(e) => setFilter({ category: e.target.value })} aria-label="Filter by category">
-            <option value="">All Categories</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </Select>
-          <Select value={fType} onChange={(e) => setFilter({ type: e.target.value })} aria-label="Filter by type">
-            <option value="">All Types</option>
-            <option>EXPENSE</option>
-            <option>INCOME</option>
-            <option>TRANSFER</option>
-            <option>REFUND</option>
-            <option>INVESTMENT</option>
-          </Select>
-          <Select value={fStatus} onChange={(e) => setFilter({ status: e.target.value })} aria-label="Filter by status">
-            <option value="">All Statuses</option>
-            <option>CONFIRMED</option>
-            <option>NEEDS_REVIEW</option>
-            <option>REJECTED</option>
-          </Select>
-          <Select value={fAccount} onChange={(e) => setFilter({ account: e.target.value })} aria-label="Filter by account">
-            <option value="">All Accounts</option>
-            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </Select>
-          <Select value={fPerson} onChange={(e) => setFilter({ person: e.target.value })} aria-label="Filter by person">
-            <option value="">Whole Household</option>
-            {persons.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            <option value="SHARED">Shared Only</option>
-          </Select>
-          <Input type="date" value={fFrom} onChange={(e) => setFilter({ from: e.target.value })} aria-label="From date" />
-          <Input type="date" value={fTo} onChange={(e) => setFilter({ to: e.target.value })} aria-label="To date" />
-        </div>
-        {hasFilters ? (
-          <div className="flex-between" style={{ marginTop: '12px' }}>
-            <span className="muted">
-              {searchQuery.isFetching ? 'Filtering...' : `Showing ${transactions.length} matching transaction(s)`}
-            </span>
-            <Button variant="ghost" size="sm" onClick={resetFilters}>Reset All Filters</Button>
-          </div>
-        ) : null}
-        {searchQuery.isError ? (
-          <div className="field-error" style={{ marginTop: '8px' }}>
-            Unable to execute filtered search. Try resetting filters.
-          </div>
-        ) : null}
+          }
+        />
       </Card>
 
-      <Card>
-        <div className="section-heading" style={{ marginBottom: '10px' }}>
-          <h2 className="card-title" style={{ marginBottom: 0 }}>
-            Transactions ({transactions.length})
-          </h2>
-          <div className="inline-actions">
-            {transactions.length > 0 ? (
-              <Button
-                size="sm"
-                variant={allVisibleSelected ? 'dark' : 'ghost'}
-                onClick={toggleSelectAll}
-              >
-                {allVisibleSelected ? 'Deselect All' : `Select All (${transactions.length})`}
-              </Button>
-            ) : null}
-          </div>
-        </div>
-        <div className="table-wrap desktop-table-view tabular">
-          <table>
-            <thead>
-              <tr>
-                <th>
-                  <input
-                    type="checkbox"
-                    checked={allVisibleSelected}
-                    ref={(el) => {
-                      if (el) el.indeterminate = someVisibleSelected;
-                    }}
-                    onChange={toggleSelectAll}
-                    disabled={!transactions.length}
-                    aria-label="Select all visible transactions"
-                  />
-                </th>
-                <th>Date</th><th>Type</th><th>Merchant</th><th>Amount</th><th>Category</th><th>Source</th><th>Status</th><th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {transactions.map((t) => (
-                <tr key={t.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.includes(t.id)}
-                      onChange={() => toggleSelect(t.id)}
-                      aria-label={`Select ${t.merchant}`}
-                    />
-                  </td>
-                  <td>{t.txDate}</td>
-                  <td><Badge>{t.type}</Badge></td>
-                  <td>
-                    <button type="button" className="link-btn" onClick={() => openDrawer(t)}>
-                      {t.merchant || 'Unknown'} {t.split ? '(Split)' : ''}
-                    </button>
-                  </td>
-                  <td className="strong">{formatINR(t.amount)}</td>
-                  <td>{t.categoryName || t.categoryId || 'Uncategorized'}</td>
-                  <td className="muted">{t.source || 'MANUAL'}</td>
-                  <td><StatusPill status={t.status} /></td>
-                  <td className="inline-actions">
-                    <Button variant="ghost" size="sm" onClick={() => openDrawer(t)}>Inspect</Button>
-                    <PermissionGuard permission="transactions.delete">
-                      <Button variant="danger" size="sm" onClick={() => setDeleteId(t.id)} disabled={remove.isPending}>Delete</Button>
-                    </PermissionGuard>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!transactions.length ? (
-            <EmptyState
-              message="No transactions match the current filters."
-              action={hasFilters ? <Button variant="ghost" size="sm" onClick={resetFilters}>Reset Filters</Button> : undefined}
-            />
-          ) : null}
-        </div>
-
-        <div className="mobile-card-list tabular">
-          {transactions.length ? transactions.map((t) => (
-            <div key={t.id} className="mobile-card-item">
-              <div className="mobile-card-row">
-                <label className="inline-actions" style={{ fontWeight: 700 }}>
-                  <input
-                    type="checkbox"
-                    checked={selectedIds.includes(t.id)}
-                    onChange={() => toggleSelect(t.id)}
-                    aria-label={`Select ${t.merchant}`}
-                  />
-                  <span>{t.merchant || 'Unknown Merchant'}</span>
-                </label>
-                <span className="strong">{formatINR(t.amount)}</span>
-              </div>
-              <div className="mobile-card-row muted">
-                <span>{t.txDate} · {t.type} · {t.source || 'MANUAL'}</span>
-                <StatusPill status={t.status} />
-              </div>
-              <div className="mobile-card-row">
-                <span>{t.categoryName || t.categoryId || 'Uncategorized'}</span>
-                <div className="inline-actions">
-                  <Button variant="ghost" size="sm" onClick={() => openDrawer(t)}>Edit</Button>
-                  <PermissionGuard permission="transactions.delete">
-                    <Button variant="danger" size="sm" onClick={() => setDeleteId(t.id)}>Delete</Button>
-                  </PermissionGuard>
-                </div>
-              </div>
-            </div>
-          )) : (
-            <EmptyState
-              message="No transactions match the current filters."
-              action={hasFilters ? <Button variant="ghost" size="sm" onClick={resetFilters}>Reset Filters</Button> : undefined}
-            />
-          )}
-        </div>
-      </Card>
-
-      {selectedIds.length > 0 ? (
-        <div className="bulk-bar">
-          <span><strong>{selectedIds.length}</strong> selected</span>
-          <div className="inline-actions">
-            <PermissionGuard permission="transactions.update">
-              <Select value={bulkCat} onChange={(e) => setBulkCat(e.target.value)} aria-label="Bulk category">
-                <option value="">Category...</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </Select>
-              <Button size="sm" onClick={() => bulkCat && bulkMut.mutate({ action: 'CATEGORIZE', categoryId: bulkCat })} disabled={!bulkCat || bulkMut.isPending}>
-                Categorize
-              </Button>
-              <Select value={bulkType} onChange={(e) => setBulkType(e.target.value)} aria-label="Bulk type">
-                <option value="">Type...</option>
-                <option>EXPENSE</option><option>INCOME</option><option>TRANSFER</option><option>INVESTMENT</option>
-              </Select>
-              <Button size="sm" variant="ghost" onClick={() => bulkType && bulkMut.mutate({ action: 'SET_TYPE', type: bulkType })} disabled={!bulkType || bulkMut.isPending}>
-                Set Type
-              </Button>
-              <Button size="sm" variant="success" onClick={() => bulkMut.mutate({ action: 'CONFIRM' })} disabled={bulkMut.isPending}>Confirm</Button>
-            </PermissionGuard>
-            <PermissionGuard permission="transactions.delete">
-              <Button size="sm" variant="danger" onClick={() => setBulkDeleteConfirm(true)} disabled={bulkMut.isPending}>Delete</Button>
-            </PermissionGuard>
-            {!allVisibleSelected && transactions.length > 0 ? (
-              <Button size="sm" variant="ghost" onClick={toggleSelectAll} disabled={bulkMut.isPending}>
-                Select All ({transactions.length})
-              </Button>
-            ) : null}
-            <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])}>Clear</Button>
-          </div>
-        </div>
-      ) : null}
-
-      <DetailDrawer
-        open={Boolean(activeTx && editState)}
-        title={activeTx?.merchant || 'Transaction Details'}
-        onClose={closeDrawer}
-      >
-        {activeTx && editState ? (
-          <>
-            <div className="pill-tabs">
-              {drawerTabs.map((t) => (
-                <button key={t} type="button" className={`pill-btn ${activeDrawerTab === t ? 'active' : ''}`} onClick={() => setDrawerTab(t)}>
-                  {t === 'edit' ? 'Edit & Rule' : t === 'split' ? 'Split Categories' : 'Source Evidence'}
-                </button>
-              ))}
-            </div>
-
-            {activeDrawerTab === 'edit' ? (
-              <div className="stack-md">
-                <FormField label="Date & Time">
-                  <Input type="datetime-local" value={editState.txDate} onChange={(e) => setEditState({ ...editState, txDate: e.target.value })} />
-                </FormField>
-                <div className="grid-2">
-                  <FormField label="Merchant">
-                    <Input value={editState.merchant} onChange={(e) => setEditState({ ...editState, merchant: e.target.value })} />
-                  </FormField>
-                  <FormField label="Amount (₹)">
-                    <Input type="number" step="0.01" value={editState.amount} onChange={(e) => setEditState({ ...editState, amount: e.target.value })} />
-                  </FormField>
-                </div>
-                <div className="grid-2">
-                  <FormField label="Type">
-                    <Select value={editState.type} onChange={(e) => setEditState({ ...editState, type: e.target.value })}>
-                      <option>EXPENSE</option><option>INCOME</option><option>TRANSFER</option><option>REFUND</option><option>INVESTMENT</option>
-                    </Select>
-                  </FormField>
-                  <FormField label="Category">
-                    <Select value={editState.categoryId} onChange={(e) => setEditState({ ...editState, categoryId: e.target.value })}>
-                      <option value="">Uncategorized</option>
-                      {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </Select>
-                  </FormField>
-                </div>
-                <div className="grid-2">
-                  <FormField label="Account">
-                    <Select value={editState.accountId} onChange={(e) => setEditState({ ...editState, accountId: e.target.value })}>
-                      <option value="">No Account</option>
-                      {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                    </Select>
-                  </FormField>
-                  <FormField label="Household Member">
-                    <Select value={editState.personId} onChange={(e) => setEditState({ ...editState, personId: e.target.value })}>
-                      <option value="">Shared / Household</option>
-                      {persons.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                    </Select>
-                  </FormField>
-                </div>
-                {editState.type === 'REFUND' ? (
-                  <FormField label="Linked Original Expense ID">
-                    <Input value={editState.linkedTransactionId} onChange={(e) => setEditState({ ...editState, linkedTransactionId: e.target.value })} placeholder="Original expense ID" />
-                  </FormField>
-                ) : null}
-                <FormField label="Tags (comma-separated)">
-                  <Input value={editState.tagsText} onChange={(e) => setEditState({ ...editState, tagsText: e.target.value })} placeholder="goa-trip, reimbursable" />
-                </FormField>
-                <FormField label="Notes">
-                  <Input value={editState.notes} onChange={(e) => setEditState({ ...editState, notes: e.target.value })} />
-                </FormField>
-                <label className="inline-actions" style={{ fontSize: '13px' }}>
-                  <input type="checkbox" checked={editState.saveRule} onChange={(e) => setEditState({ ...editState, saveRule: e.target.checked })} />
-                  <span>Always categorize “{editState.merchant || 'this merchant'}” with selected category</span>
-                </label>
-                <Button onClick={() => updateMut.mutate()} disabled={updateMut.isPending}>
-                  {updateMut.isPending ? 'Saving...' : 'Save Changes'}
-                </Button>
-              </div>
-            ) : null}
-
-            {activeDrawerTab === 'split' ? (
-              <div className="stack-md">
-                <p className="muted">
-                  Parent Total: {formatINR(activeTx.amount)} · Remaining to allocate: <strong>{formatINR(splitRemaining)}</strong>
-                </p>
-                {splitRows.map((row, idx) => (
-                  <div key={idx} className="inline-actions">
-                    <Select
-                      value={row.categoryId}
-                      onChange={(e) => setSplitRows(splitRows.map((r, i) => (i === idx ? { ...r, categoryId: e.target.value } : r)))}
-                    >
-                      <option value="">Category</option>
-                      {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </Select>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={row.amount}
-                      onChange={(e) => setSplitRows(splitRows.map((r, i) => (i === idx ? { ...r, amount: e.target.value } : r)))}
-                    />
-                    <Button variant="ghost" size="sm" onClick={() => setSplitRows(splitRows.filter((_, i) => i !== idx))}>✕</Button>
-                  </div>
-                ))}
-                <div className="inline-actions">
-                  <Button variant="ghost" onClick={() => setSplitRows([...splitRows, { categoryId: '', amount: '0', notes: '' }])}>+ Add Split</Button>
-                  <Button onClick={() => splitMut.mutate()} disabled={Math.abs(splitRemaining) > 0.01 || splitMut.isPending}>
-                    Save Splits
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-
-            {activeDrawerTab === 'source' ? (
-              <div className="stack-md">
-                <div className="card-sub">
-                  <strong>Source:</strong> {activeTx.source} {activeTx.paymentMethod ? `· ${activeTx.paymentMethod}` : ''}
-                  {activeTx.referenceId ? <div><strong>Reference:</strong> <code>{activeTx.referenceId}</code></div> : null}
-                </div>
-                <pre style={{ whiteSpace: 'pre-wrap', fontSize: '12px', background: 'var(--surface-subtle)', padding: '12px', borderRadius: '8px', overflowX: 'auto' }}>
-                  {sourceQuery.isLoading ? 'Loading source evidence...' : JSON.stringify(sourceQuery.data, null, 2)}
-                </pre>
-                {activeTx.merchant ? (
-                  <PermissionGuard permission="assistant.access">
-                    <Button
-                      variant="ghost"
-                      onClick={() => openAssistantWithPrompt(`Find receipts or transactions for ${activeTx.merchant}`)}
-                    >
-                      Ask AI for related receipts
-                    </Button>
-                  </PermissionGuard>
-                ) : null}
-              </div>
-            ) : null}
-          </>
-        ) : null}
-      </DetailDrawer>
-
-      {deleteId ? (
-        <ConfirmDialog
-          title="Delete transaction?"
-          description="This will permanently remove the transaction and clear linked duplicate/raw-message pointers."
-          confirmLabel="Delete"
-          onCancel={() => setDeleteId(null)}
-          onConfirm={() => remove.mutate(deleteId)}
+      {active ? (
+        <TransactionDrawer
+          key={active.tx.id}
+          tx={active.tx}
+          initialTab={active.tab}
+          categories={categories}
+          persons={persons}
+          accounts={accounts}
+          onClose={closeDrawer}
+          onUpdated={(tx) => setActive((current) => (current ? { ...current, tx } : current))}
+          notify={show}
         />
       ) : null}
-      {bulkDeleteConfirm ? (
+
+      {deleteTx ? (
         <ConfirmDialog
-          title={`Delete ${selectedIds.length} transaction(s)?`}
-          description="Selected transactions will be permanently removed from your ledger."
+          variant="danger"
+          title={`Delete ${rowName(deleteTx)}?`}
+          description="This will permanently remove the transaction and clear linked duplicate/raw-message pointers."
+          confirmLabel="Delete"
+          pending={remove.isPending}
+          onCancel={() => setDeleteTx(null)}
+          onConfirm={() => remove.mutate(deleteTx.id)}
+        />
+      ) : null}
+      {bulkDelete ? (
+        <ConfirmDialog
+          variant="danger"
+          title={`Delete ${bulkDelete.ids.length} transaction(s)?`}
+          description="Selected transactions will be permanently removed."
           confirmLabel="Delete Selected"
-          onCancel={() => setBulkDeleteConfirm(false)}
-          onConfirm={() => bulkMut.mutate({ action: 'DELETE' })}
+          pending={bulkMut.isPending}
+          onCancel={() => setBulkDelete(null)}
+          onConfirm={() => bulkMut.mutate({ action: 'DELETE', ...bulkDelete })}
         />
       ) : null}
       {toast ? <Toast message={toast.message} type={toast.type} onClose={clear} /> : null}

@@ -1,0 +1,89 @@
+@layer components {
+  .tab-bar,
+  .pill-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .tab-bar {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: var(--space-2);
+  }
+
+  .pill-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    border-radius: var(--radius-pill);
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--space-4);
+    font-size: var(--text-small-size);
+    font-weight: var(--weight-semibold);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    white-space: nowrap;
+  }
+
+  .pill-btn:hover {
+    background: var(--surface-subtle);
+    color: var(--ink);
+  }
+
+  .pill-btn.active {
+    background: var(--primary);
+    color: var(--on-primary);
+    border-color: var(--primary);
+  }
+
+  .pill-btn.active .nav-badge {
+    background: var(--on-primary);
+    color: var(--primary);
+  }
+
+  /* Tabs scroll inside their own container on phones, never the page (spec B2). */
+  @media (max-width: 599px) {
+    .tab-bar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      mask-image: linear-gradient(to right, black calc(100% - var(--space-6)), transparent);
+      padding-right: var(--space-6);
+    }
+  }
+
+  /* SegmentedControl (spec B3) */
+  .segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--radius-md);
+    background: var(--surface-subtle);
+  }
+
+  .segmented button {
+    border: 0;
+    background: none;
+    min-height: var(--control-touch);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--ink-2);
+    font-size: var(--text-small-size);
+    white-space: nowrap;
+  }
+
+  .segmented button[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: var(--weight-semibold);
+    box-shadow: inset 0 0 0 1px var(--field-border);
+  }
+
+  @media (min-width: 768px) {
+    .segmented button {
+      min-height: var(--control-md);
+    }
+  }
+}

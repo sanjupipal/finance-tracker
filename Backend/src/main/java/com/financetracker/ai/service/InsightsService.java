@@ -215,13 +215,14 @@ public class InsightsService {
         args.add(catId);
         String pClause = personClause("t", personId, args);
         args.add(limit);
+        // EXISTS keeps one row per transaction: PostgreSQL rejects DISTINCT ordered by an unselected column.
         return jdbc.queryForList(
-                "SELECT DISTINCT t.id FROM transactions t "
-                        + "LEFT JOIN transaction_splits s ON t.is_split = TRUE AND s.transaction_id = t.id "
+                "SELECT t.id FROM transactions t "
                         + "WHERE t.status='CONFIRMED' AND t.type='EXPENSE' "
                         + "AND t.tx_date>=? AND t.tx_date<? "
-                        + "AND (COALESCE(s.category_id, t.category_id, 'UNCATEGORIZED')=? "
-                        + "OR COALESCE(t.category_id,'UNCATEGORIZED')=?)" + pClause
+                        + "AND (COALESCE(t.category_id,'UNCATEGORIZED')=? "
+                        + "OR (t.is_split = TRUE AND EXISTS (SELECT 1 FROM transaction_splits s "
+                        + "WHERE s.transaction_id = t.id AND s.category_id=?)))" + pClause
                         + " ORDER BY t.amount DESC LIMIT ?",
                 String.class, args.toArray());
     }

@@ -144,6 +144,6 @@ describe('BankPasswordsCard & GmailTelemetryCard', () => {
     });
 
     expect(container.textContent).toContain('Configure 1 PDF Password');
-    expect(container.textContent).toContain('INCREMENTAL');
+    expect(container.textContent).toContain('Incremental');
   });
 });

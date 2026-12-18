@@ -1,17 +1,21 @@
-import type { ReactNode } from 'react';
+import { lazy, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { GuestRoute, ProtectedRoute } from '../components/auth/ProtectedRoute';
 import { AppShell } from '../components/layout/AppShell';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
-import { AssistantPage } from '../features/assistant/AssistantPage';
-import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { InsightsPage } from '../features/insights/InsightsPage';
-import { PlanningPage } from '../features/planning/PlanningPage';
-import { SettingsPage } from '../features/settings/SettingsPage';
-import { TransactionsPage } from '../features/transactions/TransactionsPage';
-import { WealthPage } from '../features/wealth/WealthPage';
 import { ROUTE_POLICIES, type AppPath } from '../security/route-permissions';
+
+// Signed-in pages are split into their own chunks; `AppShell` shows a skeleton while one loads.
+const AssistantPage = lazy(() => import('../features/assistant/AssistantPage').then((m) => ({ default: m.AssistantPage })));
+const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const InsightsPage = lazy(() => import('../features/insights/InsightsPage').then((m) => ({ default: m.InsightsPage })));
+const PlanningPage = lazy(() => import('../features/planning/PlanningPage').then((m) => ({ default: m.PlanningPage })));
+const SettingsPage = lazy(() => import('../features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const TransactionsPage = lazy(() =>
+  import('../features/transactions/TransactionsPage').then((m) => ({ default: m.TransactionsPage })),
+);
+const WealthPage = lazy(() => import('../features/wealth/WealthPage').then((m) => ({ default: m.WealthPage })));
 
 function DashboardRedirect() {
   const { search } = useLocation();

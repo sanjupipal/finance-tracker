@@ -104,3 +104,12 @@ against docker compose (nginx same-origin proxy), `docker compose config --quiet
   `/assistant/ask` (a broader prefix broke SPA reloads of `/assistant`).
 - Frontend: role-aware routes, Forbidden (403) page, session-expired notice, ADMIN-only nav hidden, `FormField` labels
   associated with inputs. Playwright specs live in `frontend/e2e/` (`npm run test:e2e`).
+
+## 2026-12-18 — UI/UX redesign: design phase (no application code changed)
+- Added agent `ui-ux-design-lead`. Audit, strategy, design system, component spec, plan and QA checklist in `docs/ui-ux/`.
+- **Proposed, awaiting user approval:** Direction A ("Quiet Ledger"); phases 4-10; separate Phase 0 backend/data fixes.
+- **Verified defects (open):** overrun budget → 500 on dashboard/insights; ledger `fromDate`/`toDate` → 500;
+  `ReferenceRepository.persons()` unscoped, so planning income includes other users' members; no navigation at
+  769-1040px; `V2` seeds sample accounts and a goal. Details: `docs/ui-ux/PRODUCT_UX_AUDIT.md`.
+- `frontend/.env` points at production: override `VITE_API_BASE_URL=` and `VITE_BACKEND_ORIGIN` for local runs.
+- Frontend baseline: lint, build and Vitest (437/437) PASS. Backend and Compose NOT TESTED.

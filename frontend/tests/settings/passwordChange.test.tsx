@@ -13,6 +13,7 @@ import {
   textOf,
   typeInto,
   waitFor,
+  openAccountMenu,
 } from '../security/helpers';
 import {
   CURRENT_PASSWORD,
@@ -138,6 +139,8 @@ describe('Password change: success', () => {
     expect(backend.find('/api/v1/me/security-activity', 'GET')).toHaveLength(2);
     // The caller stays signed in on /settings.
     expect(mounted.location().pathname).toBe('/settings');
+    await openAccountMenu(mounted.container);
+    await openAccountMenu(mounted.container);
     expect(findButton(mounted.container, 'Sign out')).not.toBeNull();
   });
 
@@ -199,8 +202,10 @@ describe('Password change: failures', () => {
     // Still signed in, still on /settings, no session re-sync, no expiry copy.
     expect(mounted.location().pathname).toBe('/settings');
     expect(mounted.location().search).toBe('?section=security');
+    await openAccountMenu(mounted.container);
+    await openAccountMenu(mounted.container);
     expect(findButton(mounted.container, 'Sign out')).not.toBeNull();
-    expect(mounted.container.querySelector('.top-nav')).not.toBeNull();
+    expect(mounted.container.querySelector('.app-header')).not.toBeNull();
     expect(hasText(mounted.container, 'Your session has expired')).toBe(false);
     expect(backend.meCalls()).toBe(1);
   });
@@ -271,6 +276,8 @@ describe('Password change: failures', () => {
     await waitFor(() => alertTexts(mounted.container).length > 0, 'alert');
     expect(alertTexts(mounted.container)).toEqual(['Something else is wrong.']);
     expect(fieldErrors(mounted.container)).toEqual([]);
+    await openAccountMenu(mounted.container);
+    await openAccountMenu(mounted.container);
     expect(findButton(mounted.container, 'Sign out')).not.toBeNull();
   });
 
@@ -286,6 +293,8 @@ describe('Password change: failures', () => {
     expect(alertTexts(mounted.container)).toEqual([message]);
     expect(fieldErrors(mounted.container)).toEqual([]);
     expect(mounted.location().pathname).toBe('/settings');
+    await openAccountMenu(mounted.container);
+    await openAccountMenu(mounted.container);
     expect(findButton(mounted.container, 'Sign out')).not.toBeNull();
     expect(backend.meCalls()).toBe(1);
     // The form is not wiped, so the user can retry later without retyping.
@@ -300,6 +309,8 @@ describe('Password change: failures', () => {
     await clickButton(mounted.container, SUBMIT);
     await waitFor(() => alertTexts(mounted.container).length > 0, 'alert');
     expect(alertTexts(mounted.container)[0].length).toBeGreaterThan(0);
+    await openAccountMenu(mounted.container);
+    await openAccountMenu(mounted.container);
     expect(findButton(mounted.container, 'Sign out')).not.toBeNull();
   });
 
@@ -318,6 +329,8 @@ describe('Password change: failures', () => {
     expect(alertTexts(mounted.container)).toHaveLength(1);
     expect(fieldErrors(mounted.container)).toEqual([]);
     expect(hasText(mounted.container, 'Password changed.')).toBe(false);
+    await openAccountMenu(mounted.container);
+    await openAccountMenu(mounted.container);
     expect(findButton(mounted.container, 'Sign out')).not.toBeNull();
     expect(mounted.location().pathname).toBe('/settings');
     expect(submitButton(mounted.container).disabled).toBe(false); // retry is possible

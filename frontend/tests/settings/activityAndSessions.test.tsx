@@ -9,6 +9,7 @@ import {
   renderApp,
   settle,
   waitFor,
+  openAccountMenu,
 } from '../security/helpers';
 import {
   errorResponse,
@@ -169,6 +170,8 @@ describe('Active sessions', () => {
     expect(rows[0]).toContain('This device');
     expect(findButton(mounted.container, 'Revoke')).toBeNull();
     // The current session is untouched: still signed in.
+    await openAccountMenu(mounted.container);
+    await openAccountMenu(mounted.container);
     expect(findButton(mounted.container, 'Sign out')).not.toBeNull();
   });
 
@@ -186,6 +189,8 @@ describe('Active sessions', () => {
     expect(toastText(mounted.container)).toContain('Session not found.');
     expect(mounted.container.querySelector('[role="dialog"]')).toBeNull();
     expect(mounted.location().pathname).toBe('/settings');
+    await openAccountMenu(mounted.container);
+    await openAccountMenu(mounted.container);
     expect(findButton(mounted.container, 'Sign out')).not.toBeNull();
     expect(backend.meCalls()).toBe(1);
     expect(hasText(mounted.container, 'Active Sessions')).toBe(true);

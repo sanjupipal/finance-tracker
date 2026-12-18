@@ -1,0 +1,116 @@
+@layer components {
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-dialog);
+    display: grid;
+    place-items: center;
+    background: var(--scrim);
+    padding: var(--space-4);
+  }
+
+  .modal {
+    width: min(440px, 100%);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    box-shadow: var(--elev-dialog);
+    animation: dialog-in var(--dur-base) var(--ease-out);
+  }
+
+  .modal h2 {
+    margin: 0;
+    font-size: var(--text-title-size);
+    line-height: var(--text-title-line);
+  }
+
+  .modal p {
+    margin: var(--space-2) 0 0;
+    color: var(--muted);
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+    flex-wrap: wrap;
+  }
+
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-dialog);
+    background: var(--scrim);
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .drawer-panel {
+    width: min(520px, 100vw);
+    height: 100%;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    padding: var(--space-6);
+    overflow-y: auto;
+    box-shadow: var(--elev-dialog);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    animation: drawer-in var(--dur-slow) var(--ease-out);
+  }
+
+  .drawer-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: var(--weight-medium);
+    font-size: var(--text-figure-size);
+    line-height: var(--text-figure-line);
+  }
+
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-dialog);
+    background: var(--scrim);
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .sheet-panel {
+    width: 100%;
+    max-height: 88dvh;
+    overflow-y: auto;
+    background: var(--surface);
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    box-shadow: var(--elev-dialog);
+    animation: sheet-in var(--dur-base) var(--ease-out);
+  }
+
+  @keyframes dialog-in {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+
+  @keyframes drawer-in {
+    from { opacity: 0; transform: translateX(24px); }
+  }
+
+  @keyframes sheet-in {
+    from { opacity: 0; transform: translateY(24px); }
+  }
+
+  @media (max-width: 767px) {
+    .drawer-panel {
+      width: 100vw;
+      border-left: 0;
+      padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    }
+  }
+}

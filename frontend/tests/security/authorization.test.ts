@@ -16,9 +16,10 @@ import {
   ROUTE_POLICIES,
   TAB_POLICIES,
   canAccessPath,
+  canSeeNavItem,
   firstAccessiblePath,
   findRoutePolicy,
-  isNavItemActive,
+  matchNav,
   routeAccessMatrix,
   tabRequirement,
 } from '../../src/security/route-permissions';
@@ -195,30 +196,42 @@ describe('route policy table', () => {
 });
 
 describe('navigation policy', () => {
+  const visibleTo = (role: string) => NAV_ITEMS.filter((item) => canSeeNavItem(role, item)).map((item) => item.id);
+
   it('shows USER only finance destinations', () => {
-    const visible = NAV_ITEMS.filter((item) => canAccessPath('USER', item.to)).map((item) => item.id);
-    expect(visible).toEqual(['overview', 'transactions', 'planning', 'insights', 'wealth', 'settings']);
+    expect(visibleTo('USER')).toEqual([
+      'dashboard',
+      'budget',
+      'transactions',
+      'credit-cards',
+      'investments',
+      'accounts',
+      'review',
+      'bills',
+      'goals',
+      'insights',
+      'profile',
+      'preferences',
+    ]);
   });
 
-  it('shows ADMIN everything, including settings and the assistant', () => {
-    const visible = NAV_ITEMS.filter((item) => canAccessPath('ADMIN', item.to)).map((item) => item.id);
-    expect(visible).toEqual(NAV_ITEMS.map((item) => item.id));
+  it('shows ADMIN everything, including household settings and the assistant', () => {
+    expect(visibleTo('ADMIN')).toEqual(NAV_ITEMS.map((item) => item.id));
   });
 
   it('shows nothing to unknown roles and offers no safe landing', () => {
-    expect(NAV_ITEMS.filter((item) => canAccessPath('ghost', item.to))).toEqual([]);
+    expect(NAV_ITEMS.filter((item) => canSeeNavItem('ghost', item))).toEqual([]);
     expect(firstAccessiblePath('ghost')).toBeNull();
     expect(firstAccessiblePath('USER')).toBe('/');
   });
 
   it('highlights an item for its legacy aliases', () => {
-    const transactions = NAV_ITEMS.find((item) => item.id === 'transactions')!;
-    expect(isNavItemActive(transactions, '/mailbox')).toBe(true);
-    expect(isNavItemActive(transactions, '/planning')).toBe(false);
+    expect(matchNav('/mailbox', '')).toBe('transactions');
+    expect(matchNav('/planning', '')).not.toBe('transactions');
   });
 
   it('only links to routes that have a policy', () => {
-    for (const item of NAV_ITEMS) expect(findRoutePolicy(item.to)).toBeDefined();
+    for (const item of NAV_ITEMS) expect(findRoutePolicy(item.to.split('?')[0])).toBeDefined();
   });
 });
 

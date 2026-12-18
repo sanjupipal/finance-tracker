@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { listSessions, revokeSession, type SessionDto } from '../../../services/api/me';
-import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, LoadingState } from '../../../components/common/ui';
+import { Badge, Button, EmptyState, ErrorState, LoadingState } from '../../../components/common/ui';
+import { ConfirmDialog } from '../../../components/ui/Dialog';
 import { SectionCard } from '../components/SectionCard';
 import { ACTIVITY_QUERY_KEY } from './SecurityActivityCard';
 import { formatTimestamp } from '../formatting';

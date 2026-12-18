@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import {
   getSyncStats,
@@ -23,33 +23,36 @@ import {
   retryMailboxFailed,
   syncMailbox,
   type MailboxStatus,
+  type SourceDocument,
 } from '../../services/api/mailbox';
 import { listPersons } from '../../services/api/transactions';
-import {
-  Badge,
-  Button,
-  Card,
-  ConfirmDialog,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  StatusPill,
-  Toast,
-} from '../../components/common/ui';
-import { Input, Select } from '../../components/common/FormInput';
+import { ActionMenu, type ActionItem } from '../../components/ui/ActionMenu';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { DataTable, type Column } from '../../components/ui/DataTable';
+import { DateText } from '../../components/ui/DateText';
+import { ConfirmDialog } from '../../components/ui/Dialog';
+import { EmptyState, ErrorState, InlineAlert, LoadingState, WidgetError } from '../../components/ui/Feedback';
+import { Input, Select } from '../../components/ui/Form';
+import { Badge, StatusPill } from '../../components/ui/StatusPill';
+import { Toast } from '../../components/ui/Toast';
 import { useToast } from '../../hooks';
-import type { ImportResult } from '../../types/domain';
+import type { ImportBatchView, ImportResult } from '../../types/domain';
 import { SMSImportPlugin } from '../../plugins/sms-import';
+import { codeLabel, formatDateTime, sourceLabel } from './labels';
 
 function stateLabel(status: string): string {
   switch (status) {
-    case 'CONNECTED': return 'Connected (OAuth)';
-    case 'CONNECTED_DEMO': return 'Connected (Demo Mode)';
-    case 'NEEDS_REAUTH': return 'Needs Re-authentication';
-    case 'SYNC_FAILED': return 'Sync Failed';
+    case 'CONNECTED': return 'Connected';
+    case 'CONNECTED_DEMO': return 'Connected (demo)';
+    case 'NEEDS_REAUTH': return 'Sign in again';
+    case 'SYNC_FAILED': return 'Sync failed';
     default: return 'Disconnected';
   }
 }
+
+/** The demo mailbox is a development aid; a production build never offers it. */
+const DEMO_AVAILABLE = import.meta.env.DEV;
 
 export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
   const client = useQueryClient();
@@ -217,34 +220,82 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
       ? [rootStatus]
       : [];
   const persons = personsQuery.data || [];
-  const docs = docsQuery.data || [];
+  const docs = (docsQuery.data || []).slice(0, 10);
   const syncStats = syncStatsQuery.data;
-  const batches = batchesQuery.data;
+  const batches = batchesQuery.data.map((batch, index) => ({ ...batch, key: String(index) }));
+
+  type BatchRow = ImportBatchView & { key: string };
+  const batchColumns: Array<Column<BatchRow>> = [
+    { id: 'source', header: 'Source', cell: (b) => sourceLabel(b.source) },
+    { id: 'total', header: 'Total', align: 'end', cell: (b) => b.totalMessages },
+    { id: 'confirmed', header: 'Confirmed', align: 'end', cell: (b) => b.successfulMessages },
+    { id: 'review', header: 'Review', align: 'end', cell: (b) => b.reviewMessages },
+    { id: 'rules', header: 'Rules +', align: 'end', cell: (b) => b.rulesCreated },
+    { id: 'status', header: 'Status', cell: (b) => <StatusPill status={b.status} label={codeLabel(b.status)} /> },
+  ];
+
+  const docColumns: Array<Column<SourceDocument>> = [
+    { id: 'provider', header: 'Provider', cell: (d) => <Badge>{codeLabel(d.sourceProvider)}</Badge> },
+    { id: 'type', header: 'Type', cell: (d) => codeLabel(d.documentType) },
+    {
+      id: 'status',
+      header: 'Status',
+      cell: (d) => <StatusPill status={d.processingStatus} label={codeLabel(d.processingStatus)} />,
+    },
+    { id: 'date', header: 'Date', cell: (d) => <DateText value={d.docDate || d.createdAt} /> },
+  ];
+
+  const connectionActions = (conn: MailboxStatus): ActionItem[] => [
+    ...(conn.status === 'NEEDS_REAUTH'
+      ? []
+      : [
+          {
+            id: 'full',
+            label: 'Full resync',
+            disabled: syncGmail.isPending || conn.syncPaused,
+            onSelect: () => syncGmail.mutate({ connectionId: conn.id, forceFull: true }),
+          },
+          {
+            id: 'pause',
+            label: conn.syncPaused ? 'Resume automatic sync' : 'Pause automatic sync',
+            disabled: pauseGmail.isPending,
+            onSelect: () => pauseGmail.mutate(!conn.syncPaused),
+          },
+          {
+            id: 'retry',
+            label: 'Retry failed',
+            disabled: retryFailedGmail.isPending,
+            onSelect: () => retryFailedGmail.mutate(),
+          },
+        ]),
+    { id: 'disconnect', label: 'Disconnect', onSelect: () => setDisconnectTarget(conn) },
+    { id: 'purge', label: 'Purge synced data', tone: 'danger' as const, onSelect: () => setPurgeTarget(conn) },
+  ];
 
   return (
     <div className="stack-lg">
       {connectedParam === 'true' ? (
-        <div className="action-banner" style={{ borderLeftColor: 'var(--primary)' }}>
-          <strong>Gmail OAuth authorization succeeded.</strong>
-          <Button size="sm" onClick={() => syncGmail.mutate({ connectionId: undefined })}>Sync Gmail Now</Button>
-        </div>
+        <InlineAlert
+          variant="success"
+          action={<Button onClick={() => syncGmail.mutate({ connectionId: undefined })}>Sync Gmail Now</Button>}
+        >
+          Gmail authorization succeeded.
+        </InlineAlert>
       ) : oauthErrorParam ? (
-        <div className="action-banner" style={{ borderLeftColor: 'var(--danger)' }}>
-          <strong className="field-error">Gmail OAuth authorization failed ({oauthErrorParam}).</strong>
-        </div>
+        <InlineAlert variant="error">Gmail authorization failed ({codeLabel(oauthErrorParam)}).</InlineAlert>
       ) : null}
 
       {result ? (
-        <Card>
-          <div className="flex-between" style={{ marginBottom: '10px' }}>
-            <strong>Latest Import Summary</strong>
+        <Card className="stack-md">
+          <div className="flex-between">
+            <h2 className="card-title">Latest Import Summary</h2>
             {(result.review > 0 || result.duplicates > 0) ? (
-              <Button size="sm" onClick={onOpenReview}>
+              <Button onClick={onOpenReview}>
                 Review {result.review + result.duplicates} Item(s) →
               </Button>
             ) : null}
           </div>
-          <div className="import-grid tabular">
+          <dl className="import-grid tabular stat-grid">
             {[
               ['Total', result.total],
               ['Confirmed', result.confirmed],
@@ -256,204 +307,196 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
               ['Rules +', result.rulesCreated || 0],
             ].map(([label, val]) => (
               <div key={String(label)} className="card-sub">
-                <div className="eyebrow">{label}</div>
-                <div className="strong" style={{ fontSize: '20px' }}>{val}</div>
+                <dt className="eyebrow">{label}</dt>
+                <dd>{val}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </Card>
       ) : null}
 
       <StatementWizard onImported={invalidateAll} />
 
-      <div className="two-col">
-        <Card className="stack-md">
-          <div className="section-heading">
-            <h2>Paste SMS / Wallet Alerts</h2>
-            <Button size="sm" variant="ghost" onClick={() => resync.mutate()} disabled={resync.isPending}>
-              {resync.isPending ? 'Resyncing...' : 'Reprocess Raw Messages'}
+      <Card className="stack-md">
+        <div className="flex-between">
+          <h2 className="card-title">Paste SMS / Wallet Alerts</h2>
+          <Button variant="secondary" onClick={() => resync.mutate()} disabled={resync.isPending}>
+            {resync.isPending ? 'Resyncing...' : 'Reprocess Raw Messages'}
+          </Button>
+        </div>
+        <form
+          className="stack-md"
+          onSubmit={pasteForm.handleSubmit(({ messages }) => {
+            if (!messages.trim()) { show('Paste at least one message.', 'error'); return; }
+            paste.mutate(messages);
+          })}
+        >
+          <textarea
+            className="field textarea"
+            rows={5}
+            aria-label="Messages to import"
+            placeholder="Paste bank, UPI, or credit card SMS alerts here (one per line)..."
+            {...pasteForm.register('messages')}
+          />
+          <div className="inline-actions">
+            <Button type="submit" disabled={paste.isPending}>
+              {paste.isPending ? 'Importing...' : 'Import Pasted Messages'}
             </Button>
+            {isIOS ? <Button variant="secondary" onClick={handleIOSPicker}>Import from iOS Files</Button> : null}
           </div>
-          <form
-            className="stack-md"
-            onSubmit={pasteForm.handleSubmit(({ messages }) => {
-              if (!messages.trim()) { show('Paste at least one message.', 'error'); return; }
-              paste.mutate(messages);
-            })}
-          >
-            <textarea
-              className="field textarea"
-              rows={5}
-              placeholder="Paste bank, UPI, or credit card SMS alerts here (one per line)..."
-              {...pasteForm.register('messages')}
-            />
-            <div className="inline-actions">
-              <Button type="submit" disabled={paste.isPending}>
-                {paste.isPending ? 'Importing...' : 'Import Pasted Messages'}
-              </Button>
-              {isIOS ? <Button variant="ghost" onClick={handleIOSPicker}>Import from iOS Files</Button> : null}
-            </div>
-          </form>
-        </Card>
-
-        <Card className="stack-md">
-          <h2 className="card-title">Message Sync Telemetry</h2>
-          {syncStats ? (
-            <div className="import-grid tabular">
-              <div className="card-sub"><div className="eyebrow">Raw Messages</div><div className="strong">{syncStats.totalRawMessages}</div></div>
-              <div className="card-sub"><div className="eyebrow">Confirmed Tx</div><div className="strong">{syncStats.confirmedTransactions}</div></div>
-              <div className="card-sub"><div className="eyebrow">Pending Review</div><div className="strong">{syncStats.reviewTransactions}</div></div>
-              <div className="card-sub"><div className="eyebrow">Last Sync</div><div className="strong">{syncStats.lastSyncTime || 'Never'}</div></div>
-            </div>
-          ) : <EmptyState message="No sync telemetry available." />}
-        </Card>
-      </div>
+        </form>
+      </Card>
 
       <Card className="stack-md">
         <div className="flex-between">
           <div>
-            <h2 className="card-title" style={{ marginBottom: '2px' }}>Automated Gmail Mailbox Sync</h2>
-            <p className="muted">Read-only gmail.readonly access with AES-GCM encrypted tokens. OTPs & personal emails are ignored.</p>
+            <h2 className="card-title">Gmail Mailbox</h2>
+            <p className="muted">
+              Read-only access. Sign-in tokens are stored encrypted; one-time codes and personal email are ignored.
+            </p>
           </div>
           {rootStatus ? <Badge>{stateLabel(rootStatus.status)}</Badge> : null}
         </div>
+        {statusQuery.isError ? <WidgetError what="the mailbox status" onRetry={() => statusQuery.refetch()} /> : null}
         <div className="inline-form">
           <Select aria-label="Household Member" value={selectedPersonId} onChange={(e) => setSelectedPersonId(e.target.value)}>
             <option value="">All / Household Default</option>
             {persons.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
           <Button onClick={() => connectOAuth.mutate()} disabled={connectOAuth.isPending}>
-            {connectOAuth.isPending ? 'Redirecting...' : 'Connect Gmail (Google OAuth)'}
+            {connectOAuth.isPending ? 'Redirecting...' : 'Connect Gmail'}
           </Button>
-          <Button variant="ghost" onClick={() => setShowDemo((v) => !v)}>
-            {showDemo ? 'Hide Demo Option' : 'Demo Mailbox (Local Testing)'}
-          </Button>
+          {DEMO_AVAILABLE ? (
+            <Button variant="secondary" aria-expanded={showDemo} onClick={() => setShowDemo((v) => !v)}>
+              {showDemo ? 'Hide Demo Option' : 'Demo Mailbox (Local Testing)'}
+            </Button>
+          ) : null}
         </div>
-        {showDemo ? (
+        {DEMO_AVAILABLE && showDemo ? (
           <div className="inline-form">
             <Input type="email" value={demoEmail} onChange={(e) => setDemoEmail(e.target.value)} aria-label="Demo Mailbox Email" />
-            <Button variant="dark" onClick={() => demoConnect.mutate()} disabled={demoConnect.isPending}>
+            <Button variant="secondary" onClick={() => demoConnect.mutate()} disabled={demoConnect.isPending}>
               {demoConnect.isPending ? 'Connecting...' : 'Enable Demo Mailbox'}
             </Button>
           </div>
         ) : null}
         {connections.length > 0 ? (
-          <div className="stack-sm">
+          <ul className="connection-list">
             {connections.map((conn, idx) => (
-              <div key={conn.id || idx} className="card-sub flex-between">
-                <div>
+              <li key={conn.id || idx} className="card-sub flex-between">
+                <div className="connection-info">
                   <strong>{conn.providerAccountId || 'Gmail Account'}</strong>
                   <div className="muted">
-                    {stateLabel(conn.status)} · Last sync: {conn.lastSyncTime ? new Date(conn.lastSyncTime).toLocaleString('en-IN') : 'Never'}
-                    {conn.historyId ? ` · Cursor #${conn.historyId}` : ''}
-                    {conn.syncPaused ? ' · PAUSED' : ''}
+                    {stateLabel(conn.status)} · Last sync: {formatDateTime(conn.lastSyncTime)}
+                    {conn.syncPaused ? ' · Paused' : ''}
                   </div>
                   {conn.lastErrorMessage ? <div className="field-error">{conn.lastErrorMessage}</div> : null}
                 </div>
                 <div className="inline-actions">
                   {conn.status === 'NEEDS_REAUTH' ? (
-                    <Button size="sm" onClick={() => connectOAuth.mutate()}>Reconnect</Button>
+                    <Button onClick={() => connectOAuth.mutate()}>Reconnect</Button>
                   ) : (
-                    <>
-                      <Button variant="success" size="sm" onClick={() => syncGmail.mutate({ connectionId: conn.id })} disabled={syncGmail.isPending || conn.syncPaused}>Sync Now</Button>
-                      <Button variant="ghost" size="sm" onClick={() => syncGmail.mutate({ connectionId: conn.id, forceFull: true })} disabled={syncGmail.isPending || conn.syncPaused}>Full Resync</Button>
-                      <Button variant="ghost" size="sm" onClick={() => pauseGmail.mutate(!conn.syncPaused)} disabled={pauseGmail.isPending}>
-                        {conn.syncPaused ? 'Resume' : 'Pause'}
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => retryFailedGmail.mutate()} disabled={retryFailedGmail.isPending}>Retry Failed</Button>
-                    </>
+                    <Button
+                      variant="secondary"
+                      onClick={() => syncGmail.mutate({ connectionId: conn.id })}
+                      disabled={syncGmail.isPending || conn.syncPaused}
+                    >
+                      Sync Now
+                    </Button>
                   )}
-                  <Button variant="ghost" size="sm" onClick={() => setDisconnectTarget(conn)}>Disconnect</Button>
-                  <Button variant="danger" size="sm" onClick={() => setPurgeTarget(conn)}>Purge</Button>
+                  <ActionMenu
+                    label={`More actions for ${conn.providerAccountId || 'Gmail Account'}`}
+                    items={connectionActions(conn)}
+                  />
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : null}
+        <Link className="tx-link" to="/settings?section=integrations">
+          PDF password vault and sync schedule
+        </Link>
       </Card>
 
-      <GmailTelemetryCard
-        jobs={jobsQuery.data || []}
-        emails={emailsQuery.data || []}
-        attachments={attachmentsQuery.data || []}
-      />
+      <Card className="stack-md">
+        <h2 className="card-title">Recent Import Batches</h2>
+        <div className="table-scroll">
+          <DataTable
+            rows={batches}
+            columns={batchColumns}
+            rowKey={(b) => b.key}
+            rowLabel={(b) => sourceLabel(b.source)}
+            caption="Recent import batches"
+            noun="import batches"
+            cap={Number.POSITIVE_INFINITY}
+          />
+        </div>
+      </Card>
 
-      <div className="two-col">
-        <Card>
-          <h2 className="card-title">Recent Import Batches</h2>
-          {batches.length ? (
-            <>
-              <div className="table-wrap desktop-table-view tabular">
-                <table>
-                  <thead><tr><th>Source</th><th>Total</th><th>Confirmed</th><th>Review</th><th>Rules +</th><th>Status</th></tr></thead>
-                  <tbody>
-                    {batches.map((b, i) => (
-                      <tr key={i}>
-                        <td>{b.source}</td><td>{b.totalMessages}</td><td>{b.successfulMessages}</td>
-                        <td>{b.reviewMessages}</td><td>{b.rulesCreated}</td><td><StatusPill status={b.status} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="mobile-card-list tabular">
-                {batches.map((b, i) => (
-                  <div key={i} className="mobile-card-item">
-                    <div className="mobile-card-row"><strong>{b.source}</strong><StatusPill status={b.status} /></div>
-                    <div className="mobile-card-row muted"><span>Total {b.totalMessages} · Confirmed {b.successfulMessages}</span><span>Review {b.reviewMessages}</span></div>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : <EmptyState message="No import batches yet." />}
-        </Card>
+      <details className="advanced-panel">
+        <summary>Advanced: sync telemetry and indexed documents</summary>
+        <div className="stack-lg">
+          <Card className="stack-md">
+            <h2 className="card-title">Message Sync Telemetry</h2>
+            {syncStats ? (
+              <dl className="import-grid tabular stat-grid">
+                <div className="card-sub"><dt className="eyebrow">Raw Messages</dt><dd>{syncStats.totalRawMessages}</dd></div>
+                <div className="card-sub"><dt className="eyebrow">Confirmed</dt><dd>{syncStats.confirmedTransactions}</dd></div>
+                <div className="card-sub"><dt className="eyebrow">Pending Review</dt><dd>{syncStats.reviewTransactions}</dd></div>
+                <div className="card-sub"><dt className="eyebrow">Last Sync</dt><dd>{formatDateTime(syncStats.lastSyncTime)}</dd></div>
+              </dl>
+            ) : syncStatsQuery.isError ? (
+              <WidgetError what="sync telemetry" onRetry={() => syncStatsQuery.refetch()} />
+            ) : (
+              <EmptyState message="No sync telemetry available." />
+            )}
+            {connections.filter((c) => c.historyId).map((c, idx) => (
+              <p key={c.id || idx} className="muted">
+                {c.providerAccountId || 'Gmail Account'}: history cursor #{c.historyId}
+              </p>
+            ))}
+          </Card>
 
-        <Card>
-          <h2 className="card-title">Indexed Source Documents ({docs.length})</h2>
-          {docs.length ? (
-            <>
-              <div className="table-wrap desktop-table-view">
-                <table>
-                  <thead><tr><th>Provider</th><th>Type</th><th>Status</th><th>Date</th></tr></thead>
-                  <tbody>
-                    {docs.slice(0, 10).map((doc) => (
-                      <tr key={doc.id}>
-                        <td><Badge>{doc.sourceProvider}</Badge></td>
-                        <td>{doc.documentType}</td>
-                        <td><StatusPill status={doc.processingStatus} /></td>
-                        <td className="muted">{doc.docDate || new Date(doc.createdAt).toLocaleDateString('en-IN')}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="mobile-card-list">
-                {docs.slice(0, 10).map((doc) => (
-                  <div key={doc.id} className="mobile-card-item">
-                    <div className="mobile-card-row"><Badge>{doc.sourceProvider}</Badge><StatusPill status={doc.processingStatus} /></div>
-                    <div className="mobile-card-row muted"><span>{doc.documentType}</span><span>{doc.docDate || new Date(doc.createdAt).toLocaleDateString('en-IN')}</span></div>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : <EmptyState message="No indexed statements or email receipts yet." />}
-        </Card>
-      </div>
+          <GmailTelemetryCard
+            jobs={jobsQuery.data || []}
+            emails={emailsQuery.data || []}
+            attachments={attachmentsQuery.data || []}
+          />
+
+          <Card className="stack-md">
+            <h2 className="card-title">Indexed Source Documents ({(docsQuery.data || []).length})</h2>
+            <div className="table-scroll">
+              <DataTable
+                rows={docs}
+                columns={docColumns}
+                rowKey={(d) => d.id}
+                rowLabel={(d) => codeLabel(d.documentType)}
+                caption="Indexed source documents"
+                noun="statements or email receipts"
+                cap={Number.POSITIVE_INFINITY}
+              />
+            </div>
+          </Card>
+        </div>
+      </details>
 
       {disconnectTarget ? (
         <ConfirmDialog
-          title="Disconnect Mailbox"
-          description={`Disconnect ${disconnectTarget.providerAccountId || 'this mailbox'} and stop automatic syncing? Existing synced documents and confirmed transactions remain intact.`}
+          title={`Disconnect ${disconnectTarget.providerAccountId || 'this mailbox'}?`}
+          description="Automatic syncing stops. Synced documents and confirmed transactions remain."
           confirmLabel="Disconnect"
+          pending={disconnectMut.isPending}
           onCancel={() => setDisconnectTarget(null)}
           onConfirm={() => disconnectMut.mutate({ connectionId: disconnectTarget.id, purgeData: false })}
         />
       ) : null}
       {purgeTarget ? (
         <ConfirmDialog
-          title="Disconnect and Purge Synced Data"
-          description={`Disconnect ${purgeTarget.providerAccountId || 'this mailbox'} and delete its indexed source documents and search chunks? Confirmed transactions remain intact.`}
+          variant="danger"
+          title={`Disconnect and purge ${purgeTarget.providerAccountId || 'this mailbox'}?`}
+          description="Deletes its indexed source documents and search data. Confirmed transactions remain."
           confirmLabel="Disconnect & Purge"
+          pending={disconnectMut.isPending}
           onCancel={() => setPurgeTarget(null)}
           onConfirm={() => disconnectMut.mutate({ connectionId: purgeTarget.id, purgeData: true })}
         />

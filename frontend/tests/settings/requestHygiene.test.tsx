@@ -6,7 +6,6 @@ import {
   hasText,
   renderApp,
   settle,
-  textOf,
   waitFor,
 } from '../security/helpers';
 import {
@@ -53,16 +52,12 @@ describe('request hygiene for a USER', () => {
   it('a full tour of every personal section makes no admin request and loads preferences once', async () => {
     const { backend } = installMeBackend({ role: 'USER' });
     const mounted = await renderApp('/settings');
-    await waitFor(() => textOf(mounted.container, 'Settings Overview'), 'overview');
+    await waitFor(() => hasText(mounted.container, 'Display Name'), 'landing');
     await settle(backend);
 
     for (const title of ['Profile', 'Security', 'Preferences', 'Notifications', 'Profile', 'Preferences', 'Security']) {
       await visit(mounted, backend, title);
     }
-    await clickSidebar(mounted.container, 'Overview');
-    await waitFor(() => textOf(mounted.container, 'Settings Overview'), 'overview again');
-    await settle(backend);
-
     expect(backend.adminOnly()).toEqual([]);
     expect(backend.requests.filter((r) => isSettingsAdminPath(r.pathname))).toEqual([]);
     expect(backend.find('/api/v1/me/preferences', 'GET')).toHaveLength(1); // provider only; the form reads its state
@@ -114,7 +109,7 @@ describe('request hygiene for a USER', () => {
     for (const section of ['nope', 'household']) {
       const { backend } = installMeBackend({ role: 'USER' });
       const mounted = await renderApp(`/settings?section=${section}`);
-      await waitFor(() => hasText(mounted.container, section === 'nope' ? 'Settings Overview' : 'Access denied (403)'), 'page');
+      await waitFor(() => hasText(mounted.container, section === 'nope' ? 'Display Name' : 'Access denied (403)'), 'page');
       await settle(backend);
       expect(backend.find(OVERVIEW)).toEqual([]);
       expect(backend.adminOnly()).toEqual([]);
@@ -124,7 +119,7 @@ describe('request hygiene for a USER', () => {
 });
 
 describe('request hygiene for an ADMIN', () => {
-  it('personal sections trigger no admin request; the overview request happens only when an admin area is on screen', async () => {
+  it('personal sections trigger no admin request; the status request happens only when an admin area is on screen', async () => {
     const { backend } = installMeBackend({ role: 'ADMIN' });
     const mounted = await renderApp('/settings?section=profile');
     await waitFor(() => hasText(mounted.container, 'Display Name'), 'profile');
@@ -141,18 +136,18 @@ describe('request hygiene for an ADMIN', () => {
     expect(backend.find(OVERVIEW)).toEqual([]);
     expect(backend.find('/api/v1/me/preferences', 'GET')).toHaveLength(1);
 
-    // The overview is an administration area: the status badges are requested now, and only that.
-    const mark = backend.requests.length;
-    await clickSidebar(mounted.container, 'Overview');
-    await waitFor(() => textOf(mounted.container, 'Settings Overview'), 'overview');
+  });
+
+  it('the bare /settings landing shows the admin statuses, and leaving it stops further admin traffic', async () => {
+    const { backend } = installMeBackend({ role: 'ADMIN' });
+    const mounted = await renderApp('/settings');
+    await waitFor(() => hasText(mounted.container, 'Display Name'), 'landing');
     await settle(backend);
-    expect(backend.since(mark).filter((r) => isSettingsAdminPath(r.pathname)).map((r) => r.pathname)).toEqual([OVERVIEW]);
     expect(backend.adminOnly().map((r) => r.pathname)).toEqual([OVERVIEW]);
 
-    // Back to a personal section: nothing administrative is requested again.
-    const afterOverview = backend.requests.length;
+    const mark = backend.requests.length;
     await visit(mounted, backend, 'Security');
-    expect(backend.since(afterOverview).filter((r) => isSettingsAdminPath(r.pathname))).toEqual([]);
+    expect(backend.since(mark).filter((r) => isSettingsAdminPath(r.pathname))).toEqual([]);
   });
 
   it('an admin section requests the administration data, and leaving it stops further admin traffic', async () => {

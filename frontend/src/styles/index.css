@@ -1,3 +1,37 @@
+/* Cascade order: later layers win. See docs/ui-ux/DESIGN_SYSTEM.md section 7. */
+@layer reset, tokens, base, layout, components, features, utilities;
+
 @import './tokens.css';
+@import './fonts.css';
 @import './base.css';
-@import './components.css';
+@import './layout.css';
+
+/* legacy-layout must stay first: component rules on the same element override these helpers. */
+@import './components/legacy-layout.css';
+@import './components/legacy-shell.css';
+@import './components/card.css';
+@import './components/amount.css';
+@import './components/button.css';
+@import './components/field.css';
+@import './components/table.css';
+@import './components/tabs.css';
+@import './components/pills.css';
+@import './components/charts.css';
+@import './components/feedback.css';
+@import './components/toast.css';
+@import './components/dialog.css';
+@import './components/menu.css';
+@import './components/filter-bar.css';
+@import './components/chat.css';
+@import './components/legacy-features.css';
+
+@import './features/dashboard.css';
+@import './features/insights.css';
+@import './features/transactions.css';
+@import './features/planning.css';
+@import './features/wealth.css';
+@import './features/settings.css';
+@import './features/assistant.css';
+@import './features/auth.css';
+
+@import './utilities.css';

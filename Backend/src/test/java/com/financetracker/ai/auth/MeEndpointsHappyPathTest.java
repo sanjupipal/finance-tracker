@@ -68,7 +68,7 @@ class MeEndpointsHappyPathTest extends AuthIntegrationSupport {
 
     mvc.perform(get("/api/v1/me/preferences").session(session))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.theme").value("system"))
+        .andExpect(jsonPath("$.data.theme").value("light"))
         .andExpect(jsonPath("$.data.defaultCurrency").value("INR"))
         .andExpect(jsonPath("$.data.id").doesNotExist())
         .andExpect(jsonPath("$.data.userId").doesNotExist());
@@ -89,7 +89,7 @@ class MeEndpointsHappyPathTest extends AuthIntegrationSupport {
 
     MvcResult reset = postJson("/api/v1/me/preferences/reset", Map.of(), session);
     assertThat(reset.getResponse().getStatus()).isEqualTo(200);
-    assertThat(data(reset).get("theme").asText()).isEqualTo("system");
+    assertThat(data(reset).get("theme").asText()).isEqualTo("light");
   }
 
   @Test

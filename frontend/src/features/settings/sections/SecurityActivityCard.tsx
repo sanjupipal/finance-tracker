@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getSecurityActivity } from '../../../services/api/me';
-import { EmptyState, ErrorState, LoadingState, StatusPill } from '../../../components/common/ui';
+import { EmptyState, ErrorState, LoadingState } from '../../../components/common/ui';
+import { StatusPill } from '../../../components/ui/StatusPill';
 import { SectionCard } from '../components/SectionCard';
 import { formatTimestamp, humanize, securityEventLabel } from '../formatting';
 

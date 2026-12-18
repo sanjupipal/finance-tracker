@@ -7,7 +7,8 @@ import {
   type HouseholdPreferences,
 } from '../../../services/api/settingsCenter';
 import { listGoals } from '../../../services/api/goals';
-import { Button, StatusPill } from '../../../components/common/ui';
+import { Button } from '../../../components/common/ui';
+import { StatusPill } from '../../../components/ui/StatusPill';
 import { FormField, Input, Select } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
 import type { Category } from '../../../types/domain';
@@ -100,7 +101,7 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
           </FormField>
         </div>
 
-        <div className="inline-actions" style={{ marginTop: 14 }}>
+        <div className="inline-actions settings-actions">
           {[
             ['enableMerchantRules', 'Enable deterministic merchant rules'],
             ['enableLocalAiSuggestions', 'Allow local AI category suggestions'],
@@ -124,7 +125,7 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
           ))}
         </div>
 
-        <div className="inline-actions" style={{ marginTop: 18 }}>
+        <div className="inline-actions settings-actions">
           <Button onClick={() => saveMut.mutate(draft)} disabled={saveMut.isPending || !dirty}>
             {saveMut.isPending ? 'Saving...' : 'Save Automation Rules'}
           </Button>
@@ -141,7 +142,7 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
         <SectionCard
           title="Budget & Financial Planning Rules"
           subtitle="Budget allocations drive BudgetService targets without altering real account balances."
-          right={<Link className="btn btn-ghost btn-sm" to="/budgets">Open Budgets & Goals →</Link>}
+          right={<Link className="btn btn-ghost btn-sm" to="/planning?tab=budgets">Open Budget →</Link>}
         >
           <div className="form-grid">
             <FormField label="Household Monthly Budget (₹)">
@@ -193,7 +194,7 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
                 onChange={(e) => setDraft({ ...draft, investmentsPct: Number(e.target.value) })}
               />
             </FormField>
-            <div style={{ alignSelf: 'end' }}>
+            <div className="settings-align-end">
               <StatusPill
                 status={pctSum === 100 ? 'OK' : 'ERROR'}
                 label={`Total Allocation: ${pctSum}% ${pctSum === 100 ? '(Valid)' : '(Must equal 100%)'}`}
@@ -201,7 +202,7 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
             </div>
           </div>
 
-          <div className="inline-actions" style={{ marginTop: 14 }}>
+          <div className="inline-actions settings-actions">
             {[
               ['rolloverUnusedBudgets', 'Roll over unused monthly budget'],
               ['warnAt50', 'Warn at 50% spent'],
@@ -220,7 +221,7 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
             ))}
           </div>
 
-          <div className="inline-actions" style={{ marginTop: 18 }}>
+          <div className="inline-actions settings-actions">
             <Button
               onClick={() => saveMut.mutate(draft)}
               disabled={saveMut.isPending || !dirty || pctSum !== 100}
@@ -233,11 +234,11 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
 
         <SectionCard title={`Active Financial Goals (${goals.length})`} subtitle="Tracked separately from real bank balances">
           {goals.length === 0 ? (
-            <p className="muted">No goals configured yet. Create savings goals from the Budgets & Goals page.</p>
+            <p className="muted">No goals configured yet. Create savings goals on the Goals page.</p>
           ) : (
             <div className="grid-3">
               {goals.map((g) => (
-                <div key={g.id} style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)' }}>
+                <div key={g.id} className="settings-tile">
                   <div className="strong">{g.name}</div>
                   <div className="muted">Target: {formatINR(g.targetAmount)} · Saved: {formatINR(g.currentAmount)}</div>
                 </div>
@@ -289,7 +290,7 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
         </FormField>
       </div>
 
-      <div className="inline-actions" style={{ marginTop: 14 }}>
+      <div className="inline-actions settings-actions">
         {[
           ['stmtAutoDetectBank', 'Automatic bank/card detection'],
           ['stmtAutoDetectKind', 'Automatic statement layout detection'],
@@ -311,7 +312,7 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
         ))}
       </div>
 
-      <div className="inline-actions" style={{ marginTop: 18 }}>
+      <div className="inline-actions settings-actions">
         <Button onClick={() => saveMut.mutate(draft)} disabled={saveMut.isPending || !dirty}>
           {saveMut.isPending ? 'Saving...' : 'Save Statement Preferences'}
         </Button>

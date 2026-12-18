@@ -14,10 +14,10 @@ export function SectionCard({
 }) {
   return (
     <Card>
-      <div className="flex-between" style={{ marginBottom: 14 }}>
+      <div className="flex-between settings-card-head">
         <div>
-          <h2 style={{ margin: 0, fontSize: 16.5 }}>{title}</h2>
-          {subtitle ? <p className="muted" style={{ marginTop: 3 }}>{subtitle}</p> : null}
+          <h2 className="settings-card-title">{title}</h2>
+          {subtitle ? <p className="muted">{subtitle}</p> : null}
         </div>
         {right ? <div className="inline-actions">{right}</div> : null}
       </div>

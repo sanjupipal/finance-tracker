@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import {
   createBill,
   deleteBill,
@@ -8,133 +10,225 @@ import {
   markBillPaid,
   skipBill,
 } from '../../services/api/bills';
-import { loadReferenceData } from '../../services/api/settings';
-import {
-  Button,
-  Card,
-  ConfirmDialog,
-  EmptyState,
-  ErrorState,
-  FinancialSummaryCard,
-  LoadingState,
-  StatusPill,
-  Toast,
-} from '../../components/common/ui';
-import { FormField, Input, Select } from '../../components/common/FormInput';
+import { loadReferenceData, type ReferenceData } from '../../services/api/settings';
+import { Amount } from '../../components/ui/Amount';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { DataTable, type Column } from '../../components/ui/DataTable';
+import { DateText } from '../../components/ui/DateText';
+import { ConfirmDialog, Drawer } from '../../components/ui/Dialog';
+import { EmptyState, ErrorState, LoadingState, WidgetError } from '../../components/ui/Feedback';
+import { Checkbox, Field, Input, MoneyInput, Select } from '../../components/ui/Form';
+import { FinancialSummaryCard, MetricCard } from '../../components/ui/MetricCard';
+import { ScopeChip } from '../../components/ui/PeriodSelector';
+import { StatusPill, labelFor } from '../../components/ui/StatusPill';
+import { Toast } from '../../components/ui/Toast';
+import { zodResolver } from '../../components/ui/zodResolver';
 import { useToast } from '../../hooks';
-import { formatINR } from '../../utils/format';
-import { PermissionGuard } from '../../security/PermissionGuard';
+import { formatAmount } from '../../lib/format/amount';
+import { formatShortDate } from '../../lib/format/date';
+import { localDateISO } from '../../lib/format/localDate';
+import { useAuthorization } from '../../security/useAuthorization';
 import type { BillView, RecurringPattern } from '../../types/domain';
+import { positiveAmount, sumMoney } from './money';
 
-function dueLabel(bill: BillView): string {
-  if (bill.status === 'PAID') return 'Paid';
-  if (bill.daysUntilDue < 0) return `Overdue ${Math.abs(bill.daysUntilDue)}d`;
-  if (bill.daysUntilDue === 0) return 'Due today';
-  return `Due in ${bill.daysUntilDue}d`;
+const billSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a bill name.'),
+  merchantPattern: z.string(),
+  amount: positiveAmount,
+  cadence: z.string(),
+  nextDueDate: z.string().min(1, 'Choose the next due date.'),
+  categoryId: z.string(),
+  accountId: z.string(),
+  autoPay: z.boolean(),
+});
+type BillForm = z.infer<typeof billSchema>;
+type NewBill = Parameters<typeof createBill>[0];
+
+/** What the confirm dialog is about. `txId` is the chosen candidate payment. */
+type Pending =
+  | { action: 'paid'; bill: BillView; txId?: string }
+  | { action: 'skip'; bill: BillView }
+  | { action: 'delete'; bill: BillView };
+
+function BillStatus({ bill }: { bill: BillView }) {
+  if (bill.status === 'PAID') return <StatusPill status="PAID" />;
+  if (bill.status === 'SKIPPED') return <StatusPill status="SKIPPED" />;
+  return <StatusPill status={bill.daysUntilDue < 0 || bill.status === 'OVERDUE' ? 'OVERDUE' : 'DUE'} />;
+}
+
+const money = (value: number) => formatAmount(value, { precision: 'paise' });
+
+function candidateIds(bill: BillView): string[] {
+  const full = bill.candidatePayments ?? [];
+  return full.length ? full.map((c) => c.id) : (bill.candidatePaymentTxIds ?? []);
+}
+
+function AddBillDrawer({
+  settings,
+  onClose,
+  onSave,
+  saving,
+}: {
+  settings?: ReferenceData;
+  onClose: () => void;
+  onSave: (bill: NewBill) => void;
+  saving: boolean;
+}) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<BillForm>({
+    resolver: zodResolver(billSchema),
+    defaultValues: {
+      name: '',
+      merchantPattern: '',
+      amount: '',
+      cadence: 'MONTHLY',
+      nextDueDate: localDateISO(),
+      categoryId: '',
+      accountId: '',
+      autoPay: false,
+    },
+  });
+
+  const submit = handleSubmit((values) =>
+    onSave({
+      name: values.name,
+      merchantPattern: values.merchantPattern.trim() || values.name,
+      amount: Number(values.amount),
+      cadence: values.cadence,
+      nextDueDate: values.nextDueDate,
+      categoryId: values.categoryId || undefined,
+      accountId: values.accountId || undefined,
+      autoPay: values.autoPay,
+    }),
+  );
+
+  return (
+    <Drawer title="Add tracked bill" onClose={onClose}>
+      <form className="stack-md" onSubmit={submit} noValidate>
+        <Field label="Bill name" required error={errors.name?.message}>
+          <Input {...register('name')} />
+        </Field>
+        <Field label="Amount" required error={errors.amount?.message}>
+          <MoneyInput {...register('amount')} />
+        </Field>
+        <Field label="Repeats">
+          <Select {...register('cadence')}>
+            <option value="MONTHLY">Monthly</option>
+            <option value="QUARTERLY">Quarterly</option>
+            <option value="YEARLY">Yearly</option>
+            <option value="WEEKLY">Weekly</option>
+            <option value="ONE_TIME">One time</option>
+          </Select>
+        </Field>
+        <Field label="Next due date" required error={errors.nextDueDate?.message}>
+          <Input type="date" {...register('nextDueDate')} />
+        </Field>
+        <Field label="Match payments containing" hint="Optional. Defaults to the bill name.">
+          <Input {...register('merchantPattern')} />
+        </Field>
+        <Field label="Category">
+          <Select {...register('categoryId')}>
+            <option value="">Not specified</option>
+            {(settings?.categories ?? []).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Account">
+          <Select {...register('accountId')}>
+            <option value="">Not specified</option>
+            {(settings?.accounts ?? []).map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Checkbox label="Paid automatically" {...register('autoPay')} />
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={saving}>
+            Add Bill
+          </Button>
+        </div>
+      </form>
+    </Drawer>
+  );
 }
 
 export function BillsPanel() {
   const client = useQueryClient();
   const { toast, show, clear } = useToast();
+  const canManage = useAuthorization().can('bills.manage');
 
-  const [name, setName] = useState('');
-  const [merchantPattern, setMerchantPattern] = useState('');
-  const [amount, setAmount] = useState('');
-  const [cadence, setCadence] = useState('MONTHLY');
-  const [nextDueDate, setNextDueDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [categoryId, setCategoryId] = useState('');
-  const [accountId, setAccountId] = useState('');
-  const [autoPay, setAutoPay] = useState(false);
-  const [selectedTxByBill, setSelectedTxByBill] = useState<Record<string, string>>({});
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [chosen, setChosen] = useState<Record<string, string>>({});
 
   const billsQuery = useQuery({ queryKey: ['bills'], queryFn: listBills });
   const recurringQuery = useQuery({ queryKey: ['recurring-patterns'], queryFn: listRecurringPatterns });
   const settingsQuery = useQuery({ queryKey: ['reference-data'], queryFn: loadReferenceData });
 
   const refreshAll = async () => {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: ['bills'] }),
-      client.invalidateQueries({ queryKey: ['recurring-patterns'] }),
-      client.invalidateQueries({ queryKey: ['dashboard'] }),
-      client.invalidateQueries({ queryKey: ['zerobase'] }),
-      client.invalidateQueries({ queryKey: ['insights'] }),
-    ]);
+    await Promise.all(
+      ['bills', 'recurring-patterns', 'dashboard', 'zerobase', 'insights'].map((key) =>
+        client.invalidateQueries({ queryKey: [key] }),
+      ),
+    );
+  };
+  const fail = (error: Error) => {
+    setPending(null);
+    show(error.message, 'error');
+  };
+  const done = (message: string) => async () => {
+    setPending(null);
+    await refreshAll();
+    show(message);
   };
 
   const createMutation = useMutation({
     mutationFn: createBill,
     onSuccess: async () => {
+      setAdding(false);
       await refreshAll();
-      setName('');
-      setMerchantPattern('');
-      setAmount('');
-      show('Bill obligation saved.');
+      show('Bill saved.');
     },
-    onError: (err: Error) => show(err.message, 'error'),
+    onError: fail,
   });
-
   const payMutation = useMutation({
     mutationFn: ({ id, txId }: { id: string; txId?: string }) => markBillPaid(id, txId),
-    onSuccess: async () => {
-      await refreshAll();
-      show('Bill marked as paid and advanced to next cycle.');
-    },
-    onError: (err: Error) => show(err.message, 'error'),
+    onSuccess: done('Bill marked as paid.'),
+    onError: fail,
   });
-
   const skipMutation = useMutation({
     mutationFn: (id: string) => skipBill(id),
-    onSuccess: async () => {
-      await refreshAll();
-      show('Skipped current cycle and advanced due date.');
-    },
-    onError: (err: Error) => show(err.message, 'error'),
+    onSuccess: done('Cycle skipped.'),
+    onError: fail,
   });
-
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteBill(id),
-    onSuccess: async () => {
-      setDeleteId(null);
-      await refreshAll();
-      show('Bill deleted.');
-    },
-    onError: (err: Error) => {
-      setDeleteId(null);
-      show(err.message, 'error');
-    },
+    onSuccess: done('Bill deleted.'),
+    onError: fail,
   });
 
-  if (billsQuery.isLoading || recurringQuery.isLoading) return <LoadingState label="Loading bills & recurring..." />;
+  if (billsQuery.isLoading) return <LoadingState label="Loading bills & recurring..." />;
   if (billsQuery.isError || !billsQuery.data) {
     return <ErrorState message="Unable to load bills and recurring payments." onRetry={() => billsQuery.refetch()} />;
   }
 
   const bills = billsQuery.data;
-  const patterns = recurringQuery.data || [];
-  const categories = settingsQuery.data?.categories || [];
-  const accounts = settingsQuery.data?.accounts || [];
+  const patterns = recurringQuery.data ?? [];
+  const pendingBills = bills.filter((b) => ['UPCOMING', 'DUE_SOON', 'OVERDUE'].includes(b.status));
 
-  const handleCreate = (e: FormEvent) => {
-    e.preventDefault();
-    const numeric = Number(amount);
-    if (!name.trim() || !Number.isFinite(numeric) || numeric <= 0 || !nextDueDate) {
-      show('Enter bill name, positive INR amount, and due date.', 'error');
-      return;
-    }
-    createMutation.mutate({
-      name: name.trim(),
-      merchantPattern: merchantPattern.trim() || name.trim(),
-      amount: numeric,
-      cadence,
-      nextDueDate,
-      categoryId: categoryId || undefined,
-      accountId: accountId || undefined,
-      autoPay,
-    });
-  };
-
-  const trackPatternAsBill = (pattern: RecurringPattern) => {
+  const trackPatternAsBill = (pattern: RecurringPattern) =>
     createMutation.mutate({
       name: pattern.merchant,
       merchantPattern: pattern.merchant,
@@ -143,248 +237,271 @@ export function BillsPanel() {
       nextDueDate: pattern.nextExpectedDue,
       autoPay: false,
     });
+
+  const billActions = (bill: BillView) => {
+    if (bill.status === 'PAID' || bill.status === 'SKIPPED') return null;
+    const ids = candidateIds(bill);
+    const txId = chosen[bill.id] ?? ids[0];
+    const payLabel = txId ? 'Confirm Match' : 'Mark paid';
+    return (
+      <div className="inline-actions plan-row-actions">
+        {ids.length ? (
+          <Select
+            className="plan-match"
+            aria-label={`Matching payment for ${bill.name}`}
+            value={txId}
+            onChange={(e) => setChosen((prev) => ({ ...prev, [bill.id]: e.target.value }))}
+          >
+            {bill.candidatePayments?.length
+              ? bill.candidatePayments.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {formatShortDate(c.txDate)} · {c.merchant} · {money(c.amount)}
+                  </option>
+                ))
+              : ids.map((id) => (
+                  <option key={id} value={id}>
+                    Transaction {id.slice(0, 8)}
+                  </option>
+                ))}
+          </Select>
+        ) : null}
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label={`${payLabel}, ${bill.name}`}
+          onClick={() => setPending({ action: 'paid', bill, txId })}
+        >
+          {payLabel}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Skip, ${bill.name}`}
+          onClick={() => setPending({ action: 'skip', bill })}
+        >
+          Skip
+        </Button>
+      </div>
+    );
   };
 
-  const upcomingTotal = bills
-    .filter((b) => b.status === 'UPCOMING' || b.status === 'DUE_SOON' || b.status === 'OVERDUE')
-    .reduce((sum, b) => sum + Number(b.amount || 0), 0);
+  const billColumns: Column<BillView>[] = [
+    {
+      id: 'name',
+      header: 'Bill',
+      sortValue: (b) => b.name,
+      cell: (b) => (
+        <>
+          <span className="cell-title">{b.name}</span>
+          <span className="cell-meta">
+            {labelFor(b.cadence)}
+            {b.autoPay ? ' · Auto-pay' : ''}
+            {b.merchantPattern && b.merchantPattern !== b.name ? ` · Matches “${b.merchantPattern}”` : ''}
+          </span>
+        </>
+      ),
+    },
+    {
+      id: 'amount',
+      header: 'Amount',
+      align: 'end',
+      sortValue: (b) => b.amount,
+      cell: (b) => <Amount value={b.amount} kind="liability" precision="paise" />,
+    },
+    {
+      id: 'due',
+      header: 'Next due',
+      sortValue: (b) => b.nextDueDate,
+      cell: (b) => (
+        <DateText
+          value={b.nextDueDate}
+          daysUntilDue={b.status === 'PAID' || b.status === 'SKIPPED' ? undefined : b.daysUntilDue}
+        />
+      ),
+    },
+    { id: 'status', header: 'Status', cell: (b) => <BillStatus bill={b} /> },
+    ...(canManage ? [{ id: 'pay', header: 'Payment', cell: billActions }] : []),
+  ];
+
+  const patternColumns: Column<RecurringPattern>[] = [
+    { id: 'merchant', header: 'Merchant', sortValue: (p) => p.merchant, cell: (p) => <span className="cell-title">{p.merchant}</span> },
+    {
+      id: 'amount',
+      header: 'Estimated amount',
+      align: 'end',
+      sortValue: (p) => p.estimatedAmount,
+      cell: (p) => <Amount value={p.estimatedAmount} precision="paise" />,
+    },
+    { id: 'cadence', header: 'Repeats', cell: (p) => labelFor(p.cadence) },
+    {
+      id: 'seen',
+      header: 'Seen',
+      cell: (p) => (
+        <span>
+          {p.occurrences} times, last <DateText value={p.lastCharged} />
+        </span>
+      ),
+    },
+    { id: 'next', header: 'Next expected', cell: (p) => <DateText value={p.nextExpectedDue} /> },
+    {
+      id: 'track',
+      header: 'Tracking',
+      cell: (p) =>
+        p.trackedAsBill ? (
+          <StatusPill status="confirmed" label="Tracked" />
+        ) : canManage ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={`Track as bill, ${p.merchant}`}
+            disabled={createMutation.isPending}
+            onClick={() => trackPatternAsBill(p)}
+          >
+            Track as bill
+          </Button>
+        ) : (
+          'Not tracked'
+        ),
+    },
+  ];
 
   return (
-    <div className="stack-lg">
-      <div className="stat-grid">
-        <FinancialSummaryCard eyebrow="Active Tracked Bills" value={String(bills.length)} subtitle="Obligations deducted from Safe-to-Spend" />
-        <FinancialSummaryCard eyebrow="Pending / Overdue" value={formatINR(upcomingTotal)} tone={upcomingTotal > 0 ? 'warning' : 'positive'} />
-        <FinancialSummaryCard eyebrow="Detected Subscriptions" value={String(patterns.length)} subtitle="Cadence-verified recurring merchants" />
-        <FinancialSummaryCard
-          eyebrow="Untracked Patterns"
-          value={String(patterns.filter((p) => !p.trackedAsBill).length)}
-          subtitle="Convert in 1 click below"
-        />
+    <div className="planning stack-lg">
+      <div className="page-toolbar">
+        <ScopeChip>Household-wide</ScopeChip>
+        {canManage ? <Button onClick={() => setAdding(true)}>Add bill</Button> : null}
       </div>
 
-      <PermissionGuard permission="bills.manage">
-      <Card className="stack-md">
-        <h2 className="card-title">Add Tracked Bill or Subscription</h2>
-        <form className="form-grid" onSubmit={handleCreate}>
-          <FormField label="Bill Name">
-            <Input placeholder="e.g. BESCOM Electricity" value={name} onChange={(e) => setName(e.target.value)} required />
-          </FormField>
-          <FormField label="Merchant Match Pattern">
-            <Input placeholder="Optional pattern" value={merchantPattern} onChange={(e) => setMerchantPattern(e.target.value)} />
-          </FormField>
-          <FormField label="Amount (₹)">
-            <Input type="number" step="0.01" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-          </FormField>
-          <FormField label="Cadence">
-            <Select aria-label="Cadence" value={cadence} onChange={(e) => setCadence(e.target.value)}>
-              <option value="MONTHLY">Monthly</option>
-              <option value="QUARTERLY">Quarterly</option>
-              <option value="YEARLY">Yearly</option>
-              <option value="WEEKLY">Weekly</option>
-              <option value="ONE_TIME">One-Time</option>
-            </Select>
-          </FormField>
-          <FormField label="Next Due Date">
-            <Input type="date" aria-label="Next Due Date" value={nextDueDate} onChange={(e) => setNextDueDate(e.target.value)} required />
-          </FormField>
-          <FormField label="Category">
-            <Select aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">Optional</option>
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </Select>
-          </FormField>
-          <FormField label="Account">
-            <Select aria-label="Account" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-              <option value="">Optional</option>
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </Select>
-          </FormField>
-          <div style={{ alignSelf: 'end' }} className="inline-actions">
-            <label className="inline-actions" style={{ fontSize: '12.5px' }}>
-              <input type="checkbox" checked={autoPay} onChange={(e) => setAutoPay(e.target.checked)} />
-              <span>Auto-pay</span>
-            </label>
-            <Button type="submit" disabled={createMutation.isPending}>
-              {createMutation.isPending ? 'Adding...' : 'Add Bill'}
-            </Button>
-          </div>
-        </form>
-      </Card>
-      </PermissionGuard>
+      <div className="stat-grid">
+        <FinancialSummaryCard eyebrow="Active Tracked Bills" value={String(bills.length)} subtitle="Deducted from Safe to spend" />
+        <MetricCard
+          label="Pending and overdue"
+          value={sumMoney(pendingBills.map((b) => b.amount))}
+          context={`${pendingBills.filter((b) => b.daysUntilDue < 0).length} overdue`}
+        />
+        <FinancialSummaryCard eyebrow="Detected subscriptions" value={String(patterns.length)} subtitle="Repeating merchants" />
+        <FinancialSummaryCard eyebrow="Not yet tracked" value={String(patterns.filter((p) => !p.trackedAsBill).length)} />
+      </div>
 
       <Card className="stack-md">
-        <h2 className="card-title">Scheduled & Upcoming Bills</h2>
+        <h2 className="card-title">Upcoming bills</h2>
         {bills.length === 0 ? (
-          <EmptyState message="No bills tracked yet. Add a recurring bill above or convert a detected subscription below." />
+          <EmptyState message="No bills tracked yet. Add a bill, or track one of the detected subscriptions below." />
         ) : (
-          <>
-            <div className="table-wrap desktop-table-view tabular">
-              <table>
-                <thead>
-                  <tr><th>Bill</th><th>Amount</th><th>Cadence</th><th>Next Due</th><th>Status</th><th>Candidate Match & Actions</th></tr>
-                </thead>
-                <tbody>
-                  {bills.map((bill) => {
-                    const cands = bill.candidatePayments || [];
-                    const hasCandidates = cands.length > 0 || (bill.candidatePaymentTxIds && bill.candidatePaymentTxIds.length > 0);
-                    const chosenTxId = selectedTxByBill[bill.id] ?? cands[0]?.id ?? bill.candidatePaymentTxIds?.[0];
-                    return (
-                      <tr key={bill.id}>
-                        <td>
-                          <strong>{bill.name}</strong>
-                          {bill.merchantPattern && bill.merchantPattern !== bill.name ? (
-                            <div className="muted">Match: {bill.merchantPattern}</div>
-                          ) : null}
-                        </td>
-                        <td className="strong">{formatINR(bill.amount)}</td>
-                        <td>{bill.cadence}</td>
-                        <td>{bill.nextDueDate}</td>
-                        <td>
-                          <StatusPill status={bill.status} label={dueLabel(bill)} />
-                          {bill.autoPay ? <span className="muted"> · Auto-pay</span> : null}
-                        </td>
-                        <td>
-                          <PermissionGuard permission="bills.manage">
-                            <div className="inline-actions">
-                              {hasCandidates ? (
-                                <Select
-                                  aria-label={`Candidate transaction for ${bill.name}`}
-                                  value={chosenTxId || ''}
-                                  onChange={(e) => setSelectedTxByBill((prev) => ({ ...prev, [bill.id]: e.target.value }))}
-                                >
-                                  {cands.length > 0
-                                    ? cands.map((c) => (
-                                      <option key={c.id} value={c.id}>
-                                        {c.txDate} · {c.merchant} · {formatINR(c.amount)}
-                                      </option>
-                                    ))
-                                    : bill.candidatePaymentTxIds.map((txId) => (
-                                      <option key={txId} value={txId}>Link Tx {txId.slice(0, 8)}…</option>
-                                    ))}
-                                </Select>
-                              ) : null}
-                              <Button
-                                variant="success"
-                                size="sm"
-                                onClick={() => payMutation.mutate({ id: bill.id, txId: hasCandidates ? chosenTxId : undefined })}
-                                disabled={payMutation.isPending}
-                              >
-                                {hasCandidates ? 'Confirm Paid' : 'Mark Paid'}
-                              </Button>
-                              <Button variant="ghost" size="sm" onClick={() => skipMutation.mutate(bill.id)} disabled={skipMutation.isPending}>
-                                Skip
-                              </Button>
-                              <Button variant="danger" size="sm" onClick={() => setDeleteId(bill.id)} disabled={deleteMutation.isPending}>
-                                Delete
-                              </Button>
-                            </div>
-                          </PermissionGuard>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="mobile-card-list tabular">
-              {bills.map((bill) => {
-                const cands = bill.candidatePayments || [];
-                const chosenTxId = selectedTxByBill[bill.id] ?? cands[0]?.id ?? bill.candidatePaymentTxIds?.[0];
-                return (
-                  <div key={bill.id} className="mobile-card-item">
-                    <div className="mobile-card-row">
-                      <strong>{bill.name}</strong>
-                      <span className="strong">{formatINR(bill.amount)}</span>
-                    </div>
-                    <div className="mobile-card-row muted">
-                      <span>{bill.cadence} · Due {bill.nextDueDate}</span>
-                      <StatusPill status={bill.status} label={dueLabel(bill)} />
-                    </div>
-                    <PermissionGuard permission="bills.manage">
-                      <div className="inline-actions">
-                        <Button variant="success" size="sm" onClick={() => payMutation.mutate({ id: bill.id, txId: chosenTxId })}>
-                          {chosenTxId ? 'Confirm Paid' : 'Mark Paid'}
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => skipMutation.mutate(bill.id)}>Skip</Button>
-                        <Button variant="danger" size="sm" onClick={() => setDeleteId(bill.id)}>Delete</Button>
-                      </div>
-                    </PermissionGuard>
-                  </div>
-                );
-              })}
-            </div>
-          </>
+          <DataTable
+            caption="Upcoming bills"
+            noun="bills"
+            cap={Infinity}
+            rows={bills}
+            columns={billColumns}
+            rowKey={(b) => b.id}
+            rowLabel={(b) => `${b.name}, ${money(b.amount)}`}
+            initialSort={{ id: 'due', direction: 'asc' }}
+            actions={
+              canManage
+                ? (bill) => [
+                    { id: 'delete', label: 'Delete', tone: 'danger', onSelect: () => setPending({ action: 'delete', bill }) },
+                  ]
+                : undefined
+            }
+          />
         )}
       </Card>
 
       <Card className="stack-md">
-        <h2 className="card-title">Cadence-Verified Recurring Commitments</h2>
-        <p className="muted">Detected from confirmed expense transactions repeating across at least 2 billing cycles.</p>
-        {patterns.length === 0 ? (
-          <EmptyState message="No recurring spending cadence patterns detected yet." />
+        <h2 className="card-title">Detected recurring payments</h2>
+        <p className="muted">Confirmed expenses that repeat across at least two billing cycles.</p>
+        {recurringQuery.isLoading ? (
+          <LoadingState label="Looking for recurring payments..." />
+        ) : recurringQuery.isError ? (
+          <WidgetError what="recurring payments" onRetry={() => void recurringQuery.refetch()} />
+        ) : patterns.length === 0 ? (
+          <EmptyState message="No repeating payments detected yet." />
         ) : (
-          <>
-            <div className="table-wrap desktop-table-view tabular">
-              <table>
-                <thead>
-                  <tr><th>Merchant</th><th>Est. Amount</th><th>Cadence</th><th>Occurrences</th><th>Next Expected</th><th>Action</th></tr>
-                </thead>
-                <tbody>
-                  {patterns.map((p) => (
-                    <tr key={p.merchant}>
-                      <td><strong>{p.merchant}</strong></td>
-                      <td className="strong">{formatINR(p.estimatedAmount)}</td>
-                      <td>{p.cadence}</td>
-                      <td>{p.occurrences} (last {p.lastCharged})</td>
-                      <td>{p.nextExpectedDue}</td>
-                      <td>
-                        {p.trackedAsBill ? (
-                          <StatusPill status="confirmed" label="Tracked" />
-                        ) : (
-                          <PermissionGuard permission="bills.manage">
-                            <Button size="sm" variant="ghost" onClick={() => trackPatternAsBill(p)} disabled={createMutation.isPending}>
-                              + Track as Bill
-                            </Button>
-                          </PermissionGuard>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="mobile-card-list tabular">
-              {patterns.map((p) => (
-                <div key={p.merchant} className="mobile-card-item">
-                  <div className="mobile-card-row"><strong>{p.merchant}</strong><span className="strong">{formatINR(p.estimatedAmount)}</span></div>
-                  <div className="mobile-card-row muted"><span>{p.cadence} · {p.occurrences}x</span><span>Next {p.nextExpectedDue}</span></div>
-                  <div>
-                    {p.trackedAsBill ? (
-                      <StatusPill status="confirmed" label="Tracked" />
-                    ) : (
-                      <PermissionGuard permission="bills.manage">
-                        <Button size="sm" variant="ghost" onClick={() => trackPatternAsBill(p)}>+ Track as Bill</Button>
-                      </PermissionGuard>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
+          <DataTable
+            caption="Detected recurring payments"
+            noun="recurring payments"
+            cap={Infinity}
+            rows={patterns}
+            columns={patternColumns}
+            rowKey={(p) => p.merchant}
+            rowLabel={(p) => p.merchant}
+          />
         )}
       </Card>
 
-      {deleteId ? (
-        <ConfirmDialog
-          title="Delete tracked bill?"
-          description="This removes the scheduled bill obligation and unlinks any previously matched transaction tag."
-          confirmLabel="Delete Bill"
-          onCancel={() => setDeleteId(null)}
-          onConfirm={() => deleteMutation.mutate(deleteId)}
+      {adding ? (
+        <AddBillDrawer
+          settings={settingsQuery.data}
+          saving={createMutation.isPending}
+          onClose={() => setAdding(false)}
+          onSave={(bill) => createMutation.mutate(bill)}
+        />
+      ) : null}
+      {pending ? (
+        <BillConfirm
+          pending={pending}
+          busy={payMutation.isPending || skipMutation.isPending || deleteMutation.isPending}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            if (pending.action === 'paid') payMutation.mutate({ id: pending.bill.id, txId: pending.txId });
+            else if (pending.action === 'skip') skipMutation.mutate(pending.bill.id);
+            else deleteMutation.mutate(pending.bill.id);
+          }}
         />
       ) : null}
       {toast ? <Toast message={toast.message} type={toast.type} onClose={clear} /> : null}
     </div>
+  );
+}
+
+/** Mark paid, Skip and Confirm Match cannot be reversed by any API, so each confirms first. */
+function BillConfirm({
+  pending,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  pending: Pending;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const { bill } = pending;
+  const after = bill.cadence === 'ONE_TIME' ? 'closes the bill' : 'moves it to its next due date';
+  const match = pending.action === 'paid' ? bill.candidatePayments?.find((c) => c.id === pending.txId) : undefined;
+  const copy = {
+    paid: pending.action === 'paid' && pending.txId
+      ? {
+          title: `Confirm the payment for ${bill.name}?`,
+          description: `Records ${
+            match ? `${match.merchant}, ${money(match.amount)} on ${formatShortDate(match.txDate)},` : 'the selected transaction'
+          } as the payment for ${bill.name} and ${after}. This can't be undone.`,
+          confirmLabel: 'Confirm payment',
+        }
+      : {
+          title: `Mark ${bill.name}, ${money(bill.amount)}, as paid?`,
+          description: `Marks ${bill.name} paid and ${after}. This can't be undone.`,
+          confirmLabel: 'Mark as paid',
+        },
+    skip: {
+      title: `Skip this cycle of ${bill.name}?`,
+      description: `No payment is recorded. This ${after}. This can't be undone.`,
+      confirmLabel: 'Skip cycle',
+    },
+    delete: {
+      title: `Delete ${bill.name}, ${money(bill.amount)}?`,
+      description: 'Removes the scheduled bill and unlinks any matched transaction. The transactions are kept.',
+      confirmLabel: 'Delete bill',
+    },
+  }[pending.action];
+  return (
+    <ConfirmDialog
+      {...copy}
+      variant={pending.action === 'delete' ? 'danger' : 'primary'}
+      pending={busy}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
   );
 }

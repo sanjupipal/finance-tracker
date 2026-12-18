@@ -7,7 +7,9 @@ import {
   saveHouseholdPreferences,
   type HouseholdPreferences,
 } from '../../../services/api/settingsCenter';
-import { Button, StatusPill } from '../../../components/common/ui';
+import { Button } from '../../../components/ui/Button';
+import { ConfirmDialog } from '../../../components/ui/Dialog';
+import { StatusPill } from '../../../components/ui/StatusPill';
 import { FormField, Input, Select } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
 import { PermissionGuard } from '../../../security/PermissionGuard';
@@ -36,35 +38,42 @@ export function AiSection({ onNotify }: Props) {
         client.invalidateQueries({ queryKey: ['settings-household-prefs'] }),
         client.invalidateQueries({ queryKey: ['settings-overview'] }),
       ]);
-      onNotify('AI & RAG preferences saved.');
+      onNotify('AI preferences saved.');
     },
     onError: (e: Error) => onNotify(e.message, 'error'),
   });
 
   const reindexMut = useMutation({
     mutationFn: () => reindexRagDocuments(),
-    onSuccess: (res) => onNotify(`Reindexed ${res.chunksIndexed} document chunk(s) into local RAG store.`),
+    onSuccess: (res) => onNotify(`Reindexed ${res.chunksIndexed} document section(s) for search.`),
     onError: (e: Error) => onNotify(e.message, 'error'),
   });
 
+  const [confirmClear, setConfirmClear] = useState(false);
   const clearMut = useMutation({
     mutationFn: () => clearRagChunks(),
-    onSuccess: () => onNotify('Cleared all document RAG chunks.'),
-    onError: (e: Error) => onNotify(e.message, 'error'),
+    onSuccess: () => {
+      setConfirmClear(false);
+      onNotify('Cleared the document search index.');
+    },
+    onError: (e: Error) => {
+      setConfirmClear(false);
+      onNotify(e.message, 'error');
+    },
   });
 
-  if (!draft) return <SectionCard title="AI & RAG"><p className="muted">Loading AI configuration...</p></SectionCard>;
+  if (!draft) return <SectionCard title="AI assistant"><p className="muted">Loading AI configuration...</p></SectionCard>;
   const dirty = prefsQuery.data ? JSON.stringify(draft) !== JSON.stringify(prefsQuery.data) : false;
 
   return (
     <div className="stack-md">
       <SectionCard
-        title="AI Financial Assistant & RAG Privacy Controls"
-        subtitle="SQL ledger remains the single source of truth for totals. External LLM calls are blocked unless explicitly consented."
+        title="AI assistant and privacy"
+        subtitle="Totals always come from your ledger. External AI services are blocked unless you allow them."
         right={<StatusPill status={draft.aiLocalOnlyMode ? 'LOCAL_ONLY' : 'HYBRID'} />}
       >
         <div className="form-grid">
-          <FormField label="RAG Result Limit">
+          <FormField label="Search result limit">
             <Input
               aria-label="RAG Result Limit"
               type="number"
@@ -74,7 +83,7 @@ export function AiSection({ onNotify }: Props) {
               onChange={(e) => setDraft({ ...draft, ragResultLimit: Number(e.target.value) })}
             />
           </FormField>
-          <FormField label="Min Similarity Score">
+          <FormField label="Minimum match score">
             <Input
               aria-label="Min Similarity Score"
               type="number"
@@ -95,7 +104,7 @@ export function AiSection({ onNotify }: Props) {
               onChange={(e) => setDraft({ ...draft, aiTimeoutSeconds: Number(e.target.value) })}
             />
           </FormField>
-          <FormField label="Max Response Tokens">
+          <FormField label="Maximum answer length">
             <Select
               aria-label="Max Response Tokens"
               value={String(draft.aiMaxResponseTokens)}
@@ -109,16 +118,16 @@ export function AiSection({ onNotify }: Props) {
           </FormField>
         </div>
 
-        <div className="inline-actions" style={{ marginTop: 14 }}>
+        <div className="inline-actions settings-actions">
           {[
-            ['aiLocalOnlyMode', 'Local-only AI processing (Ollama / local server)'],
-            ['externalLlmConsent', 'Explicitly allow external LLM API if configured'],
-            ['aiMaskSensitiveFields', 'Mask account numbers & sensitive identifiers in AI context'],
-            ['ragDocIndexingEnabled', 'Index uploaded statements & emails for RAG'],
-            ['ragTxRetrievalEnabled', 'Retrieve analytical SQL transaction facts'],
-            ['ragSemanticSearchEnabled', 'Enable vector embedding search'],
-            ['ragHybridRetrievalEnabled', 'Enable FTS5 + vector hybrid retrieval'],
-            ['ragCitationsEnabled', 'Always return source citations with answers'],
+            ['aiLocalOnlyMode', 'Keep AI processing on this server'],
+            ['externalLlmConsent', 'Allow an external AI service if one is configured'],
+            ['aiMaskSensitiveFields', 'Hide account numbers and other identifiers from AI'],
+            ['ragDocIndexingEnabled', 'Make uploaded statements and emails searchable'],
+            ['ragTxRetrievalEnabled', 'Use ledger figures in answers'],
+            ['ragSemanticSearchEnabled', 'Search documents by meaning'],
+            ['ragHybridRetrievalEnabled', 'Combine keyword and meaning search'],
+            ['ragCitationsEnabled', 'Always show sources with answers'],
           ].map(([key, label]) => (
             <label key={key} className="chip-check">
               <input
@@ -131,21 +140,33 @@ export function AiSection({ onNotify }: Props) {
           ))}
         </div>
 
-        <div className="inline-actions" style={{ marginTop: 18 }}>
+        <div className="inline-actions settings-actions">
           <Button onClick={() => aiSaveMut.mutate(draft)} disabled={aiSaveMut.isPending || !dirty}>
             {aiSaveMut.isPending ? 'Saving...' : 'Save AI Settings'}
           </Button>
           {dirty ? <Button variant="ghost" onClick={() => setDraft(prefsQuery.data!)}>Cancel</Button> : null}
           <PermissionGuard permission="rag.manage">
             <Button variant="ghost" onClick={() => reindexMut.mutate()} disabled={reindexMut.isPending}>
-              {reindexMut.isPending ? 'Reindexing...' : 'Reindex All RAG Documents'}
+              {reindexMut.isPending ? 'Reindexing...' : 'Reindex documents'}
             </Button>
-            <Button variant="danger" onClick={() => clearMut.mutate()} disabled={clearMut.isPending}>
-              Clear Vector Chunks
+            <Button variant="danger-ghost" onClick={() => setConfirmClear(true)} disabled={clearMut.isPending}>
+              Clear search index
             </Button>
           </PermissionGuard>
         </div>
       </SectionCard>
+
+      {confirmClear ? (
+        <ConfirmDialog
+          variant="danger"
+          title="Clear the document search index?"
+          description="Removes indexed document text. Your ledger is not changed, and you can reindex at any time."
+          confirmLabel="Clear index"
+          pending={clearMut.isPending}
+          onConfirm={() => clearMut.mutate()}
+          onCancel={() => setConfirmClear(false)}
+        />
+      ) : null}
     </div>
   );
 }

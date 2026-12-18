@@ -69,7 +69,7 @@ public class UserPreference {
     private String defaultDashboardPeriod = "MONTH";
 
     @Column(name = "theme", length = 20, nullable = false)
-    private String theme = "system";
+    private String theme = "light";
 
     @Column(name = "layout_density", length = 20, nullable = false)
     private String layoutDensity = "comfortable";

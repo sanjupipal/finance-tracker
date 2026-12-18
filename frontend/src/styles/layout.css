@@ -1,0 +1,598 @@
+/* Application shell (COMPONENT_SPECIFICATION A1-A8, DESIGN_SYSTEM.md section 6). Mobile first;
+   one navigation DOM, restyled at 768, 1024 and 1280 px. */
+@layer layout {
+  .app-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: var(--space-2);
+    top: -100px;
+    z-index: var(--z-toast);
+    background: var(--primary);
+    color: var(--on-primary);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    font-weight: var(--weight-semibold);
+  }
+
+  .skip-link:focus {
+    top: var(--space-2);
+  }
+
+  /* Focus moved by the app, not by the user: the target is not a control. */
+  main:focus,
+  main h1[tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  /* ── Header ─────────────────────────────────────────────────────────── */
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* An open sheet must cover the page, including other stacked layers. */
+  .app-header:has(.sheet-backdrop) {
+    z-index: var(--z-popover);
+  }
+
+  .app-header-inner {
+    max-width: calc(var(--container-max) + 2 * var(--gutter));
+    margin: 0 auto;
+    padding: 0 var(--space-4);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand actions";
+    align-items: center;
+    column-gap: var(--space-4);
+  }
+
+  .brand {
+    grid-area: brand;
+    display: flex;
+    align-items: center;
+    justify-self: start;
+    gap: var(--space-2);
+    min-width: 0;
+    min-height: 56px;
+  }
+
+  .brand > span:last-child {
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: var(--radius-md);
+    background: var(--primary);
+    color: var(--on-primary);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-serif);
+    font-weight: var(--weight-semibold);
+    font-size: var(--text-title-size);
+  }
+
+  .brand-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-serif);
+    font-size: var(--text-title-size);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.01em;
+  }
+
+  .brand-name span {
+    color: var(--brass-text);
+  }
+
+  .brand-sub {
+    display: block;
+    white-space: nowrap;
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .header-actions {
+    grid-area: actions;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  /* ── Primary navigation: fixed bottom bar below 768 px ──────────────── */
+  .primary-nav {
+    grid-area: nav;
+  }
+
+  .primary-nav ul,
+  .disc-popover ul,
+  .disc-body ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .primary-nav > ul {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-bottom-bar);
+    height: calc(var(--bottom-bar-h) + env(safe-area-inset-bottom, 0px));
+    padding: 0 var(--space-1) env(safe-area-inset-bottom, 0px);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: stretch;
+  }
+
+  /* Both halves weigh the same, so the gap (and Add above it) stays centred. */
+  .nav-slot {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+  }
+
+  .nav-slot-transactions {
+    flex-grow: 1.2;
+  }
+
+  .nav-slot-more {
+    flex-grow: 0.8;
+  }
+
+  .nav-wide-only {
+    display: none;
+  }
+
+  .nav-gap {
+    flex: 0 0 56px;
+  }
+
+  .more-disclosure {
+    flex: 1;
+    display: flex;
+  }
+
+  .nav-item {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    min-width: 0;
+    min-height: var(--control-touch);
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+  }
+
+  .nav-item .nav-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .nav-item:hover {
+    color: var(--ink);
+    background: var(--surface-subtle);
+  }
+
+  .nav-item[aria-current] {
+    color: var(--ink);
+    font-weight: var(--weight-semibold);
+  }
+
+  .nav-item[aria-current] .nav-icon {
+    stroke-width: 2.2;
+  }
+
+  .nav-item[aria-current]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 20%;
+    right: 20%;
+    height: 2px;
+    background: var(--brass);
+  }
+
+  .nav-chevron {
+    display: none;
+  }
+
+  .nav-badge {
+    background: var(--primary);
+    color: var(--on-primary);
+    border-radius: var(--radius-pill);
+    min-width: 20px;
+    padding: 0 var(--space-2);
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+    font-weight: var(--weight-semibold);
+    text-align: center;
+  }
+
+  .nav-item .nav-badge {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + var(--space-2));
+  }
+
+  /* ── Add ────────────────────────────────────────────────────────────── */
+  .add-cta {
+    position: fixed;
+    z-index: calc(var(--z-bottom-bar) + 1);
+    left: 50%;
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    width: 52px;
+    height: 52px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    color: var(--on-primary);
+    box-shadow: var(--elev-menu);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    font-size: var(--text-small-size);
+    font-weight: var(--weight-semibold);
+    white-space: nowrap;
+  }
+
+  .add-cta:hover {
+    background: var(--primary-hover);
+  }
+
+  .add-cta-label {
+    display: none;
+  }
+
+  /* ── Disclosures (More and the profile menu) ────────────────────────── */
+  .profile-disclosure {
+    position: relative;
+  }
+
+  .avatar-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: var(--control-touch);
+    min-height: var(--control-touch);
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+  }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: var(--radius-pill);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    font-size: var(--text-small-size);
+    font-weight: var(--weight-semibold);
+  }
+
+  .disc-popover {
+    position: absolute;
+    right: 0;
+    top: calc(100% + var(--space-2));
+    z-index: var(--z-popover);
+    width: 300px;
+    max-width: calc(100vw - 2 * var(--space-4));
+    max-height: calc(100dvh - var(--sticky-offset) - var(--space-4));
+    overflow-y: auto;
+    padding: var(--space-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elev-menu);
+    text-align: left;
+    white-space: normal;
+  }
+
+  /* Sheets sit above Add, which lives in a higher layer than the bar that holds More's sheet. */
+  .app-header:has(.sheet-backdrop) .add-cta {
+    visibility: hidden;
+  }
+
+  .app-header .sheet-panel .btn {
+    min-height: var(--control-touch);
+  }
+
+  /* The title and Close stay in view while a short sheet scrolls. */
+  .app-header .sheet-panel > .flex-between {
+    position: sticky;
+    top: calc(-1 * var(--space-4));
+    z-index: var(--z-sticky);
+    padding: var(--space-2) 0;
+    background: var(--surface);
+  }
+
+  .app-header .sheet-panel > * {
+    flex-shrink: 0;
+  }
+
+  .disc-section + .disc-section,
+  .profile-head + .disc-section {
+    margin-top: var(--space-2);
+    border-top: 1px solid var(--border);
+    padding-top: var(--space-2);
+  }
+
+  .disc-heading {
+    display: block;
+    margin: var(--space-1) var(--space-3);
+    font-family: var(--font-sans);
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .disc-section .segmented {
+    display: flex;
+    margin: 0 var(--space-3);
+  }
+
+  .disc-section .segmented button {
+    flex: 1;
+    min-height: var(--control-touch);
+  }
+
+  .disc-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: var(--control-touch);
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--ink);
+    font-size: var(--text-body-size);
+    text-align: left;
+  }
+
+  .disc-link .nav-badge {
+    margin-left: auto;
+  }
+
+  .disc-link:hover,
+  .disc-link[aria-current="page"] {
+    background: var(--surface-subtle);
+  }
+
+  .disc-link[aria-current="page"] {
+    box-shadow: inset 2px 0 0 var(--brass);
+    font-weight: var(--weight-semibold);
+  }
+
+  .profile-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .profile-identity {
+    display: grid;
+    justify-items: start;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .profile-email {
+    color: var(--muted);
+    font-size: var(--text-small-size);
+  }
+
+  .role-badge {
+    margin-top: var(--space-1);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--brass);
+    border-radius: var(--radius-pill);
+    color: var(--brass-text);
+    font-size: var(--text-caption-size);
+    font-weight: var(--weight-semibold);
+  }
+
+  /* ── Page ───────────────────────────────────────────────────────────── */
+  .page-container {
+    width: 100%;
+    max-width: calc(var(--container-max) + 2 * var(--gutter));
+    min-width: 0;
+    margin: 0 auto;
+    flex: 1;
+    padding: var(--space-4) var(--space-3) calc(var(--bottom-bar-h) + var(--space-8) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ── md: the navigation is the header's second row ──────────────────── */
+  @media (min-width: 768px) {
+    .app-header-inner {
+      padding: 0 var(--space-6);
+      grid-template-areas:
+        "brand actions"
+        "nav nav";
+    }
+
+    .brand,
+    .header-actions {
+      min-height: 64px;
+    }
+
+    .primary-nav {
+      border-top: 1px solid var(--border);
+      margin: 0 calc(-1 * var(--space-6));
+    }
+
+    .primary-nav > ul {
+      position: static;
+      height: auto;
+      padding: 0;
+      border-top: 0;
+      background: none;
+    }
+
+    .nav-slot,
+    .nav-slot-transactions,
+    .nav-slot-more {
+      flex-grow: 1;
+    }
+
+    .nav-wide-only {
+      display: flex;
+    }
+
+    .nav-gap {
+      display: none;
+    }
+
+    .nav-item {
+      min-height: 52px;
+      font-size: var(--text-small-size);
+    }
+
+    .nav-item .nav-icon {
+      width: 20px;
+      height: 20px;
+    }
+
+    .nav-item[aria-current]::before {
+      top: auto;
+      bottom: 0;
+      left: var(--space-3);
+      right: var(--space-3);
+    }
+
+    .add-cta {
+      position: static;
+      transform: none;
+      width: auto;
+      height: var(--control-touch);
+      padding: 0 var(--space-4);
+      border-radius: var(--radius-md);
+      box-shadow: none;
+    }
+
+    .add-cta-label {
+      display: inline;
+    }
+
+    .avatar-btn {
+      padding-right: var(--space-2);
+    }
+
+    .profile-disclosure .nav-chevron {
+      display: block;
+    }
+
+    /* More sits at the right edge of the strip, so its panel opens leftwards. */
+    .more-disclosure {
+      position: relative;
+    }
+
+    .page-container {
+      padding: var(--space-8) var(--space-6);
+    }
+  }
+
+  /* ── lg: one row, navigation inline as text ─────────────────────────── */
+  @media (min-width: 1024px) {
+    .app-header-inner {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "brand nav actions";
+      column-gap: var(--space-3);
+    }
+
+    .primary-nav {
+      border-top: 0;
+      margin: 0;
+    }
+
+    .primary-nav > ul {
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .primary-nav .nav-slot {
+      flex: 0 0 auto;
+    }
+
+    .add-cta {
+      height: var(--control-md);
+    }
+
+    .nav-item {
+      flex-direction: row;
+      min-height: var(--control-md);
+      padding: 0 var(--space-2);
+      border-radius: var(--radius-md);
+      font-size: var(--text-body-size);
+    }
+
+    .nav-item .nav-icon {
+      display: none;
+    }
+
+    .primary-nav .nav-chevron {
+      display: block;
+      width: 14px;
+      height: 14px;
+    }
+
+    .nav-item[aria-current]::before {
+      bottom: -12px;
+      left: var(--space-2);
+      right: var(--space-2);
+    }
+
+    .nav-item .nav-badge {
+      position: static;
+    }
+  }
+
+  /* ── xl: icons and the full Add label ───────────────────────────────── */
+  @media (min-width: 1280px) {
+    .nav-item {
+      padding: 0 var(--space-2);
+    }
+
+    .nav-item .nav-icon {
+      display: block;
+      width: 18px;
+      height: 18px;
+    }
+  }
+}

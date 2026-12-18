@@ -74,7 +74,7 @@ const SECTION_COPY: Record<SettingsSectionKey, SectionCopy> = {
   },
   ai: {
     title: 'AI & Automation',
-    description: 'Local LLM privacy, PII masking & hybrid RAG retrieval tuning',
+    description: 'Local AI privacy, masking and document search',
     keywords: ['ai', 'ollama', 'opencode', 'rag', 'mask', 'reindex', 'vector'],
   },
   'security-events': {

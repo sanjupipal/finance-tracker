@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 export const PASSWORD = `Pw${Date.now()}x1`;
 
@@ -30,8 +30,23 @@ export async function loginViaUi(page: Page, email: string, password: string) {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
+/** The profile menu button: it exists only while someone is signed in. */
+export const accountButton = (page: Page) => page.getByRole('button', { name: /^Account menu/ });
+
 export async function expectSignedIn(page: Page) {
-  await expect(page.getByRole('button', { name: 'Sign out' }).first()).toBeVisible();
+  await expect(accountButton(page)).toBeVisible();
+}
+
+async function openDisclosure(trigger: Locator) {
+  if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+}
+
+export const openAccountMenu = (page: Page) => openDisclosure(accountButton(page));
+export const openMore = (page: Page) => openDisclosure(page.locator('.more-disclosure > button'));
+
+export async function signOut(page: Page) {
+  await openAccountMenu(page);
+  await page.getByRole('button', { name: 'Sign out' }).click();
 }
 
 export async function registerViaApi(page: Page, email: string, password = PASSWORD) {

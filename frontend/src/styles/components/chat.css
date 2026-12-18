@@ -1,0 +1,113 @@
+@layer components {
+  /* Spec A7: below 1360 px only the launcher is hidden; "Ask why" links still open the panel. */
+  .chat-launcher {
+    display: none;
+    position: fixed;
+    right: max(var(--space-4), calc((100vw - var(--container-max)) / 2 - 72px));
+    bottom: var(--space-6);
+    z-index: var(--z-launcher);
+    width: 52px;
+    height: 52px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    color: var(--on-primary);
+    box-shadow: var(--elev-menu);
+    place-items: center;
+  }
+
+  .chat-launcher:hover {
+    background: var(--primary-hover);
+  }
+
+  @media (min-width: 1360px) {
+    .chat-launcher {
+      display: grid;
+    }
+  }
+
+  .chat-panel {
+    flex: 1;
+    min-height: 320px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .chat-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-subtle);
+  }
+
+  .chat-messages {
+    flex: 1;
+    padding: var(--space-4);
+    overflow-y: auto;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .chat-message {
+    max-width: 88%;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    font-size: var(--text-small-size);
+    line-height: var(--text-small-line);
+    word-break: break-word;
+  }
+
+  .chat-message.user {
+    align-self: flex-end;
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .chat-message.assistant {
+    align-self: flex-start;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+  }
+
+  .chat-message.typing {
+    align-self: flex-start;
+    background: var(--surface-subtle);
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .chat-footer {
+    padding: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .chat-footer input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .chat-send {
+    border: 0;
+    background: var(--primary);
+    color: var(--on-primary);
+    border-radius: var(--radius-md);
+    padding: var(--space-2) var(--space-4);
+    font-weight: var(--weight-semibold);
+    white-space: nowrap;
+  }
+}

@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
-import { PageTitle, TabStrip } from '../../components/common/ui';
+import { PageTitle } from '../../components/ui/Card';
+import { TabPanel, Tabs } from '../../components/ui/Tabs';
 import { useTabAccess, type TabDescriptor } from '../../security/useAuthorization';
 import { ForbiddenPage } from '../auth/ForbiddenPage';
 import { BudgetsPanel } from './BudgetsPanel';
@@ -13,6 +14,13 @@ const ALL_TABS: TabDescriptor<PlanTab>[] = [
   { id: 'bills', label: 'Bills & Recurring' },
   { id: 'goals', label: 'Savings Goals' },
 ];
+
+/** The `h1` follows the open tab and matches the navigation label. */
+const HEADINGS: Record<PlanTab, { title: string; description: string }> = {
+  budgets: { title: 'Budget', description: 'Monthly limits by category against what has been spent.' },
+  bills: { title: 'Bills & subscriptions', description: 'What is due next, and the payments that repeat.' },
+  goals: { title: 'Goals', description: 'Savings targets and progress towards them.' },
+};
 
 export function PlanningPage({ defaultTab = 'budgets' }: { defaultTab?: PlanTab }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -32,14 +40,13 @@ export function PlanningPage({ defaultTab = 'budgets' }: { defaultTab?: PlanTab 
 
   return (
     <div className="stack-lg">
-      <PageTitle
-        title="Budgets, Bills & Savings Goals"
-        description="Connect monthly spending envelopes, upcoming recurring obligations, and long-term savings goals to real ledger activity."
-      />
-      <TabStrip tabs={visibleTabs} active={activeTab} onChange={handleTabChange} />
-      {activeTab === 'budgets' ? <BudgetsPanel /> : null}
-      {activeTab === 'bills' ? <BillsPanel /> : null}
-      {activeTab === 'goals' ? <GoalsPanel /> : null}
+      <PageTitle {...HEADINGS[activeTab]} />
+      <Tabs tabs={visibleTabs} active={activeTab} onChange={handleTabChange} idBase="plan" label="Planning sections" />
+      <TabPanel idBase="plan" id={activeTab}>
+        {activeTab === 'budgets' ? <BudgetsPanel /> : null}
+        {activeTab === 'bills' ? <BillsPanel /> : null}
+        {activeTab === 'goals' ? <GoalsPanel /> : null}
+      </TabPanel>
     </div>
   );
 }

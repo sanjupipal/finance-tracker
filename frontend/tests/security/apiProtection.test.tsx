@@ -29,7 +29,7 @@ const PREFERENCES = '/api/v1/me/preferences';
 
 /** Text that only appears once a page's data has loaded, so a missing request is never a crash artefact. */
 const MARKERS = {
-  overview: 'Financial Overview',
+  overview: 'Safe to spend · next',
   ledger: 'Search & Filter Ledger',
   review: 'Duplicate Candidates (0)',
   sources: 'Step 1 · Multi-Format Statement Engine',
@@ -175,10 +175,10 @@ describe('USER never calls an admin-only endpoint', () => {
     await waitFor(() => hasText(container, MARKERS.ledger), 'ledger tab');
 
     for (const [navLabel, tabs] of [
-      ['Planning', [['Bills & Recurring', MARKERS.bills], ['Savings Goals', MARKERS.goals], ['Monthly Budgets', MARKERS.budgets]]],
-      ['Wealth', [['Investments', MARKERS.investments], ['Credit Cards & Rewards', MARKERS.cards], ['Net Worth & Accounts', MARKERS.accounts]]],
+      ['Budget', [['Bills & Recurring', MARKERS.bills], ['Savings Goals', MARKERS.goals], ['Monthly Budgets', MARKERS.budgets]]],
+      ['Investments', [['Investments', MARKERS.investments], ['Credit Cards & Rewards', MARKERS.cards], ['Net Worth & Accounts', MARKERS.accounts]]],
     ] as const) {
-      const link = Array.from(container.querySelectorAll<HTMLAnchorElement>('.desktop-nav a')).find(
+      const link = Array.from(container.querySelectorAll<HTMLAnchorElement>('.primary-nav a')).find(
         (a) => a.textContent?.trim() === navLabel,
       );
       await act(async () => {
@@ -190,7 +190,7 @@ describe('USER never calls an admin-only endpoint', () => {
       }
     }
 
-    await clickButton(container, '+ Add Transaction');
+    await clickButton(container, 'Add Income / Expense');
     await waitFor(() => backend.find('/api/v1/settings/categories').length > 0, 'quick-add reference data');
     await settle(backend);
 

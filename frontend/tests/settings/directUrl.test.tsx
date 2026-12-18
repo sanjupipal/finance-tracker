@@ -5,7 +5,7 @@ import { ADMIN_SECTION_KEYS, activeSidebarEntry, installMeBackend, sidebar } fro
 
 afterEach(cleanup);
 
-const OVERVIEW_HEADING = 'Settings Overview';
+const LANDING_HEADING = 'Your account identity. Only your display name can be changed here.';
 
 /** Requests no USER may ever cause from the settings screens. */
 const isSettingsAdminPath = (pathname: string) =>
@@ -25,7 +25,7 @@ describe('USER opening an administration section by URL', () => {
     expect(sidebar(mounted.container)).toBeNull();
     expect(mounted.container.querySelector('[role="group"][aria-label="Administration"]')).toBeNull();
     // The shell stays usable: the user is still signed in.
-    expect(mounted.container.querySelector('.top-nav')).not.toBeNull();
+    expect(mounted.container.querySelector('.app-header')).not.toBeNull();
 
     expect(backend.adminOnly()).toEqual([]);
     expect(backend.requests.filter((r) => isSettingsAdminPath(r.pathname))).toEqual([]);
@@ -52,13 +52,13 @@ describe('USER opening an administration section by URL', () => {
   });
 
   it.each(['nonsense', 'overview', '', '__proto__', 'constructor', 'toString', 'HOUSEHOLD', 'household%20'])(
-    'an unknown section (%j) falls back to the overview, never to an admin section',
+    'an unknown section (%j) falls back to Profile, never to an admin section',
     async (key) => {
       const { backend } = installMeBackend({ role: 'USER' });
       const mounted = await renderApp(`/settings?section=${key}`);
-      await waitFor(() => textOf(mounted.container, OVERVIEW_HEADING), 'overview');
+      await waitFor(() => textOf(mounted.container, LANDING_HEADING), 'profile');
       await settle(backend);
-      expect(activeSidebarEntry(mounted.container)).toBe('Overview');
+      expect(activeSidebarEntry(mounted.container)).toBe('Profile');
       expect(hasText(mounted.container, FORBIDDEN_TEXT)).toBe(false);
       expect(backend.adminOnly()).toEqual([]);
       expect(backend.requests.filter((r) => isSettingsAdminPath(r.pathname))).toEqual([]);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { csrfHeaders, expectSignedIn, loginViaUi, registerViaUi, uniqueEmail } from './helpers';
+import { csrfHeaders, expectSignedIn, loginViaUi, openAccountMenu, openMore, registerViaUi, uniqueEmail } from './helpers';
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL;
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD;
@@ -9,17 +9,28 @@ test.describe('USER role', () => {
     await registerViaUi(page, uniqueEmail());
     await expectSignedIn(page);
 
-    await expect(page.getByRole('link', { name: 'Ask AI' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0);
+    await openMore(page);
+    await expect(page.getByRole('link', { name: 'Assistant' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Import & sources' })).toHaveCount(0);
+    await openAccountMenu(page);
+    await expect(page.getByRole('link', { name: 'Household settings' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Account settings' })).toBeVisible();
 
-    for (const path of ['/settings', '/assistant', '/import', '/mailbox']) {
+    for (const path of ['/settings?section=household', '/assistant', '/import', '/mailbox']) {
       await page.goto(path);
       await expect(page.getByRole('heading', { name: 'Access denied (403)' })).toBeVisible();
     }
 
+    // Every role reaches Settings for its own account.
+    await page.goto('/settings');
+    await expect(page.getByText('Access denied (403)')).toHaveCount(0);
+
     // The Import & Sources tab is not offered, and deep-linking to it falls back to the ledger.
     await page.goto('/transactions?tab=sources');
-    await expect(page.getByRole('button', { name: 'Import & Sources' })).toHaveCount(0);
+    // The ledger tab first: the tab list has rendered, so the absence below is meaningful.
+    await expect(page.getByRole('tab', { name: 'All Transactions' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Import & Sources' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Transactions');
     await expect(page.getByText('Access denied (403)')).toHaveCount(0);
   });
 
@@ -63,8 +74,14 @@ test.describe('ADMIN role', () => {
     await loginViaUi(page, ADMIN_EMAIL!, ADMIN_PASSWORD!);
     await expectSignedIn(page);
 
-    await expect(page.getByRole('link', { name: 'Ask AI' }).first()).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Settings' }).first()).toBeVisible();
+    await openMore(page);
+    await expect(page.getByRole('link', { name: 'Assistant' })).toBeVisible();
+    await openAccountMenu(page);
+    await expect(page.getByRole('link', { name: 'Household settings' })).toBeVisible();
+
+    // The same locator the USER test expects to be empty does find the tab.
+    await page.goto('/transactions?tab=sources');
+    await expect(page.getByRole('tab', { name: 'Import & Sources' })).toHaveAttribute('aria-selected', 'true');
 
     await page.goto('/settings');
     await expect(page.getByText('Access denied (403)')).toHaveCount(0);

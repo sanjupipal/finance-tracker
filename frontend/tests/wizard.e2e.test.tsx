@@ -253,7 +253,7 @@ describe('StatementWizard end-to-end UI flow', () => {
     await flushUi();
 
     // Failed validationStatus must disable Confirm button until mismatch checkbox or fix clears FAILED
-    expect(container.textContent).toContain('Validation Status: FAILED');
+    expect(container.textContent).toContain('Validation Status: Failed');
     let confirmBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Confirm & Import')) as HTMLButtonElement;
     expect(confirmBtn.disabled).toBe(true);
 

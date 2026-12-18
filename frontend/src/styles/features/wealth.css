@@ -1,0 +1,72 @@
+/* Accounts & net worth, investments and credit cards. */
+@layer features {
+  .wealth-allocation,
+  .wealth-recommendations {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .wealth-allocation li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .wealth-track {
+    flex-basis: 100%;
+    height: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--track);
+    overflow: hidden;
+  }
+
+  .wealth-track span {
+    display: block;
+    width: var(--pct);
+    height: 100%;
+    background: var(--chart-1);
+  }
+
+  .wealth-lookup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .wealth-lookup > div {
+    flex: 1;
+    min-width: 180px;
+  }
+
+  /* Lines the button up with the controls, below their labels. */
+  .wealth-lookup > button {
+    margin-top: calc(var(--text-caption-line) + var(--space-1));
+  }
+
+  .wealth-rewards {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    justify-items: start;
+  }
+
+  .wealth-reward-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    align-items: center;
+    width: 100%;
+  }
+
+  .wealth-reward-row .field-error {
+    grid-column: 1 / -1;
+  }
+}

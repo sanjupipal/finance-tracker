@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PASSWORD, csrfHeaders, expectSignedIn, loginViaUi, registerViaUi, uniqueEmail } from './helpers';
+import { PASSWORD, csrfHeaders, expectSignedIn, loginViaUi, registerViaUi, signOut, uniqueEmail } from './helpers';
 
 test.describe('registration, login and session lifecycle', () => {
   test('anonymous visitors are sent to the login page', async ({ page }) => {
@@ -40,7 +40,7 @@ test.describe('registration, login and session lifecycle', () => {
     expect(storage.toLowerCase()).not.toContain('token');
     expect(storage).not.toContain('JSESSIONID');
 
-    await page.getByRole('button', { name: 'Sign out' }).first().click();
+    await signOut(page);
     await expect(page).toHaveURL(/\/login$/);
 
     // After logout, protected pages and the API both reject the browser.
@@ -56,7 +56,7 @@ test.describe('registration, login and session lifecycle', () => {
     const email = uniqueEmail();
     await registerViaUi(page, email);
     await expectSignedIn(page);
-    await page.getByRole('button', { name: 'Sign out' }).first().click();
+    await signOut(page);
 
     await loginViaUi(page, email, 'WrongPass123');
     await expect(page.getByRole('alert')).toHaveText('Invalid email or password.');
@@ -82,6 +82,9 @@ test.describe('registration, login and session lifecycle', () => {
     await registerViaUi(page, uniqueEmail());
     await expectSignedIn(page);
 
+    // Let the first page finish loading, or a request still in flight redirects before the click.
+    await page.waitForLoadState('networkidle');
+
     // Server-side session loss (expiry, revocation, restart) simulated by dropping the cookie.
     await page.context().clearCookies({ name: 'JSESSIONID' });
     await page.getByRole('link', { name: 'Transactions' }).first().click();
@@ -93,7 +96,7 @@ test.describe('registration, login and session lifecycle', () => {
   test('login is throttled after repeated failures, even with the right password', async ({ page }) => {
     const email = uniqueEmail();
     await registerViaUi(page, email);
-    await page.getByRole('button', { name: 'Sign out' }).first().click();
+    await signOut(page);
 
     const headers = await csrfHeaders(page.request, page.context());
     for (let i = 0; i < 5; i += 1) {

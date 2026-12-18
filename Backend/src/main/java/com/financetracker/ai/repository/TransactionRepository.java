@@ -2,6 +2,7 @@ package com.financetracker.ai.repository;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -99,11 +100,12 @@ public class TransactionRepository {
         }
         if (fromDate != null && !fromDate.isBlank()) {
             sql.append(" AND t.tx_date>=?");
-            args.add(fromDate.trim().length() == 10 ? fromDate.trim() + " 00:00:00" : fromDate.trim());
+            args.add(Timestamp.valueOf(LocalDate.parse(fromDate.trim()).atStartOfDay()));
         }
         if (toDate != null && !toDate.isBlank()) {
-            sql.append(" AND t.tx_date<=?");
-            args.add(toDate.trim().length() == 10 ? toDate.trim() + " 23:59:59" : toDate.trim());
+            // Exclusive next-day bound so the whole of toDate is included.
+            sql.append(" AND t.tx_date<?");
+            args.add(Timestamp.valueOf(LocalDate.parse(toDate.trim()).plusDays(1).atStartOfDay()));
         }
         if (tag != null && !tag.isBlank()) {
             sql.append(" AND EXISTS (SELECT 1 FROM transaction_tags tt JOIN tags tg ON tg.id=tt.tag_id "

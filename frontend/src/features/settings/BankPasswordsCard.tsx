@@ -10,7 +10,11 @@ import {
   updateBankPassword,
   type BankPasswordConfig,
 } from '../../services/api/bankPasswords';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, StatusPill } from '../../components/common/ui';
+import { Badge, Card, EmptyState } from '../../components/common/ui';
+import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/ui/Dialog';
+import { StatusPill } from '../../components/ui/StatusPill';
+import { humanize } from './formatting';
 import { FormField, Input, Select } from '../../components/common/FormInput';
 import type { Person } from '../../types/domain';
 
@@ -103,16 +107,16 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
     <Card className="stack-md">
       <div className="flex-between">
         <div>
-          <h2 className="card-title" style={{ marginBottom: '2px' }}>Connected Banks · Statement Passwords</h2>
+          <h2 className="card-title">Connected Banks · Statement Passwords</h2>
           <p className="muted">
-            AES-256-GCM encrypted in-memory unlock vault for Gmail bank & credit card PDF statements.
-            Passwords are encrypted with dedicated <code>APP_DOCUMENT_PASSWORD_KEY</code> and never displayed in plaintext.
+            Passwords that open your bank and card PDF statements from Gmail. They are stored encrypted and never
+            shown again.
           </p>
         </div>
         <div className="inline-actions">
-          <Badge>{vault?.configured ? `Vault Ready · Key v${vault.activeKeyVersion}` : 'Key Not Set'}</Badge>
+          <Badge>{vault?.configured ? `Vault ready · Key v${vault.activeKeyVersion}` : 'Key not set'}</Badge>
           {vault?.configured ? (
-            <Button size="sm" variant="ghost" onClick={() => rotateMut.mutate()} disabled={rotateMut.isPending}>
+            <Button variant="secondary" onClick={() => rotateMut.mutate()} disabled={rotateMut.isPending}>
               Rotate Keys
             </Button>
           ) : null}
@@ -203,7 +207,7 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
           />
         </FormField>
 
-        <div style={{ alignSelf: 'end' }}>
+        <div className="settings-align-end">
           <Button type="submit" disabled={saveMut.isPending || (vault ? !vault.configured : false)}>
             {saveMut.isPending ? 'Encrypting...' : 'Save Encrypted Password'}
           </Button>
@@ -211,10 +215,10 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
       </form>
 
       {selectedTpl ? (
-        <div className="muted" style={{ fontSize: '12px' }}>
-          Documented pattern for <strong>{selectedTpl.bankDisplayName}</strong> ({selectedTpl.statementKind}):{' '}
+        <div className="muted">
+          Documented pattern for <strong>{selectedTpl.bankDisplayName}</strong> ({humanize(selectedTpl.statementKind)}):{' '}
           <code>{selectedTpl.patternLabel}</code> · Example: <code>{selectedTpl.exampleFormat}</code> · Confidence:{' '}
-          <Badge>{selectedTpl.confidence}</Badge>
+          <Badge>{humanize(selectedTpl.confidence)}</Badge>
         </div>
       ) : null}
 
@@ -231,9 +235,9 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
               {rules.map((r) => (
                 <tr key={r.id}>
                   <td><strong>{r.bankDisplayName}</strong></td>
-                  <td>{r.statementKind}</td>
+                  <td>{humanize(r.statementKind)}</td>
                   <td>{r.accountLast4 ? `•••• ${r.accountLast4}` : 'Any'}</td>
-                  <td><Badge>{r.passwordMode}</Badge></td>
+                  <td><Badge>{humanize(r.passwordMode)}</Badge></td>
                   <td><code>{r.maskedHint}</code></td>
                   <td>v{r.keyVersion}</td>
                   <td><StatusPill status={r.locked ? 'FAILED' : (r.lastStatus || 'ACTIVE')} /></td>
@@ -241,9 +245,9 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
                   <td>
                     <div className="inline-actions">
                       {r.locked ? (
-                        <Button size="sm" variant="ghost" onClick={() => unlockMut.mutate(r)}>Unlock</Button>
+                        <Button size="sm" variant="secondary" onClick={() => unlockMut.mutate(r)}>Unlock</Button>
                       ) : null}
-                      <Button size="sm" variant="danger" onClick={() => setDeleteId(r.id)}>Delete</Button>
+                      <Button size="sm" variant="danger-ghost" onClick={() => setDeleteId(r.id)}>Delete</Button>
                     </div>
                   </td>
                 </tr>
@@ -255,6 +259,7 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
 
       {deleteId ? (
         <ConfirmDialog
+          variant="danger"
           title="Delete Bank Statement Password?"
           description="Removes this encrypted password from the vault. Future locked PDFs from this bank will wait for manual entry."
           confirmLabel="Delete"

@@ -1,0 +1,158 @@
+/* Layout helpers used by pages that have not been redesigned yet (Phases 5-7 retire them). */
+@layer components {
+  .tabular {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* A grid's implicit column grows to its widest child and would push the page sideways. */
+  .stack-sm,
+  .stack-md,
+  .stack-lg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stack-sm {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .stack-md {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .stack-lg {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .narrow {
+    max-width: 960px;
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  .flex-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .inline-actions,
+  .inline-form,
+  .backup-actions,
+  .ask-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .inline-form .field,
+  .ask-row .field {
+    flex: 1;
+    min-width: 170px;
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--grid-gap);
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--grid-gap);
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .import-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-3);
+    align-items: start;
+  }
+
+  .muted {
+    color: var(--muted);
+    font-size: var(--text-small-size);
+    margin-top: var(--space-1);
+  }
+
+  .strong {
+    font-weight: var(--weight-semibold);
+  }
+
+  .text-positive,
+  .text-success {
+    color: var(--positive);
+  }
+
+  .text-negative,
+  .text-danger {
+    color: var(--negative);
+  }
+
+  .text-warning {
+    color: var(--warning);
+  }
+
+  .eyebrow {
+    color: var(--brass-text);
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 1040px) {
+    .stat-grid,
+    .grid-4,
+    .import-grid,
+    .form-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .two-col {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .stat-grid,
+    .grid-2,
+    .grid-3,
+    .grid-4,
+    .import-grid,
+    .form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+}

@@ -127,11 +127,11 @@ class PersonalSettingsOwnershipIntegrationTest extends PersonalSettingsOwnership
     try {
       Actor user = newActor();
       JsonNode prefs = fetchData("/api/v1/me/preferences", user.session());
-      assertThat(prefs.get("theme").asText()).isEqualTo("system");
+      assertThat(prefs.get("theme").asText()).isEqualTo("light");
       assertThat(prefs.get("defaultCurrency").asText()).isEqualTo("INR");
       assertThat(prefs.get("timezone").asText()).isEqualTo("Asia/Kolkata");
       assertThat(jdbc.queryForObject("SELECT theme FROM user_preferences WHERE user_id = ?", String.class,
-          user.id())).isEqualTo("system");
+          user.id())).isEqualTo("light");
       // Using the personal endpoints never touches the legacy row.
       assertThat(code(patchMe("preferences", user.session(), Map.of("theme", "light")))).isEqualTo(200);
       assertThat(jdbc.queryForObject("SELECT theme FROM user_preferences WHERE id = 'DEFAULT'", String.class))

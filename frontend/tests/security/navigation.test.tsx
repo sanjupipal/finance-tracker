@@ -1,108 +1,113 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { Navigation } from '../../src/components/layout/Navigation';
+import { AppHeader } from '../../src/components/layout/AppHeader';
 import { DashboardPage } from '../../src/features/dashboard/DashboardPage';
 import { TransactionsPage } from '../../src/features/transactions/TransactionsPage';
 import {
   INBOX_QUIET,
+  accountButton,
+  accountLabels,
   cleanup,
   clickButton,
   findButton,
   hasText,
   installBackend,
   linkHrefs,
+  moreLabels,
+  openAccountMenu,
+  openMore,
+  primaryLabels,
   renderWithProviders,
   settle,
+  stubViewport,
   textOf,
+  utilityLabels,
   waitFor,
 } from './helpers';
 
 afterEach(cleanup);
 
-const PRIMARY = ['Overview', 'Transactions', 'Planning', 'Insights', 'Wealth'];
+const PRIMARY = ['Dashboard', 'Budget', 'Transactions', 'Credit Cards', 'Investments'];
 
-function desktopNavLabels(container: HTMLElement): string[] {
-  return Array.from(container.querySelectorAll('.desktop-nav a')).map((anchor) => anchor.textContent?.trim() ?? '');
-}
-
-function utilityLabels(container: HTMLElement): string[] {
-  return Array.from(container.querySelectorAll('.nav-utilities a')).map((anchor) => anchor.textContent?.trim() ?? '');
-}
-
+/** What the phone bar shows: the primary links it does not hide, then More. */
 function mobileTabLabels(container: HTMLElement): string[] {
-  return Array.from(container.querySelectorAll('.mobile-bottom-nav .mobile-tab')).map(
-    (button) => button.textContent?.trim() ?? '',
-  );
-}
-
-function sheetLabels(container: HTMLElement): string[] {
-  return Array.from(container.querySelectorAll('.mobile-more-sheet .sheet-link')).map(
-    (el) => el.textContent?.replace('→', '').replace('◐', '').trim() ?? '',
+  return Array.from(container.querySelectorAll('nav[aria-label="Primary"] .nav-slot:not(.nav-wide-only)')).map(
+    (slot) => slot.querySelector('.nav-label')?.textContent ?? '',
   );
 }
 
 describe('Navigation', () => {
   it('USER sees the household sections and no assistant, on desktop and in the mobile More sheet', async () => {
     const backend = installBackend({ me: 'USER' });
-    const { container } = await renderWithProviders(<Navigation />, { path: '/' });
-    await waitFor(() => desktopNavLabels(container).length > 0, 'nav items after /me');
+    const desktop = await renderWithProviders(<AppHeader />, { path: '/' });
+    await waitFor(() => primaryLabels(desktop.container).length > 0, 'nav items after /me');
     await settle(backend);
 
-    expect(desktopNavLabels(container)).toEqual(PRIMARY);
+    expect(primaryLabels(desktop.container)).toEqual(PRIMARY);
     // USER may open Settings for their own account; the assistant stays ADMIN-only.
-    expect(utilityLabels(container)).toEqual(['Settings']);
-    expect(utilityLabels(container)).not.toContain('Ask AI');
-    expect(textOf(container, 'Ask AI')).toBeNull();
-    expect(mobileTabLabels(container)).toEqual(['Overview', 'Ledger', 'Plan', 'More']);
+    expect(await accountLabels(desktop.container)).toEqual(['Profile', 'Account settings']);
+    expect(await utilityLabels(desktop.container)).not.toContain('Assistant');
+    await openMore(desktop.container);
+    expect(textOf(desktop.container, 'Assistant')).toBeNull();
+    await desktop.unmount();
 
-    await clickButton(container, 'More');
-    const sheet = sheetLabels(container);
-    expect(sheet).toContain('Financial Insights');
-    expect(sheet).toContain('Investments & Assets');
-    expect(sheet).toContain('Settings & Rules');
-    expect(linkHrefs(container)).toContain('/settings');
-    expect(sheet).not.toContain('AI Financial Assistant');
-    expect(hasText(container, 'AI Financial Assistant')).toBe(false);
-    expect(linkHrefs(container)).not.toContain('/assistant');
+    stubViewport(390);
+    const { container } = await renderWithProviders(<AppHeader />, { path: '/' });
+    await waitFor(() => primaryLabels(container).length > 0, 'nav items after /me');
+    await settle(backend);
+    expect(mobileTabLabels(container)).toEqual(['Dashboard', 'Budget', 'Transactions', 'More']);
+
+    const sheet = await moreLabels(container);
+    const sheetHrefs = linkHrefs(container);
+    expect(sheet).toContain('Insights');
+    expect(sheet).toContain('Investments');
+    expect(sheet).not.toContain('Assistant');
+    expect(hasText(container, 'Assistant')).toBe(false);
+    expect(sheet).not.toContain('Import & sources');
+    expect(sheetHrefs).not.toContain('/transactions?tab=sources');
+
+    const account = await accountLabels(container);
+    expect(account).toContain('Account settings');
+    expect(account).not.toContain('Household settings');
+    expect(hasText(container, 'Household')).toBe(false);
+    expect(linkHrefs(container)).toContain('/settings?section=preferences');
+    expect(linkHrefs(container)).not.toContain('/settings?section=household');
+    expect([...sheetHrefs, ...linkHrefs(container)]).not.toContain('/assistant');
   });
 
-  it('ADMIN sees every section including Ask AI and Settings', async () => {
+  it('ADMIN sees every section including the assistant and household settings', async () => {
     const backend = installBackend({ me: 'ADMIN' });
-    const { container } = await renderWithProviders(<Navigation />, { path: '/' });
-    await waitFor(() => desktopNavLabels(container).length > 0, 'nav items after /me');
+    const { container } = await renderWithProviders(<AppHeader />, { path: '/' });
+    await waitFor(() => primaryLabels(container).length > 0, 'nav items after /me');
     await settle(backend);
 
-    expect(desktopNavLabels(container)).toEqual(PRIMARY);
-    expect(utilityLabels(container)).toEqual(['Ask AI', 'Settings']);
+    expect(primaryLabels(container)).toEqual(PRIMARY);
+    expect(await utilityLabels(container)).toEqual(['Assistant', 'Profile', 'Account settings', 'Household settings']);
 
-    await clickButton(container, 'More');
-    const sheet = sheetLabels(container);
-    expect(sheet).toEqual(expect.arrayContaining([
-      'Financial Insights',
-      'Investments & Assets',
-      'AI Financial Assistant',
-      'Settings & Rules',
-    ]));
-    expect(linkHrefs(container)).toEqual(expect.arrayContaining(['/settings', '/assistant']));
+    const sheet = await moreLabels(container);
+    const sheetHrefs = linkHrefs(container);
+    expect(sheet).toEqual(expect.arrayContaining(['Insights', 'Assistant', 'Import & sources']));
+    await openAccountMenu(container);
+    expect([...sheetHrefs, ...linkHrefs(container)]).toEqual(expect.arrayContaining(['/settings?section=household', '/assistant']));
   });
 
   it.each(['USER', 'ADMIN'])('%s can add a transaction from the header and the mobile FAB', async (role) => {
     const backend = installBackend({ me: role });
-    const { container } = await renderWithProviders(<Navigation />, { path: '/' });
-    await waitFor(() => findButton(container, '+ Add Transaction'), 'add button');
+    const { container } = await renderWithProviders(<AppHeader />, { path: '/' });
+    await waitFor(() => findButton(container, 'Add Income / Expense'), 'add button');
     await settle(backend);
-    expect(container.querySelector('button[aria-label="Add transaction"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-label="Add income / expense"]')).not.toBeNull();
   });
 
   it('shows nothing role-gated for an unrecognised role', async () => {
     const backend = installBackend({ me: 'SUPERUSER' });
-    const { container } = await renderWithProviders(<Navigation />, { path: '/' });
-    await waitFor(() => findButton(container, 'Sign out'), 'nav shell');
+    const { container } = await renderWithProviders(<AppHeader />, { path: '/' });
+    await waitFor(() => accountButton(container), 'nav shell');
     await settle(backend);
-    expect(desktopNavLabels(container)).toEqual([]);
-    expect(utilityLabels(container)).toEqual([]);
-    expect(findButton(container, '+ Add Transaction')).toBeNull();
-    expect(container.querySelector('button[aria-label="Add transaction"]')).toBeNull();
+    expect(primaryLabels(container)).toEqual([]);
+    expect(await utilityLabels(container)).toEqual([]);
+    expect(findButton(container, 'Add Income / Expense')).toBeNull();
+    expect(container.querySelector('button[aria-label="Add income / expense"]')).toBeNull();
     expect(backend.requests.map((request) => request.pathname)).toEqual(['/api/v1/auth/me']);
   });
 });
@@ -113,37 +118,38 @@ describe('Dashboard shortcuts', () => {
   it('USER gets no mailbox shortcut even when the inbox reports mailbox issues', async () => {
     const backend = installBackend({ me: 'USER', fixtures: { '/api/v1/inbox/summary': ATTENTION } });
     const { container } = await renderWithProviders(<DashboardPage />, { path: '/' });
-    await waitFor(() => hasText(container, 'Action Needed'), 'attention banner');
+    await waitFor(() => hasText(container, 'Transactions to review'), 'attention list');
     await settle(backend);
 
     expect(linkHrefs(container)).not.toContain('/transactions?tab=sources');
-    expect(textOf(container, 'Check Mailbox')).toBeNull();
-    expect(hasText(container, 'mailbox sync issue')).toBe(false);
+    expect(textOf(container, 'Open')).toBeNull();
+    expect(hasText(container, 'Mailbox')).toBe(false);
     // Shortcuts the role may use are still offered.
     expect(linkHrefs(container)).toContain('/transactions?tab=review');
-    expect(textOf(container, 'Ask AI')).toBeNull();
-    expect(findButton(container, '+ Add Transaction')).not.toBeNull();
+    expect(textOf(container, 'Ask why')).toBeNull();
+    expect(findButton(container, 'Add expense')).not.toBeNull();
     expect(backend.adminOnly()).toEqual([]);
   });
 
-  it('ADMIN gets the mailbox shortcut and Ask AI', async () => {
+  it('ADMIN gets the mailbox shortcut and Ask why', async () => {
     const backend = installBackend({ me: 'ADMIN', fixtures: { '/api/v1/inbox/summary': ATTENTION } });
     const { container } = await renderWithProviders(<DashboardPage />, { path: '/' });
-    await waitFor(() => hasText(container, 'Action Needed'), 'attention banner');
+    await waitFor(() => hasText(container, 'Mailbox needs attention'), 'attention list');
     await settle(backend);
 
     expect(linkHrefs(container)).toContain('/transactions?tab=sources');
-    expect(textOf(container, 'Check Mailbox')).not.toBeNull();
-    expect(hasText(container, '2 mailbox sync issue(s)')).toBe(true);
-    expect(findButton(container, 'Ask AI')).not.toBeNull();
+    expect(textOf(container, 'Open')).not.toBeNull();
+    const mailbox = textOf(container, 'Mailbox needs attention')?.closest('li');
+    expect(mailbox?.querySelector('.att-count')?.textContent).toBe('2');
+    expect(findButton(container, 'Ask why')).not.toBeNull();
   });
 
-  it('no banner appears when nothing needs attention', async () => {
+  it('no attention rows appear when nothing needs attention', async () => {
     const backend = installBackend({ me: 'ADMIN', fixtures: { '/api/v1/inbox/summary': INBOX_QUIET } });
     const { container } = await renderWithProviders(<DashboardPage />, { path: '/' });
-    await waitFor(() => hasText(container, 'Financial Overview'), 'overview');
+    await waitFor(() => hasText(container, 'Nothing needs your attention'), 'attention list');
     await settle(backend);
-    expect(hasText(container, 'Action Needed')).toBe(false);
+    expect(hasText(container, 'Transactions to review')).toBe(false);
   });
 });
 

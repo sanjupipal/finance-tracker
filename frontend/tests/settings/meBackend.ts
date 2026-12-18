@@ -16,6 +16,7 @@ import {
   ADMIN_ME,
   USER_ME,
   USER_PREFERENCES,
+  alerts,
   installBackend,
   jsonResponse,
   type Backend,
@@ -218,7 +219,7 @@ export function sidebarGroupLabels(container: HTMLElement): string[] {
   );
 }
 
-/** Section buttons inside one sidebar group (the "Overview" button is not in any group). */
+/** Section buttons inside one sidebar group. */
 export function sidebarEntries(container: HTMLElement, group: string): string[] {
   const element = Array.from(sidebar(container)?.querySelectorAll('[role="group"]') ?? []).find(
     (candidate) => candidate.getAttribute('aria-label') === group,
@@ -227,7 +228,7 @@ export function sidebarEntries(container: HTMLElement, group: string): string[] 
 }
 
 export function activeSidebarEntry(container: HTMLElement): string | null {
-  const active = sidebar(container)?.querySelector('button.active');
+  const active = sidebar(container)?.querySelector('button[aria-current="page"]');
   return active?.textContent?.trim() ?? null;
 }
 
@@ -298,7 +299,7 @@ export function toastType(container: HTMLElement): 'success' | 'error' | null {
 }
 
 export function alertTexts(container: HTMLElement): string[] {
-  return Array.from(container.querySelectorAll('[role="alert"]')).map((el) => el.textContent ?? '');
+  return alerts(container).map((el) => el.textContent ?? '');
 }
 
 /** Parsed JSON body of a recorded request. */

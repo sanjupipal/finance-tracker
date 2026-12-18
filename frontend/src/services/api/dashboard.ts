@@ -8,6 +8,7 @@ import type {
   GoalSummary,
   InboxSummary,
   NetWorthSummary,
+  SafeToSpendResult,
   TransactionResponse,
 } from '../../types/domain';
 
@@ -67,13 +68,25 @@ export function loadDashboard(yearMonth = currentYearMonth()): Promise<Dashboard
   );
 }
 
-export function loadDashboardOverview(params: {
+export interface OverviewParams {
   periodType?: string;
   value?: string;
   fromDate?: string;
   toDate?: string;
   personId?: string;
-}): Promise<DashboardOverview> {
+}
+
+/** Query keys shared by every screen that reads these endpoints. */
+export const dashboardKeys = {
+  overview: (p: OverviewParams) =>
+    ['dashboard', 'overview', p.periodType ?? '', p.value ?? '', p.fromDate ?? '', p.toDate ?? '', p.personId ?? 'ALL'] as const,
+  inbox: ['inbox-summary'] as const,
+  /** Same shape as the Budget page, which shares the cache entry. */
+  budgets: (yearMonth: string) => ['budgets', yearMonth] as const,
+  creditCards: ['credit-cards'] as const,
+};
+
+export function loadDashboardOverview(params: OverviewParams): Promise<DashboardOverview> {
   const qs = new URLSearchParams();
   if (params.periodType) qs.set('periodType', params.periodType);
   if (params.value) qs.set('value', params.value);
@@ -96,6 +109,10 @@ export function updateAccountBalance(
 export function getNetWorth(personId?: string): Promise<NetWorthSummary> {
   const qs = personId && personId !== 'ALL' ? `?personId=${encodeURIComponent(personId)}` : '';
   return getJson<NetWorthSummary>(`/api/v1/net-worth${qs}`);
+}
+
+export function getSafeToSpend(): Promise<SafeToSpendResult> {
+  return getJson<SafeToSpendResult>('/api/v1/dashboard/safe-to-spend');
 }
 
 export function getInboxSummary(): Promise<InboxSummary> {

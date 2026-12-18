@@ -1,0 +1,8 @@
+/* Insights page. The chart itself is styled with the other charts (components/charts.css). */
+@layer features {
+  .insights-trend {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}

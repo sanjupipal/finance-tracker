@@ -44,7 +44,7 @@ class SettingsPreferencesAndSecurityTest extends OwnedDataTestSupport {
         assertTrue(saved.reducedMotion());
 
         PreferencesDto reset = mePreferences.reset(testUserId);
-        assertEquals("system", reset.theme());
+        assertEquals("light", reset.theme());
         assertEquals("INR", reset.defaultCurrency());
 
         HouseholdPreference badBudget = prefService.getHouseholdPreferences();

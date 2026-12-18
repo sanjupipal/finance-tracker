@@ -1,0 +1,39 @@
+/* Assistant page (IMPLEMENTATION_PLAN Phase 7, agent S). */
+@layer features {
+  .assistant-page h2.eyebrow {
+    margin: 0;
+  }
+
+  .assistant-log {
+    max-height: 520px;
+    overflow-y: auto;
+    padding: var(--space-1) 0;
+  }
+
+  .assistant-message {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .assistant-question {
+    border-color: var(--brass);
+  }
+
+  .assistant-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .assistant-metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
+  }
+
+  .assistant-source {
+    width: 100%;
+    text-align: left;
+  }
+}

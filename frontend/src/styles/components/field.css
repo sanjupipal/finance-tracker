@@ -1,0 +1,127 @@
+@layer components {
+  .field {
+    width: 100%;
+    min-height: var(--control-md);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--text-input-size);
+    line-height: var(--text-input-line);
+  }
+
+  :root[data-theme="dark"] .field {
+    background: var(--surface-sunken);
+  }
+
+  .field:focus-visible {
+    border-color: var(--focus);
+  }
+
+  .field[aria-invalid="true"] {
+    border-color: var(--negative);
+  }
+
+  .textarea {
+    resize: vertical;
+  }
+
+  .field-label {
+    display: block;
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+    font-weight: var(--weight-semibold);
+    color: var(--ink-2);
+    margin-bottom: var(--space-1);
+  }
+
+  .field-error {
+    display: block;
+    margin-top: var(--space-1);
+    color: var(--negative);
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+    font-weight: var(--weight-semibold);
+  }
+
+  .field-hint {
+    display: block;
+    margin-top: var(--space-1);
+    color: var(--muted);
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+  }
+
+  .checkbox,
+  .chip-check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-height);
+  }
+
+  .checkbox input,
+  .chip-check input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  /* A bare row checkbox: the label around it is the target. */
+  .select-hit {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-sm);
+    min-height: var(--control-sm);
+  }
+
+  .select-hit input {
+    width: 18px;
+    height: 18px;
+  }
+
+  input[type="file"] {
+    min-height: var(--control-height);
+  }
+
+  .money-input {
+    display: flex;
+    align-items: center;
+    position: relative;
+  }
+
+  .money-prefix {
+    position: absolute;
+    left: var(--space-3);
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .money-input .field {
+    padding-left: var(--space-8);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  @media (max-width: 767px) {
+    .select-hit {
+      min-width: var(--control-touch);
+      min-height: var(--control-touch);
+    }
+
+    .field {
+      min-height: var(--control-touch);
+    }
+  }
+
+  @media (max-width: 768px) {
+    input,
+    select,
+    textarea,
+    .field {
+      font-size: var(--text-input-size) !important;
+    }
+  }
+}

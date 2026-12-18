@@ -93,7 +93,7 @@ export function ProfileSection({ onNotify }: Props) {
                 aria-describedby="profile-email-help"
               />
             </FormField>
-            <p id="profile-email-help" className="muted" style={{ margin: '4px 0 0', fontSize: 11.5 }}>
+            <p id="profile-email-help" className="field-hint">
               Email changes require verification and aren&apos;t supported yet
             </p>
           </div>
@@ -112,7 +112,7 @@ export function ProfileSection({ onNotify }: Props) {
         </div>
 
         <PermissionGuard permission="profile.update.self">
-          <div className="inline-actions" style={{ marginTop: 18 }}>
+          <div className="inline-actions settings-actions">
             <Button type="submit" disabled={!dirty || Boolean(error) || saveMut.isPending}>
               {saveMut.isPending ? 'Saving...' : 'Save Profile'}
             </Button>

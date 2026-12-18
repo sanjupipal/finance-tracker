@@ -29,6 +29,10 @@ import {
 afterEach(cleanup);
 
 const PATH = '/api/v1/me/notification-preferences';
+const SAVE = 'Save notifications';
+const saveButton = (container: HTMLElement) => findButton(container, SAVE);
+const saveButtons = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll('button')).filter((button) => /^Save/.test(button.textContent ?? ''));
 const row = (container: HTMLElement, key: string) =>
   container.querySelector<HTMLElement>(`[data-alert-key="${key}"]`) as HTMLElement;
 const cardTitles = (container: HTMLElement) =>
@@ -96,13 +100,14 @@ describe('Notifications section: editing one alert', () => {
   it('toggling one alert PATCHes only that alert with only the changed field', async () => {
     const { backend, state, mounted } = await openNotifications();
     const target = row(mounted.container, 'budget_threshold');
-    expect(findButton(target, 'Save')?.disabled).toBe(true);
+    expect(saveButtons(mounted.container)).toHaveLength(1); // one Save for the whole page
+    expect(saveButton(mounted.container)?.disabled).toBe(true);
     await toggle(checkboxByAria(target, 'Budget threshold active'));
-    expect(findButton(target, 'Save')?.disabled).toBe(false);
+    expect(saveButton(mounted.container)?.disabled).toBe(false);
     // The other alerts are untouched and still pristine.
-    expect(findButton(row(mounted.container, 'bill_due'), 'Save')?.disabled).toBe(true);
+    expect(hasText(mounted.container, '1 unsaved change')).toBe(true);
 
-    await clickButton(target, 'Save');
+    await clickButton(mounted.container, SAVE);
     await waitFor(() => toastText(mounted.container), 'toast');
     await settle(backend);
 
@@ -115,7 +120,7 @@ describe('Notifications section: editing one alert', () => {
     expect(toastText(mounted.container)).toContain('"Budget threshold" alert saved.');
     expect(toastType(mounted.container)).toBe('success');
     expect(checkboxByAria(row(mounted.container, 'budget_threshold'), 'Budget threshold active').checked).toBe(false);
-    expect(findButton(row(mounted.container, 'budget_threshold'), 'Save')?.disabled).toBe(true);
+    expect(saveButton(mounted.container)?.disabled).toBe(true);
     expect(backend.find(PATH, 'GET')).toHaveLength(1); // the list is updated in place, not refetched
   });
 
@@ -127,7 +132,7 @@ describe('Notifications section: editing one alert', () => {
     await toggle(checkboxByAria(target, 'Bill due reminder email'));
     await typeInto(control(target, 'Bill due reminder quiet hours start'), '22:00');
     await typeInto(control(target, 'Bill due reminder quiet hours end'), '07:30');
-    await clickButton(target, 'Save');
+    await clickButton(mounted.container, SAVE);
     await settle(backend);
 
     const [patch] = backend.requests.filter((r) => r.method === 'PATCH');
@@ -141,11 +146,11 @@ describe('Notifications section: editing one alert', () => {
     });
   });
 
-  it('Cancel reverts the row and sends nothing', async () => {
+  it('Cancel reverts every edit and sends nothing', async () => {
     const { backend, mounted } = await openNotifications();
     const target = row(mounted.container, 'budget_threshold');
     await toggle(checkboxByAria(target, 'Budget threshold in-app'));
-    await clickButton(target, 'Cancel');
+    await clickButton(mounted.container, 'Cancel');
     expect(checkboxByAria(row(mounted.container, 'budget_threshold'), 'Budget threshold in-app').checked).toBe(true);
     await settle(backend);
     expect(backend.requests.filter((r) => r.method === 'PATCH')).toEqual([]);
@@ -157,10 +162,10 @@ describe('Notifications section: editing one alert', () => {
     for (const bad of ['-5', '12.345', '']) {
       await typeInto(control(target, 'Budget threshold threshold'), bad);
       expect(hasText(row(mounted.container, 'budget_threshold'), 'Enter a number of 0 or more with at most 2 decimals.')).toBe(true);
-      expect(findButton(row(mounted.container, 'budget_threshold'), 'Save')?.disabled).toBe(true);
+      expect(saveButton(mounted.container)?.disabled).toBe(true);
     }
     await typeInto(control(target, 'Budget threshold threshold'), '95.5');
-    expect(findButton(row(mounted.container, 'budget_threshold'), 'Save')?.disabled).toBe(false);
+    expect(saveButton(mounted.container)?.disabled).toBe(false);
     await settle(backend);
     expect(backend.requests.filter((r) => r.method === 'PATCH')).toEqual([]);
   });
@@ -175,7 +180,7 @@ describe('Notifications section: server failures', () => {
     );
     const target = row(mounted.container, 'budget_threshold');
     await toggle(checkboxByAria(target, 'Budget threshold active'));
-    await clickButton(target, 'Save');
+    await clickButton(mounted.container, SAVE);
     await waitFor(() => toastText(mounted.container), 'error toast');
     await settle(backend);
 
@@ -185,10 +190,10 @@ describe('Notifications section: server failures', () => {
     expect(mounted.client.getQueryData(['me', 'notification-preferences'])).toEqual(original);
     expect(keysIn(mounted.container)).toEqual(['budget_threshold', 'bill_due', 'large_transaction']);
     expect(checkboxByAria(row(mounted.container, 'budget_threshold'), 'Budget threshold active').checked).toBe(false);
-    expect(findButton(row(mounted.container, 'budget_threshold'), 'Save')?.disabled).toBe(false);
+    expect(saveButton(mounted.container)?.disabled).toBe(false);
 
     // Cancel returns to the server's value, and the other rows were never affected.
-    await clickButton(row(mounted.container, 'budget_threshold'), 'Cancel');
+    await clickButton(mounted.container, 'Cancel');
     expect(checkboxByAria(row(mounted.container, 'budget_threshold'), 'Budget threshold active').checked).toBe(true);
     expect(checkboxByAria(row(mounted.container, 'bill_due'), 'Bill due reminder active').checked).toBe(true);
   });
@@ -200,19 +205,26 @@ describe('Notifications section: server failures', () => {
     );
     const target = row(mounted.container, 'large_transaction');
     await toggle(checkboxByAria(target, 'Large transaction email'));
-    await clickButton(target, 'Save');
+    await clickButton(mounted.container, SAVE);
     await waitFor(() => toastText(mounted.container), 'error toast');
     expect(toastType(mounted.container)).toBe('error');
     expect(keysIn(mounted.container)).toHaveLength(3);
   });
 
-  it('a successful save for one row does not wipe an unsaved draft in another row', async () => {
-    const { backend, mounted } = await openNotifications();
+  it('a partial failure saves the other alerts and keeps only the failed draft', async () => {
+    const { backend, state, mounted } = await openNotifications();
+    backend.setRoute(`PATCH ${PATH}/bill_due`, () => errorResponse(500, 'x', `${PATH}/bill_due`));
     await toggle(checkboxByAria(row(mounted.container, 'bill_due'), 'Bill due reminder in-app'));
     await toggle(checkboxByAria(row(mounted.container, 'budget_threshold'), 'Budget threshold email'));
-    await clickButton(row(mounted.container, 'budget_threshold'), 'Save');
+    await clickButton(mounted.container, SAVE);
+    await waitFor(() => toastText(mounted.container), 'toast');
     await settle(backend);
+
+    expect(toastType(mounted.container)).toBe('error');
+    expect(toastText(mounted.container)).toContain('1 saved, 1 not saved.');
+    expect(state.notifications.find((n) => n.alertKey === 'budget_threshold')?.emailEnabled).toBe(true);
     expect(checkboxByAria(row(mounted.container, 'bill_due'), 'Bill due reminder in-app').checked).toBe(false);
-    expect(findButton(row(mounted.container, 'bill_due'), 'Save')?.disabled).toBe(false);
+    expect(hasText(mounted.container, '1 unsaved change')).toBe(true);
+    expect(saveButton(mounted.container)?.disabled).toBe(false);
   });
 });

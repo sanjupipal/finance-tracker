@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ReactNode } from 'react';
+import { act, type ReactNode } from 'react';
 import { useAuth, type AuthUser } from '../../src/context/AuthContext';
 import { AccountsPanel } from '../../src/features/wealth/AccountsPanel';
 import { LedgerPanel } from '../../src/features/transactions/LedgerPanel';
@@ -250,7 +250,7 @@ describe('AccountsPanel', () => {
 
     const labels = buttonLabels(container);
     expect(labels).toContain('Add Account');
-    expect(labels).toContain('Quick Balance');
+    expect(labels).toContain('Update balance');
     expect(labels).not.toContain('Edit');
     expect(labels).not.toContain('Archive');
     expect(backend.adminOnly()).toEqual([]);
@@ -263,7 +263,7 @@ describe('AccountsPanel', () => {
     await settle(backend);
 
     const labels = buttonLabels(container);
-    expect(labels).toEqual(expect.arrayContaining(['Add Account', 'Quick Balance', 'Edit', 'Archive']));
+    expect(labels).toEqual(expect.arrayContaining(['Add Account', 'Update balance', 'Edit', 'Archive']));
     await clickButton(container, 'Edit');
     expect(hasText(container, 'Edit Account: HDFC Savings')).toBe(true);
     expect(findButton(container, 'Update Account')).not.toBeNull();
@@ -277,7 +277,7 @@ describe('AccountsPanel', () => {
     await settle(backend);
 
     const labels = buttonLabels(container);
-    for (const forbidden of ['Add Account', 'Quick Balance', 'Edit', 'Archive']) {
+    for (const forbidden of ['Add Account', 'Update balance', 'Edit', 'Archive']) {
       expect(labels, `unexpected "${forbidden}"`).not.toContain(forbidden);
     }
   });
@@ -295,38 +295,72 @@ describe('LedgerPanel', () => {
     '/api/v1/settings/accounts': ACCOUNTS,
   };
 
+  const selectAll = (c: HTMLElement) =>
+    c.querySelector<HTMLInputElement>('input[aria-label="Select all rows shown"]');
+
+  async function selectEveryRow(c: HTMLElement) {
+    await act(async () => {
+      selectAll(c)!.click();
+    });
+  }
+
+  /** The per-row overflow menu, when the session may do anything with a row. */
+  async function openRowMenu(c: HTMLElement) {
+    const trigger = c.querySelector<HTMLButtonElement>('button[aria-label^="Actions for"]');
+    if (trigger) {
+      await act(async () => {
+        trigger.click();
+      });
+    }
+    return trigger;
+  }
+
+  /** The ledger's own "add" control is in the empty state; the global one lives in the header. */
+  async function renderEmptyLedger() {
+    await cleanup();
+    const backend = installBackend({ me: 'USER', fixtures: { ...fixtures, '/api/v1/transactions': [] } });
+    const { container } = await renderWithProviders(<LedgerPanel />);
+    await waitFor(() => hasText(container, 'No transactions yet'), 'empty ledger');
+    await settle(backend);
+    return container;
+  }
+
   it('USER (holds transactions.create/update/delete) sees add, delete and bulk controls', async () => {
     const backend = installBackend({ me: 'USER', fixtures });
     const { container } = await renderWithProviders(<LedgerPanel />);
-    await waitFor(() => findButton(container, 'Select All (2)'), 'select-all button');
+    await waitFor(() => selectAll(container), 'select-all checkbox');
     await settle(backend);
 
-    expect(findButton(container, '+ Add Transaction')).not.toBeNull();
+    await openRowMenu(container);
     expect(findButton(container, 'Delete')).not.toBeNull();
-    await clickButton(container, 'Select All (2)');
+    await selectEveryRow(container);
     const bulk = container.querySelector<HTMLElement>('.bulk-bar');
     expect(bulk).not.toBeNull();
     expect(findButton(bulk as HTMLElement, 'Confirm')).not.toBeNull();
     expect(findButton(bulk as HTMLElement, 'Delete')).not.toBeNull();
     expect(backend.adminOnly()).toEqual([]);
+
+    expect(findButton(await renderEmptyLedger(), 'Add transaction')).not.toBeNull();
   });
 
   it('a session with an unrecognised role gets no create, delete or bulk-mutation controls', async () => {
     const backend = installBackend({ me: 'USER', fixtures });
     overrideSession('SUPERUSER');
     const { container } = await renderWithProviders(<LedgerPanel />);
-    await waitFor(() => findButton(container, 'Select All (2)'), 'select-all button');
+    await waitFor(() => selectAll(container), 'select-all checkbox');
     await settle(backend);
 
-    expect(findButton(container, '+ Add Transaction')).toBeNull();
+    expect(await openRowMenu(container)).toBeNull();
     expect(findButton(container, 'Delete')).toBeNull();
 
-    await clickButton(container, 'Select All (2)');
+    await selectEveryRow(container);
     const bulk = container.querySelector<HTMLElement>('.bulk-bar');
     expect(bulk).not.toBeNull();
     for (const forbidden of ['Confirm', 'Delete', 'Categorize', 'Set Type']) {
       expect(findButton(bulk as HTMLElement, forbidden), `unexpected bulk "${forbidden}"`).toBeNull();
     }
     expect(bulk?.querySelector('select')).toBeNull();
+
+    expect(findButton(await renderEmptyLedger(), 'Add transaction')).toBeNull();
   });
 });

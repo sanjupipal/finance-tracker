@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import {
   getPreferences,
   patchPreferences,
@@ -21,17 +30,75 @@ interface UserPreferencesContextValue {
 
 const UserPreferencesContext = createContext<UserPreferencesContextValue | undefined>(undefined);
 
-function applyDocumentPrefs(prefs: PreferencesDto) {
+export type ThemePreference = 'light' | 'dark' | 'system';
+
+/** Pre-paint cache read by `public/theme-init.js`. `owner` keeps one user's look from reaching another. */
+export const LOOK_CACHE_KEY = 'finance-tracker-look';
+
+interface CachedLook {
+  owner: string;
+  theme: ThemePreference;
+  density: string;
+  motion: string;
+  contrast: string;
+}
+
+function readCachedLook(): CachedLook | null {
+  try {
+    return JSON.parse(window.localStorage.getItem(LOOK_CACHE_KEY) ?? 'null') as CachedLook | null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedLook(look: CachedLook | null) {
+  try {
+    if (look) window.localStorage.setItem(LOOK_CACHE_KEY, JSON.stringify(look));
+    else window.localStorage.removeItem(LOOK_CACHE_KEY);
+  } catch {
+    // Storage can be unavailable (private mode); only the first paint is affected.
+  }
+}
+
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
+function prefersDark(): boolean {
+  return typeof window !== 'undefined' && Boolean(window.matchMedia?.(DARK_QUERY).matches);
+}
+
+function subscribeToColorScheme(onChange: () => void): () => void {
+  const mq = typeof window !== 'undefined' ? window.matchMedia?.(DARK_QUERY) : undefined;
+  mq?.addEventListener?.('change', onChange);
+  return () => mq?.removeEventListener?.('change', onChange);
+}
+
+function documentTheme(): string | null {
+  return typeof document === 'undefined' ? null : document.documentElement.getAttribute('data-theme');
+}
+
+function subscribeToDocumentTheme(onChange: () => void): () => void {
+  if (typeof MutationObserver === 'undefined') return () => undefined;
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  return () => observer.disconnect();
+}
+
+function applyDocumentPrefs(prefs: PreferencesDto, owner: string) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  let effectiveTheme = prefs.theme || 'system';
-  if (effectiveTheme === 'system' && typeof window !== 'undefined' && window.matchMedia) {
-    effectiveTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  const theme = (prefs.theme || 'light') as ThemePreference;
+  let effectiveTheme: string = theme;
+  if (theme === 'system' && typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    effectiveTheme = prefersDark() ? 'dark' : 'light';
   }
+  const density = prefs.layoutDensity || 'comfortable';
+  const motion = prefs.reducedMotion ? 'reduced' : 'normal';
+  const contrast = prefs.highContrast ? 'high' : 'normal';
   root.setAttribute('data-theme', effectiveTheme);
-  root.setAttribute('data-density', prefs.layoutDensity || 'comfortable');
-  root.setAttribute('data-motion', prefs.reducedMotion ? 'reduced' : 'normal');
-  root.setAttribute('data-contrast', prefs.highContrast ? 'high' : 'normal');
+  root.setAttribute('data-density', density);
+  root.setAttribute('data-motion', motion);
+  root.setAttribute('data-contrast', contrast);
+  writeCachedLook({ owner, theme, density, motion, contrast });
   applyFormatPreferences({
     currency: prefs.defaultCurrency,
     currencyDisplayStyle: prefs.currencyDisplayStyle,
@@ -46,6 +113,7 @@ function resetDocumentPrefs() {
     const root = document.documentElement;
     ['data-theme', 'data-density', 'data-motion', 'data-contrast'].forEach((attr) => root.removeAttribute(attr));
   }
+  writeCachedLook(null);
   applyFormatPreferences({
     currency: 'INR',
     currencyDisplayStyle: 'SYMBOL',
@@ -56,7 +124,7 @@ function resetDocumentPrefs() {
 }
 
 export function UserPreferencesProvider({ children }: { children: ReactNode }) {
-  const { isReady, can } = useAuthorization();
+  const { status, isReady, can } = useAuthorization();
   const { user } = useAuth();
   // Personal preferences (`/api/v1/me/preferences`): never request them for anonymous visitors,
   // while the session is loading, or for a role that does not hold the capability.
@@ -80,7 +148,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
       const p = await getPreferences();
       if (activeKey.current !== key) return;
       setLoaded({ key, preferences: p });
-      applyDocumentPrefs(p);
+      applyDocumentPrefs(p, key);
     } catch {
       // Graceful fallback before backend boot / unit test mock
     } finally {
@@ -89,23 +157,26 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Until the session is known, keep the look `theme-init.js` painted.
+    if (status === 'loading') return;
     if (sessionKey === null) {
       // Session ended or changed: drop the previous user's preferences and fall back to defaults.
       setLoaded(null);
       resetDocumentPrefs();
       return;
     }
+    // A look cached for someone else (or none) is discarded before this user's preferences arrive.
+    if (readCachedLook()?.owner !== sessionKey) resetDocumentPrefs();
     void refreshPreferences();
-  }, [sessionKey, refreshPreferences]);
+  }, [status, sessionKey, refreshPreferences]);
 
   useEffect(() => {
     if (!preferences || preferences.theme !== 'system' || typeof window === 'undefined' || !window.matchMedia) {
       return;
     }
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = () => applyDocumentPrefs(preferences);
-    mq.addEventListener?.('change', handler);
-    return () => mq.removeEventListener?.('change', handler);
+    const key = activeKey.current;
+    if (key === null) return;
+    return subscribeToColorScheme(() => applyDocumentPrefs(preferences, key));
   }, [preferences]);
 
   const updatePreferences = useCallback(async (next: PreferencesPatch) => {
@@ -115,7 +186,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     // (or cache) a response under a different session.
     if (key !== null && activeKey.current === key) {
       setLoaded({ key, preferences: saved });
-      applyDocumentPrefs(saved);
+      applyDocumentPrefs(saved, key);
     }
     return saved;
   }, []);
@@ -125,7 +196,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     const reset = await resetPreferencesRequest();
     if (key !== null && activeKey.current === key) {
       setLoaded({ key, preferences: reset });
-      applyDocumentPrefs(reset);
+      applyDocumentPrefs(reset, key);
     }
     return reset;
   }, []);
@@ -145,4 +216,30 @@ export function useUserPreferences() {
     throw new Error('useUserPreferences must be used within UserPreferencesProvider');
   }
   return ctx;
+}
+
+/**
+ * The one way components read or change the theme. The server preference is the owner: a change is
+ * applied (and cached) only once the server has accepted it.
+ */
+export function useTheme() {
+  const { preferences, updatePreferences } = useUserPreferences();
+  const systemDark = useSyncExternalStore(subscribeToColorScheme, prefersDark, () => false);
+  // Until the preferences arrive, report what is on screen (painted by `theme-init.js`).
+  const painted = useSyncExternalStore(subscribeToDocumentTheme, documentTheme, () => null);
+  const preference = (preferences?.theme ?? painted ?? 'light') as ThemePreference;
+  const theme: 'light' | 'dark' = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
+
+  const setTheme = useCallback(
+    async (next: ThemePreference) => {
+      await updatePreferences({ theme: next });
+    },
+    [updatePreferences],
+  );
+  const toggleTheme = useCallback(() => {
+    // A failed save leaves the current theme in place, which is the visible outcome.
+    void setTheme(theme === 'dark' ? 'light' : 'dark').catch(() => undefined);
+  }, [setTheme, theme]);
+
+  return { preference, theme, setTheme, toggleTheme };
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -9,52 +9,130 @@ import {
   loadInvestments,
   updateInvestment,
 } from '../../services/api/investments';
-import {
-  Badge,
-  Button,
-  Card,
-  ConfirmDialog,
-  EmptyState,
-  ErrorState,
-  FinancialSummaryCard,
-  LoadingState,
-  Toast,
-} from '../../components/common/ui';
-import { FormField, Input, Select } from '../../components/common/FormInput';
+import { Amount } from '../../components/ui/Amount';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { DataTable, type Column } from '../../components/ui/DataTable';
+import { DateText } from '../../components/ui/DateText';
+import { ConfirmDialog, Drawer } from '../../components/ui/Dialog';
+import { EmptyState, ErrorState, LoadingState, WidgetError } from '../../components/ui/Feedback';
+import { Field, Input, MoneyInput, Select } from '../../components/ui/Form';
+import { FinancialSummaryCard, MetricCard } from '../../components/ui/MetricCard';
+import { Badge, labelFor } from '../../components/ui/StatusPill';
+import { Toast } from '../../components/ui/Toast';
+import { zodResolver } from '../../components/ui/zodResolver';
 import { useToast } from '../../hooks';
-import { formatINR } from '../../utils/format';
-import { PermissionGuard } from '../../security/PermissionGuard';
-import type { InvestmentView } from '../../types/domain';
+import { formatAmount } from '../../lib/format/amount';
+import { formatShortDate } from '../../lib/format/date';
+import { localDateISO } from '../../lib/format/localDate';
+import { useAuthorization } from '../../security/useAuthorization';
+import type { InvestmentView, Person } from '../../types/domain';
+import { positiveAmount, sumMoney } from '../planning/money';
+
+const ASSET_TYPES = ['MUTUAL_FUND', 'SIP', 'GOLD', 'STOCKS', 'RETIREMENT'];
+const typeLabel = (type: string) => (type === 'SIP' ? 'SIP' : labelFor(type));
 
 const schema = z.object({
-  name: z.string().min(1, 'Name is required'),
+  name: z.string().trim().min(1, 'Enter a name.'),
   type: z.string().min(1),
-  contributionAmount: z.string().min(1, 'Amount is required').refine((v) => Number(v) > 0, 'Enter an amount greater than 0'),
-  investmentDate: z.string().min(1, 'Date is required'),
-  personId: z.string().optional(),
-  notes: z.string().optional(),
+  contributionAmount: positiveAmount,
+  investmentDate: z.string().min(1, 'Choose a date.'),
+  personId: z.string(),
+  notes: z.string(),
 });
 type FormData = z.infer<typeof schema>;
+
+function InvestmentDrawer({
+  editing,
+  persons,
+  saving,
+  onClose,
+  onSave,
+}: {
+  editing: InvestmentView | null;
+  persons: Person[];
+  saving: boolean;
+  onClose: () => void;
+  onSave: (values: FormData) => void;
+}) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<FormData>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      name: editing?.name ?? '',
+      type: editing?.type ?? 'MUTUAL_FUND',
+      contributionAmount: editing ? String(editing.contributionAmount) : '',
+      investmentDate: editing?.investmentDate ?? localDateISO(),
+      personId: editing?.personId ?? '',
+      notes: editing?.notes ?? '',
+    },
+  });
+  return (
+    <Drawer title={editing ? `Edit investment: ${editing.name}` : 'Add investment'} onClose={onClose}>
+      <form className="stack-md" onSubmit={handleSubmit(onSave)} noValidate>
+        <Field label="Instrument or fund name" required error={errors.name?.message}>
+          <Input {...register('name')} />
+        </Field>
+        <Field label="Asset type">
+          <Select {...register('type')}>
+            {ASSET_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {typeLabel(type)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Amount contributed" required error={errors.contributionAmount?.message}>
+          <MoneyInput {...register('contributionAmount')} />
+        </Field>
+        <Field label="Date" required error={errors.investmentDate?.message}>
+          <Input type="date" {...register('investmentDate')} />
+        </Field>
+        <Field label="Investor">
+          <Select {...register('personId')}>
+            <option value="">Shared / Household</option>
+            {persons.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Notes" hint="Optional">
+          <Input {...register('notes')} />
+        </Field>
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={saving}>
+            {editing ? 'Update investment' : 'Save investment'}
+          </Button>
+        </div>
+      </form>
+    </Drawer>
+  );
+}
 
 export function InvestmentsPanel() {
   const client = useQueryClient();
   const { toast, show, clear } = useToast();
-  const [editing, setEditing] = useState<InvestmentView | null>(null);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const canManage = useAuthorization().can('investments.manage');
+  const [form, setForm] = useState<{ editing: InvestmentView | null } | null>(null);
+  const [deleting, setDeleting] = useState<InvestmentView | null>(null);
 
   const query = useQuery({ queryKey: ['investments'], queryFn: loadInvestments });
   const allocationQuery = useQuery({ queryKey: ['investment-allocation'], queryFn: getAssetAllocation });
 
-  const today = new Date().toISOString().slice(0, 10);
-  const form = useForm<FormData>({ defaultValues: { type: 'MUTUAL_FUND', investmentDate: today } });
-
   const invalidateAll = async () => {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: ['investments'] }),
-      client.invalidateQueries({ queryKey: ['investment-allocation'] }),
-      client.invalidateQueries({ queryKey: ['net-worth'] }),
-      client.invalidateQueries({ queryKey: ['dashboard'] }),
-    ]);
+    await Promise.all(
+      ['investments', 'investment-allocation', 'net-worth', 'dashboard'].map((key) =>
+        client.invalidateQueries({ queryKey: [key] }),
+      ),
+    );
   };
 
   const saveMut = useMutation({
@@ -67,13 +145,13 @@ export function InvestmentsPanel() {
         personId: values.personId || undefined,
         notes: values.notes || undefined,
       };
-      return editing?.id ? updateInvestment(editing.id, payload) : createInvestment(payload);
+      return form?.editing?.id ? updateInvestment(form.editing.id, payload) : createInvestment(payload);
     },
     onSuccess: async () => {
+      const edited = Boolean(form?.editing);
+      setForm(null);
       await invalidateAll();
-      setEditing(null);
-      form.reset({ name: '', type: 'MUTUAL_FUND', contributionAmount: '', investmentDate: today, personId: '', notes: '' });
-      show(editing ? 'Investment updated.' : 'Investment recorded.');
+      show(edited ? 'Investment updated.' : 'Investment recorded.');
     },
     onError: (e: Error) => show(e.message, 'error'),
   });
@@ -81,12 +159,12 @@ export function InvestmentsPanel() {
   const deleteMut = useMutation({
     mutationFn: (id: string) => deleteInvestment(id),
     onSuccess: async () => {
-      setDeleteId(null);
+      setDeleting(null);
       await invalidateAll();
       show('Investment deleted.');
     },
     onError: (e: Error) => {
-      setDeleteId(null);
+      setDeleting(null);
       show(e.message, 'error');
     },
   });
@@ -97,178 +175,119 @@ export function InvestmentsPanel() {
   }
 
   const { rows, persons } = query.data;
-  const totalInvested = rows.reduce((sum, r) => sum + Number(r.contributionAmount || 0), 0);
+  const investor = (r: InvestmentView) => persons.find((p) => p.id === r.personId)?.name || 'Household';
+  const label = (r: InvestmentView) =>
+    `${r.name}, ${formatAmount(r.contributionAmount, { precision: 'paise' })}, ${formatShortDate(r.investmentDate)}`;
 
-  const submit = (values: FormData) => {
-    const parsed = schema.safeParse(values);
-    if (!parsed.success) {
-      show(parsed.error.issues[0]?.message || 'Check the form.', 'error');
-      return;
-    }
-    saveMut.mutate(parsed.data);
-  };
-
-  const startEdit = (row: InvestmentView) => {
-    setEditing(row);
-    form.reset({
-      name: row.name,
-      type: row.type,
-      contributionAmount: String(row.contributionAmount),
-      investmentDate: row.investmentDate,
-      personId: row.personId || '',
-      notes: row.notes || '',
-    });
-  };
+  const columns: Column<InvestmentView>[] = [
+    {
+      id: 'name',
+      header: 'Name',
+      sortValue: (r) => r.name,
+      cell: (r) => (
+        <>
+          <span className="cell-title">{r.name}</span>
+          {r.notes ? <span className="cell-meta">{r.notes}</span> : null}
+        </>
+      ),
+    },
+    { id: 'date', header: 'Date', sortValue: (r) => r.investmentDate, cell: (r) => <DateText value={r.investmentDate} /> },
+    { id: 'type', header: 'Type', cell: (r) => <Badge>{typeLabel(r.type)}</Badge> },
+    { id: 'investor', header: 'Investor', cell: investor },
+    {
+      id: 'amount',
+      header: 'Amount',
+      align: 'end',
+      sortValue: (r) => r.contributionAmount,
+      cell: (r) => <Amount value={r.contributionAmount} precision="paise" />,
+    },
+  ];
 
   return (
-    <div className="stack-lg">
-      <div className="stat-grid">
-        <FinancialSummaryCard
-          eyebrow="Total Invested Principal"
-          value={formatINR(totalInvested)}
-          tone="positive"
-          subtitle="Cost-basis contributions (no synthetic returns)"
-        />
-        <FinancialSummaryCard eyebrow="Recorded Contributions" value={String(rows.length)} subtitle="Across SIPs, funds, gold & stocks" />
+    <div className="wealth stack-lg">
+      <div className="page-toolbar">
+        <span className="muted">SIPs, funds, gold, stocks and retirement contributions.</span>
+        {canManage ? <Button onClick={() => setForm({ editing: null })}>Add investment</Button> : null}
       </div>
 
-      <Card>
-        <div className="section-heading">
-          <h2>Asset Allocation (Cost Basis)</h2>
-          <span>{allocationQuery.data?.length || 0} asset class(es)</span>
-        </div>
-        {allocationQuery.isError ? (
-          <ErrorState message="Unable to load asset allocation." onRetry={() => allocationQuery.refetch()} />
-        ) : allocationQuery.data && allocationQuery.data.length > 0 ? (
-          <div className="grid-2 tabular">
+      <div className="stat-grid">
+        <MetricCard
+          label="Total Invested Principal"
+          value={sumMoney(rows.map((r) => r.contributionAmount))}
+          context="At cost. No market value or returns are shown."
+        />
+        <FinancialSummaryCard eyebrow="Recorded contributions" value={String(rows.length)} />
+      </div>
+
+      <Card className="stack-md">
+        <h2 className="card-title">Asset allocation (at cost)</h2>
+        {allocationQuery.isLoading ? (
+          <LoadingState label="Loading allocation..." />
+        ) : allocationQuery.isError ? (
+          <WidgetError what="asset allocation" onRetry={() => void allocationQuery.refetch()} />
+        ) : allocationQuery.data?.length ? (
+          <ul className="wealth-allocation">
             {allocationQuery.data.map((item) => (
-              <div key={item.type} className="card-sub">
-                <div className="flex-between">
-                  <strong>{item.type}</strong>
-                  <strong>{item.percentage.toFixed(1)}%</strong>
-                </div>
-                <div className="muted">{formatINR(item.amount)}</div>
-                <div className="progress"><div style={{ width: `${Math.min(100, item.percentage)}%` }} /></div>
-              </div>
+              <li key={item.type}>
+                <strong>{typeLabel(item.type)}</strong>
+                <span className="num">
+                  <Amount value={item.amount} /> · {item.percentage.toFixed(1)}%
+                </span>
+                <span className="wealth-track" aria-hidden="true">
+                  <span style={{ '--pct': `${Math.min(100, item.percentage)}%` } as CSSProperties} />
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : (
-          <EmptyState message="Add an investment below to see your asset allocation." />
+          <EmptyState message="Your asset allocation appears once you add an investment." />
         )}
       </Card>
 
-      <PermissionGuard permission="investments.manage">
-      <Card>
-        <div className="section-heading">
-          <h2>{editing ? `Edit Investment: ${editing.name}` : 'Record Investment Contribution'}</h2>
-          {editing ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setEditing(null);
-                form.reset({ name: '', type: 'MUTUAL_FUND', contributionAmount: '', investmentDate: today, personId: '', notes: '' });
-              }}
-            >
-              Cancel Edit
-            </Button>
-          ) : null}
-        </div>
-        <form className="form-grid" onSubmit={form.handleSubmit(submit)}>
-          <FormField label="Instrument / Fund Name" error={form.formState.errors.name?.message}>
-            <Input placeholder="e.g. Nifty 50 Index Fund" {...form.register('name')} />
-          </FormField>
-          <FormField label="Asset Type">
-            <Select {...form.register('type')}>
-              <option>MUTUAL_FUND</option>
-              <option>SIP</option>
-              <option>GOLD</option>
-              <option>STOCKS</option>
-              <option>RETIREMENT</option>
-            </Select>
-          </FormField>
-          <FormField label="Contribution (₹)" error={form.formState.errors.contributionAmount?.message}>
-            <Input type="number" step="0.01" placeholder="10000" {...form.register('contributionAmount')} />
-          </FormField>
-          <FormField label="Date" error={form.formState.errors.investmentDate?.message}>
-            <Input type="date" {...form.register('investmentDate')} />
-          </FormField>
-          <FormField label="Investor">
-            <Select {...form.register('personId')}>
-              <option value="">Shared / Household</option>
-              {persons.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
-          </FormField>
-          <FormField label="Notes">
-            <Input placeholder="Optional folio / remarks" {...form.register('notes')} />
-          </FormField>
-          <div style={{ alignSelf: 'end' }}>
-            <Button type="submit" disabled={saveMut.isPending}>
-              {saveMut.isPending ? 'Saving...' : editing ? 'Update Investment' : 'Add Investment'}
-            </Button>
-          </div>
-        </form>
-      </Card>
-      </PermissionGuard>
-
-      <Card>
-        <h2 className="card-title">Investment Ledger ({rows.length})</h2>
+      <Card className="stack-md">
+        <h2 className="card-title">Contributions ({rows.length})</h2>
         {rows.length ? (
-          <>
-            <div className="table-wrap desktop-table-view tabular">
-              <table>
-                <thead>
-                  <tr><th>Date</th><th>Name</th><th>Type</th><th>Investor</th><th>Amount</th><th>Actions</th></tr>
-                </thead>
-                <tbody>
-                  {rows.map((r, idx) => (
-                    <tr key={r.id || `${r.investmentDate}-${r.name}-${idx}`}>
-                      <td>{r.investmentDate}</td>
-                      <td>
-                        <strong>{r.name}</strong>
-                        {r.notes ? <div className="muted">{r.notes}</div> : null}
-                      </td>
-                      <td><Badge>{r.type}</Badge></td>
-                      <td>{persons.find((p) => p.id === r.personId)?.name || 'Household'}</td>
-                      <td className="strong">{formatINR(r.contributionAmount)}</td>
-                      <td className="inline-actions">
-                        <PermissionGuard permission="investments.manage">
-                          {r.id ? <Button variant="ghost" size="sm" onClick={() => startEdit(r)}>Edit</Button> : null}
-                          {r.id ? <Button variant="danger" size="sm" onClick={() => setDeleteId(r.id!)}>Delete</Button> : null}
-                        </PermissionGuard>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="mobile-card-list tabular">
-              {rows.map((r, idx) => (
-                <div key={r.id || idx} className="mobile-card-item">
-                  <div className="mobile-card-row"><strong>{r.name}</strong><span className="strong">{formatINR(r.contributionAmount)}</span></div>
-                  <div className="mobile-card-row muted"><span>{r.investmentDate} · {r.type}</span><span>{persons.find((p) => p.id === r.personId)?.name || 'Household'}</span></div>
-                  {r.id ? (
-                    <PermissionGuard permission="investments.manage">
-                      <div className="inline-actions">
-                        <Button variant="ghost" size="sm" onClick={() => startEdit(r)}>Edit</Button>
-                        <Button variant="danger" size="sm" onClick={() => setDeleteId(r.id!)}>Delete</Button>
-                      </div>
-                    </PermissionGuard>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </>
-        ) : <EmptyState message="No investments recorded yet." />}
+          <DataTable
+            caption="Investment contributions"
+            noun="investments"
+            cap={Infinity}
+            rows={rows}
+            columns={columns}
+            rowKey={(r) => r.id ?? `${r.investmentDate}-${r.name}-${r.contributionAmount}`}
+            rowLabel={label}
+            initialSort={{ id: 'date', direction: 'desc' }}
+            actions={
+              canManage
+                ? (row) => [
+                    { id: 'edit', label: 'Edit', onSelect: () => setForm({ editing: row }) },
+                    { id: 'delete', label: 'Delete', tone: 'danger', onSelect: () => setDeleting(row) },
+                  ]
+                : undefined
+            }
+          />
+        ) : (
+          <EmptyState message="No investments recorded yet." />
+        )}
       </Card>
 
-      {deleteId ? (
+      {form ? (
+        <InvestmentDrawer
+          editing={form.editing}
+          persons={persons}
+          saving={saveMut.isPending}
+          onClose={() => setForm(null)}
+          onSave={(values) => saveMut.mutate(values)}
+        />
+      ) : null}
+      {deleting?.id ? (
         <ConfirmDialog
-          title="Delete investment entry?"
-          description="This permanently removes the investment contribution record from your portfolio."
-          confirmLabel="Delete"
-          onCancel={() => setDeleteId(null)}
-          onConfirm={() => deleteMut.mutate(deleteId)}
+          variant="danger"
+          title={`Delete ${label(deleting)}?`}
+          description="Permanently removes this contribution record."
+          confirmLabel="Delete investment"
+          pending={deleteMut.isPending}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => deleteMut.mutate(deleting.id!)}
         />
       ) : null}
       {toast ? <Toast message={toast.message} type={toast.type} onClose={clear} /> : null}

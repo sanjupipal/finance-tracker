@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FORBIDDEN_MESSAGE } from '../../src/services/http/client';
 import {
+  alerts,
   cleanup,
   clickButton,
   field,
@@ -14,6 +15,7 @@ import {
   textOf,
   typeInto,
   waitFor,
+  openAccountMenu,
 } from '../security/helpers';
 import { chooseOption, errorResponse, installMeBackend, resetGlobals, select, selectOrNull, toastText, toastType } from './meBackend';
 
@@ -51,8 +53,10 @@ describe('403 on a personal endpoint', () => {
     expect(hasText(mounted.container, 'hasRole')).toBe(false);
     expect(mounted.location().pathname).toBe('/settings');
     expect(mounted.location().search).toBe(`?section=${section}`);
+    await openAccountMenu(mounted.container);
+    await openAccountMenu(mounted.container);
     expect(findButton(mounted.container, 'Sign out')).not.toBeNull();
-    expect(mounted.container.querySelector('.top-nav')).not.toBeNull();
+    expect(mounted.container.querySelector('.app-header')).not.toBeNull();
     expect(hasText(mounted.container, EXPIRED_COPY)).toBe(false);
     // The 403 re-syncs the role once (initial restore + one refresh); the user keeps the same role.
     expect(backend.meCalls()).toBe(2);
@@ -94,6 +98,8 @@ describe('403 on a personal endpoint', () => {
     expect(hasText(mounted.container, RAW)).toBe(false);
     expect(banner(mounted.container)?.textContent).toContain(ACTION_BANNER);
     expect(mounted.location().pathname).toBe('/settings');
+    await openAccountMenu(mounted.container);
+    await openAccountMenu(mounted.container);
     expect(findButton(mounted.container, 'Sign out')).not.toBeNull();
     expect(document.documentElement.getAttribute('data-theme')).not.toBe('dark'); // nothing applied
   });
@@ -113,7 +119,7 @@ describe('401 on a personal endpoint', () => {
     expect(mounted.location().pathname).toBe('/login');
     expect(mounted.location().state).toMatchObject({ from: `/settings?section=${section}`, expired: true });
     expect(textOf(mounted.container, EXPIRED_COPY)).not.toBeNull();
-    expect(mounted.container.querySelector('.top-nav')).toBeNull();
+    expect(mounted.container.querySelector('.app-header')).toBeNull();
     expect(mounted.container.querySelector('aside[aria-label="Settings sections"]')).toBeNull();
   });
 
@@ -261,7 +267,7 @@ describe('loading and error states', () => {
     await waitFor(() => findButton(mounted.container, 'Retry'), 'retry');
     await settle(backend);
     expect(field(mounted.container, 'Current Password')).toBeTruthy();
-    expect(mounted.container.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(alerts(mounted.container)).toHaveLength(1);
 
     healthy = true;
     await clickButton(mounted.container, 'Retry');

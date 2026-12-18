@@ -10,10 +10,14 @@ import {
   type HouseholdMemberView,
   type UpsertMemberPayload,
 } from '../../../services/api/settingsCenter';
-import { Badge, Button, ConfirmDialog, EmptyState, StatusPill } from '../../../components/common/ui';
+import { Badge, EmptyState } from '../../../components/common/ui';
+import { Button } from '../../../components/ui/Button';
+import { ConfirmDialog } from '../../../components/ui/Dialog';
+import { StatusPill } from '../../../components/ui/StatusPill';
 import { FormField, Input, Select } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
 import { formatINR } from '../../../utils/format';
+import { humanize } from '../formatting';
 
 interface Props {
   onNotify: (msg: string, type?: 'success' | 'error') => void;
@@ -141,7 +145,7 @@ export function HouseholdMembersSection({ onNotify }: Props) {
           </>
         }
       >
-        <form onSubmit={handleSubmit} className="form-grid" style={{ marginBottom: 18 }}>
+        <form onSubmit={handleSubmit} className="form-grid settings-card-head">
           <FormField label="Full Name">
             <Input
               aria-label="Member full name"
@@ -218,12 +222,12 @@ export function HouseholdMembersSection({ onNotify }: Props) {
               placeholder="Optional note"
             />
           </FormField>
-          <div className="inline-actions" style={{ alignSelf: 'end' }}>
+          <div className="inline-actions settings-align-end">
             <Button type="submit" disabled={saveMut.isPending}>
               {editing ? 'Update Member' : 'Add Member'}
             </Button>
             {editing ? (
-              <Button type="button" variant="ghost" onClick={() => { setEditing(null); setForm(EMPTY_FORM); }}>
+              <Button variant="secondary" onClick={() => { setEditing(null); setForm(EMPTY_FORM); }}>
                 Cancel
               </Button>
             ) : null}
@@ -253,10 +257,10 @@ export function HouseholdMembersSection({ onNotify }: Props) {
                         {m.name} {m.primaryMember ? <Badge>Primary</Badge> : null}{' '}
                         {!m.active ? <Badge>Archived</Badge> : null}
                       </div>
-                      <div className="muted">{m.relationship || 'MEMBER'} · {m.incomeType}</div>
+                      <div className="muted">{humanize(m.relationship || 'MEMBER')} · {humanize(m.incomeType)}</div>
                     </td>
                     <td>
-                      {formatINR(m.monthlyIncome)} <span className="muted">({m.incomeFrequency})</span>
+                      {formatINR(m.monthlyIncome)} <span className="muted">({humanize(m.incomeFrequency)})</span>
                     </td>
                     <td className="strong tabular">{formatINR(m.normalizedMonthlyIncome)}</td>
                     <td className="muted">
@@ -265,7 +269,7 @@ export function HouseholdMembersSection({ onNotify }: Props) {
                     <td>
                       {m.qualityWarnings?.length ? (
                         m.qualityWarnings.map((w, idx) => (
-                          <div key={idx} style={{ color: 'var(--warning)', fontSize: 12, fontWeight: 600 }}>
+                          <div key={idx} className="settings-warning">
                             ⚠ {w}
                           </div>
                         ))
@@ -274,16 +278,16 @@ export function HouseholdMembersSection({ onNotify }: Props) {
                       )}
                     </td>
                     <td className="num">
-                      <div className="inline-actions" style={{ justifyContent: 'flex-end' }}>
-                        <Button size="sm" variant="ghost" onClick={() => startEdit(m)}>Edit</Button>
+                      <div className="inline-actions settings-row-actions">
+                        <Button size="sm" variant="secondary" onClick={() => startEdit(m)}>Edit</Button>
                         {m.active ? (
-                          <Button size="sm" variant="ghost" onClick={() => archiveMut.mutate(m.id)}>Archive</Button>
+                          <Button size="sm" variant="secondary" onClick={() => archiveMut.mutate(m.id)}>Archive</Button>
                         ) : (
-                          <Button size="sm" variant="ghost" onClick={() => restoreMut.mutate(m.id)}>Restore</Button>
+                          <Button size="sm" variant="secondary" onClick={() => restoreMut.mutate(m.id)}>Restore</Button>
                         )}
                         <Button
                           size="sm"
-                          variant="danger"
+                          variant="danger-ghost"
                           disabled={m.linkedTransactionCount > 0 || m.linkedAccountCount > 0}
                           onClick={() => setDeleteTarget(m)}
                         >
@@ -301,8 +305,9 @@ export function HouseholdMembersSection({ onNotify }: Props) {
 
       {deleteTarget ? (
         <ConfirmDialog
-          title="Remove household member?"
-          description={`Remove "${deleteTarget.name}" permanently? Only unlinked members with zero transactions or accounts can be removed.`}
+          variant="danger"
+          title={`Remove ${deleteTarget.name}?`}
+          description="Permanently removes this member. Only members with no transactions or accounts can be removed."
           confirmLabel="Remove"
           onConfirm={() => deleteMut.mutate(deleteTarget.id)}
           onCancel={() => setDeleteTarget(null)}

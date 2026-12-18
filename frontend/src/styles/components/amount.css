@@ -1,0 +1,15 @@
+/* Amount (spec C1) */
+@layer components {
+  .amount-inflow {
+    color: var(--positive);
+  }
+
+  .amount-outflow,
+  .amount-liability {
+    color: var(--ink);
+  }
+
+  .amount-neutral {
+    color: var(--ink-2);
+  }
+}

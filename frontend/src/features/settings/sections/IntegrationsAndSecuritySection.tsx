@@ -16,10 +16,13 @@ import {
 } from '../../../services/api/mailbox';
 import { BankPasswordsCard } from '../BankPasswordsCard';
 import { PermissionGuard } from '../../../security/PermissionGuard';
-import { Button, ConfirmDialog, StatusPill } from '../../../components/common/ui';
+import { Button } from '../../../components/ui/Button';
+import { ConfirmDialog } from '../../../components/ui/Dialog';
+import { StatusPill } from '../../../components/ui/StatusPill';
 import { FormField, Input, Select } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
 import type { Person } from '../../../types/domain';
+import { formatTimestamp, humanize } from '../formatting';
 
 interface Props {
   mode: 'integrations' | 'security-events';
@@ -93,7 +96,7 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
     onSuccess: async () => {
       setConfirmClearRag(false);
       await client.invalidateQueries({ queryKey: ['settings-security-events'] });
-      onNotify('Indexed RAG vector chunks cleared.');
+      onNotify('Document search index cleared.');
     },
     onError: (e: Error) => {
       setConfirmClearRag(false);
@@ -126,11 +129,11 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
             />
           }
         >
-          <div className="flex-between" style={{ marginBottom: 14 }}>
+          <div className="flex-between settings-card-head">
             <div>
               <div className="strong">{mb?.providerAccountId || 'No Gmail account authorized'}</div>
               <div className="muted">
-                Last sync: {mb?.lastSyncTime || 'Never'} · Messages tracked: {mb?.totalSyncedMessages ?? 0}
+                Last sync: {mb?.lastSyncTime ? formatTimestamp(mb.lastSyncTime) : 'Never'} · Messages tracked: {mb?.totalSyncedMessages ?? 0}
                 {mb?.lastErrorMessage ? ` · Last note: ${mb.lastErrorMessage}` : ''}
               </div>
             </div>
@@ -139,14 +142,14 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
                 Sync Now
               </Button>
               {mb?.connected ? (
-                <Button size="sm" variant="ghost" onClick={() => pauseMut.mutate(!mb.syncPaused)}>
+                <Button size="sm" variant="secondary" onClick={() => pauseMut.mutate(!mb.syncPaused)}>
                   {mb.syncPaused ? 'Resume Sync' : 'Pause Sync'}
                 </Button>
               ) : null}
-              <Button size="sm" variant="ghost" onClick={() => retryMut.mutate()} disabled={!mb?.connected}>
+              <Button size="sm" variant="secondary" onClick={() => retryMut.mutate()} disabled={!mb?.connected}>
                 Retry Failed
               </Button>
-              <Button size="sm" variant="ghost" onClick={startReconnect}>
+              <Button size="sm" variant="secondary" onClick={startReconnect}>
                 {mb?.connected ? 'Reconnect OAuth' : 'Connect Gmail'}
               </Button>
             </div>
@@ -165,7 +168,7 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
                 <option value="1440">Daily</option>
               </Select>
             </FormField>
-            <div className="inline-actions" style={{ alignSelf: 'end' }}>
+            <div className="inline-actions settings-align-end">
               <label className="chip-check">
                 <input
                   type="checkbox"
@@ -186,7 +189,7 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
           </div>
 
           {dirty ? (
-            <div className="inline-actions" style={{ marginTop: 14 }}>
+            <div className="inline-actions settings-actions">
               <Button onClick={() => saveMut.mutate(draft)} disabled={saveMut.isPending}>Save Gmail Policy</Button>
               <Button variant="ghost" onClick={() => setDraft(prefsQuery.data!)}>Cancel</Button>
             </div>
@@ -204,7 +207,7 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
               { name: 'Bank Statement Upload', status: 'ACTIVE', note: 'PDF, CSV, XLSX, OFX, MT940, CAMT.053' },
               { name: 'RBI Account Aggregator', status: 'PLANNED', note: 'Future Setu/Finvu AA connector (not yet active)' },
             ].map((c) => (
-              <div key={c.name} style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)' }}>
+              <div key={c.name} className="settings-tile">
                 <div className="flex-between">
                   <strong>{c.name}</strong>
                   <StatusPill status={c.status} />
@@ -268,7 +271,7 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
           </FormField>
         </div>
 
-        <div className="inline-actions" style={{ marginTop: 14 }}>
+        <div className="inline-actions settings-actions">
           <label className="chip-check">
             <input
               type="checkbox"
@@ -283,22 +286,22 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
               checked={draft.aiMaskSensitiveFields}
               onChange={(e) => setDraft({ ...draft, aiMaskSensitiveFields: e.target.checked })}
             />
-            <span>Mask account numbers & card PAN digits in AI prompts</span>
+            <span>Hide account and card numbers from AI</span>
           </label>
         </div>
 
-        <div className="inline-actions" style={{ marginTop: 18 }}>
+        <div className="inline-actions settings-actions">
           <Button onClick={() => saveMut.mutate(draft)} disabled={saveMut.isPending || !dirty}>
             {saveMut.isPending ? 'Saving...' : 'Save Security Policy'}
           </Button>
           {dirty ? <Button variant="ghost" onClick={() => setDraft(prefsQuery.data!)}>Cancel</Button> : null}
           <PermissionGuard permission="rag.manage">
-            <Button variant="danger" onClick={() => setConfirmClearRag(true)}>Clear Indexed AI Chunks</Button>
+            <Button variant="danger-ghost" onClick={() => setConfirmClearRag(true)}>Clear search index</Button>
           </PermissionGuard>
         </div>
       </SectionCard>
 
-      <SectionCard title="Recent Security Audit Log" subtitle="Immutable trail of vault key access, OAuth changes, backups, and AI index operations">
+      <SectionCard title="Recent Security Audit Log" subtitle="Password vault access, sign-in connections, backups and search index changes">
         {events.length === 0 ? (
           <p className="muted">No security audit events recorded yet.</p>
         ) : (
@@ -316,9 +319,9 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
               <tbody>
                 {events.slice(0, 15).map((ev) => (
                   <tr key={ev.id}>
-                    <td className="muted">{ev.createdAt.slice(0, 19).replace('T', ' ')}</td>
-                    <td className="strong">{ev.eventType}</td>
-                    <td>{ev.resourceType}</td>
+                    <td className="muted">{formatTimestamp(ev.createdAt)}</td>
+                    <td className="strong">{humanize(ev.eventType)}</td>
+                    <td>{humanize(ev.resourceType)}</td>
                     <td>
                       <StatusPill status={ev.outcome} />
                     </td>
@@ -333,9 +336,10 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
 
       {confirmClearRag ? (
         <ConfirmDialog
-          title="Clear all indexed RAG vector chunks?"
-          description="Removes extracted document chunks from semantic search. Financial ledger rows stay intact, and you can reindex anytime."
-          confirmLabel="Clear Vector Index"
+          variant="danger"
+          title="Clear the document search index?"
+          description="Removes indexed document text. Your ledger is not changed, and you can reindex at any time."
+          confirmLabel="Clear index"
           onConfirm={() => clearRagMut.mutate()}
           onCancel={() => setConfirmClearRag(false)}
         />

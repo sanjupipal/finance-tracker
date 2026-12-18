@@ -53,7 +53,7 @@ class MePersonalDataServiceTest extends PostgreSQLTestSupport {
 
     PreferencesDto fresh = preferences.get(user);
 
-    assertThat(fresh.theme()).isEqualTo("system");
+    assertThat(fresh.theme()).isEqualTo("light");
     assertThat(fresh.defaultCurrency()).isEqualTo("INR");
     assertThat(jdbc.queryForObject("SELECT count(*) FROM user_preferences WHERE user_id = ?", Integer.class, user))
         .isEqualTo(1);
@@ -72,7 +72,7 @@ class MePersonalDataServiceTest extends PostgreSQLTestSupport {
     assertThat(preferences.get(b).theme()).isEqualTo("light");
 
     preferences.reset(a);
-    assertThat(preferences.get(a).theme()).isEqualTo("system");
+    assertThat(preferences.get(a).theme()).isEqualTo("light");
     assertThat(preferences.get(b).theme()).isEqualTo("light");
   }
 
@@ -82,7 +82,7 @@ class MePersonalDataServiceTest extends PostgreSQLTestSupport {
     assertThatThrownBy(() -> preferences.patch(a,
         PatchFactory.prefs(Map.of("theme", "dark", "timezone", "Nowhere/Land"))))
         .isInstanceOf(ApiException.class).extracting("httpStatus").isEqualTo(HttpStatus.BAD_REQUEST);
-    assertThat(preferences.get(a).theme()).isEqualTo("system");
+    assertThat(preferences.get(a).theme()).isEqualTo("light");
   }
 
   @Test

@@ -1,0 +1,84 @@
+@layer components {
+  .badge,
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 1px var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--surface-subtle);
+    color: var(--ink-2);
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+    font-weight: var(--weight-semibold);
+    white-space: nowrap;
+  }
+
+  .status-pill.confirmed,
+  .status-pill.completed,
+  .status-pill.active,
+  .status-pill.success {
+    background: var(--positive-soft);
+    color: var(--positive);
+  }
+
+  .status-pill.review,
+  .status-pill.due_soon,
+  .status-pill.warning {
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
+
+  .status-pill.failed,
+  .status-pill.rejected,
+  .status-pill.overdue,
+  .status-pill.danger {
+    background: var(--negative-soft);
+    color: var(--negative);
+  }
+
+  .status-pill.admin {
+    background: transparent;
+    border: 1px solid var(--brass);
+    color: var(--brass-text);
+  }
+
+  .scope-chip {
+    color: var(--muted);
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  .cite-pill {
+    border: 1px solid var(--field-border);
+    background: var(--surface-subtle);
+    color: var(--ink);
+    border-radius: var(--radius-pill);
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+    font-weight: var(--weight-semibold);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--control-height);
+  }
+
+  .cite-pill:hover {
+    border-color: var(--brass);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--positive);
+  }
+}

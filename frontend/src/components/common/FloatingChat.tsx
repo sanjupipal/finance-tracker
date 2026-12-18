@@ -7,6 +7,8 @@ import {
   getStoredConversationId,
   resetConversationId,
 } from '../../services/api/chat';
+import { Drawer } from '../ui/Dialog';
+import { ChatIcon } from '../ui/icons';
 import type { RagAppliedScope, RagCitations, RagMetricItem } from '../../types/domain';
 
 interface Message {
@@ -41,7 +43,6 @@ export function FloatingChat() {
       return;
     }
     let cancelled = false;
-    inputRef.current?.focus();
     const convId = getStoredConversationId();
     getConversationMessages(convId)
       .then((rows) => {
@@ -69,14 +70,6 @@ export function FloatingChat() {
       cancelled = true;
     };
   }, [chatOpen]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && chatOpen) setChatOpen(false);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [chatOpen, setChatOpen]);
 
   const sendText = useCallback(async (raw: string): Promise<void> => {
     const message = raw.trim();
@@ -130,29 +123,23 @@ export function FloatingChat() {
   }
 
   return (
-    <div className="chat-root">
-      {chatOpen ? (
-        <div className="chat-drawer" role="dialog" aria-label="Finance AI Assistant">
-          <div className="chat-header">
-            <div><span className="status-dot" />Finance AI Assistant</div>
-            <div>
-              <button
-                type="button"
-                className="icon-btn"
-                title="New conversation"
-                style={{ fontSize: '12px' }}
-                onClick={() => {
-                  resetConversationId();
-                  setMessages([WELCOME]);
-                }}
-              >
-                New
-              </button>
-              <Link to="/assistant" className="icon-btn" style={{ fontSize: '12px' }} onClick={() => setChatOpen(false)}>
-                Expand
-              </Link>
-              <button type="button" className="icon-btn" aria-label="Close chat" onClick={() => setChatOpen(false)}>✕</button>
-            </div>
+    <>
+      <Drawer open={chatOpen} title="Finance AI Assistant" onClose={() => setChatOpen(false)} initialFocus={inputRef}>
+        <div className="chat-panel">
+          <div className="chat-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                resetConversationId();
+                setMessages([WELCOME]);
+              }}
+            >
+              New conversation
+            </button>
+            <Link to="/assistant" className="btn btn-secondary btn-sm" onClick={() => setChatOpen(false)}>
+              Expand
+            </Link>
           </div>
           <div className="chat-messages" aria-live="polite">
             {messages.map((message) => (
@@ -218,17 +205,17 @@ export function FloatingChat() {
             </button>
           </div>
         </div>
-      ) : null}
+      </Drawer>
+      {/* Shown from 1360 px only, in the right gutter (styles/components/chat.css). */}
       <button
         type="button"
         className="chat-launcher"
-        aria-label="Open AI Assistant Chat"
+        aria-label={chatOpen ? 'Close assistant' : 'Open assistant'}
+        aria-expanded={chatOpen}
         onClick={() => setChatOpen(!chatOpen)}
       >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
+        <ChatIcon />
       </button>
-    </div>
+    </>
   );
 }

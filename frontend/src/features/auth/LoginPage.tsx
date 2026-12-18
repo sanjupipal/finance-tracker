@@ -3,8 +3,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../services/http/client';
 import { canAccessPath } from '../../security/route-permissions';
-import { Button, Card } from '../../components/common/ui';
 import { FormField, Input } from '../../components/common/FormInput';
+import { Button } from '../../components/ui/Button';
+import { AuthLayout } from './AuthLayout';
 
 interface LocationState {
   from?: string;
@@ -35,6 +36,10 @@ export function LoginPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
+    if (!email.trim() || !password) {
+      setError('Enter a valid email and password.');
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {
@@ -52,44 +57,42 @@ export function LoginPage() {
   }
 
   return (
-    <main className="auth-page">
-      <Card className="auth-card">
-        <h1 className="card-title">Sign in to Finance Tracker</h1>
-        {expired ? (
-          <p className="card-sub" role="status">Your session has expired. Please sign in again.</p>
+    <AuthLayout>
+      <h1 className="card-title">Sign in to Finance Tracker</h1>
+      {expired ? (
+        <p className="card-sub-text" role="status">Your session has expired. Please sign in again.</p>
+      ) : null}
+      <form onSubmit={handleSubmit} noValidate aria-describedby={error ? 'login-error' : undefined}>
+        <FormField label="Email">
+          <Input
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </FormField>
+        <FormField label="Password">
+          <Input
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </FormField>
+        {error ? (
+          <p id="login-error" className="field-error" role="alert">{error}</p>
         ) : null}
-        <form onSubmit={handleSubmit} noValidate aria-describedby={error ? 'login-error' : undefined}>
-          <FormField label="Email">
-            <Input
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </FormField>
-          <FormField label="Password">
-            <Input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </FormField>
-          {error ? (
-            <p id="login-error" className="field-error" role="alert">{error}</p>
-          ) : null}
-          <Button type="submit" variant="primary" disabled={submitting || !email || !password}>
-            {submitting ? 'Signing in...' : 'Sign in'}
-          </Button>
-        </form>
-        <p className="card-sub">
-          New here? <Link to="/register">Create an account</Link>
-        </p>
-      </Card>
-    </main>
+        <Button type="submit" size="touch" loading={submitting}>
+          {submitting ? 'Signing in...' : 'Sign in'}
+        </Button>
+      </form>
+      <p className="card-sub-text">
+        New here? <Link to="/register">Create an account</Link>
+      </p>
+    </AuthLayout>
   );
 }

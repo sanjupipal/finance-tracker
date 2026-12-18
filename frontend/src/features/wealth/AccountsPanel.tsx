@@ -1,111 +1,216 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { getNetWorth, updateAccountBalance } from '../../services/api/dashboard';
 import { archiveAccount, createAccount, loadReferenceData, updateAccount } from '../../services/api/settings';
-import {
-  Badge,
-  Button,
-  Card,
-  ConfirmDialog,
-  EmptyState,
-  ErrorState,
-  FinancialSummaryCard,
-  LoadingState,
-  Toast,
-} from '../../components/common/ui';
-import { FormField, Input, Select } from '../../components/common/FormInput';
+import { invalidateLedgerWrites } from '../../services/queryKeys';
+import { Amount } from '../../components/ui/Amount';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { DataTable, type Column } from '../../components/ui/DataTable';
+import { ConfirmDialog, Dialog, Drawer } from '../../components/ui/Dialog';
+import { EmptyState, ErrorState, InlineAlert, LoadingState } from '../../components/ui/Feedback';
+import { Checkbox, Field, Input, MoneyInput, Select } from '../../components/ui/Form';
+import { MetricCard } from '../../components/ui/MetricCard';
+import { Toast } from '../../components/ui/Toast';
+import { zodResolver } from '../../components/ui/zodResolver';
 import { useToast } from '../../hooks';
-import { formatINR } from '../../utils/format';
-import { PermissionGuard } from '../../security/PermissionGuard';
-import type { Account } from '../../types/domain';
+import { formatAmount } from '../../lib/format/amount';
+import { useAuthorization } from '../../security/useAuthorization';
+import type { Account, Person } from '../../types/domain';
+import { optionalAmount, requiredBalance } from '../planning/money';
 
-const ACCOUNT_TYPES = [
-  'BANK',
-  'SAVINGS',
-  'CURRENT',
-  'DEBIT_CARD',
-  'UPI',
-  'WALLET',
-  'CASH',
-  'CREDIT_CARD',
-  'INVESTMENT',
-  'LOAN',
-];
+const ACCOUNT_TYPES: Record<string, string> = {
+  BANK: 'Bank',
+  SAVINGS: 'Savings',
+  CURRENT: 'Current',
+  DEBIT_CARD: 'Debit card',
+  UPI: 'UPI',
+  WALLET: 'Wallet',
+  CASH: 'Cash',
+  CREDIT_CARD: 'Credit card',
+  INVESTMENT: 'Investment',
+  LOAN: 'Loan',
+};
+
+const accountSchema = z.object({
+  name: z.string().trim().min(1, 'Enter an account name.'),
+  institution: z.string().trim().min(1, 'Enter the institution.'),
+  accountType: z.string(),
+  personId: z.string(),
+  currentBalance: optionalAmount,
+  creditLimit: optionalAmount,
+  includeInSafeToSpend: z.boolean(),
+});
+type AccountForm = z.infer<typeof accountSchema>;
+
+async function invalidateAccounts(client: QueryClient) {
+  await Promise.all([
+    invalidateLedgerWrites(client),
+    client.invalidateQueries({ queryKey: ['settings'] }),
+    client.invalidateQueries({ queryKey: ['reference-data'] }),
+  ]);
+}
+
+function AccountDrawer({
+  editing,
+  persons,
+  saving,
+  onClose,
+  onSave,
+}: {
+  editing: Account | null;
+  persons: Person[];
+  saving: boolean;
+  onClose: () => void;
+  onSave: (values: AccountForm) => void;
+}) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<AccountForm>({
+    resolver: zodResolver(accountSchema),
+    defaultValues: {
+      name: editing?.name ?? '',
+      institution: editing?.institution ?? '',
+      accountType: editing?.accountType ?? 'BANK',
+      personId: editing?.personId ?? '',
+      currentBalance: editing?.currentBalance != null ? String(editing.currentBalance) : '',
+      creditLimit: editing?.creditLimit != null ? String(editing.creditLimit) : '',
+      includeInSafeToSpend: editing?.includeInSafeToSpend ?? true,
+    },
+  });
+  return (
+    <Drawer title={editing ? `Edit Account: ${editing.name}` : 'Add a bank, wallet, investment or loan account'} onClose={onClose}>
+      <form className="stack-md" onSubmit={handleSubmit(onSave)} noValidate>
+        <Field label="Account name" required error={errors.name?.message}>
+          <Input {...register('name')} />
+        </Field>
+        <Field label="Institution" required error={errors.institution?.message}>
+          <Input {...register('institution')} />
+        </Field>
+        <Field label="Account type">
+          <Select {...register('accountType')}>
+            {Object.entries(ACCOUNT_TYPES).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Owner">
+          <Select {...register('personId')}>
+            <option value="">Shared / Household</option>
+            {persons.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Current balance" hint="Optional" error={errors.currentBalance?.message}>
+          <MoneyInput {...register('currentBalance')} />
+        </Field>
+        <Field label="Credit limit" hint="Optional" error={errors.creditLimit?.message}>
+          <MoneyInput {...register('creditLimit')} />
+        </Field>
+        <Checkbox label="Include in Safe to spend" {...register('includeInSafeToSpend')} />
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={saving}>
+            {editing ? 'Update Account' : 'Save account'}
+          </Button>
+        </div>
+      </form>
+    </Drawer>
+  );
+}
+
+const balanceSchema = z.object({ balance: requiredBalance });
+
+function BalanceDialog({
+  account,
+  saving,
+  onClose,
+  onSave,
+}: {
+  account: Account;
+  saving: boolean;
+  onClose: () => void;
+  onSave: (balance: number) => void;
+}) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<z.infer<typeof balanceSchema>>({
+    resolver: zodResolver(balanceSchema),
+    defaultValues: { balance: account.currentBalance != null ? String(account.currentBalance) : '' },
+  });
+  return (
+    <Dialog title={`Update balance · ${account.name}`} onClose={onClose}>
+      <form className="stack-md" onSubmit={handleSubmit((values) => onSave(Number(values.balance)))} noValidate>
+        <Field label="Current balance" required error={errors.balance?.message}>
+          <MoneyInput {...register('balance')} />
+        </Field>
+        <div className="modal-actions">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={saving}>
+            Save balance
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
 
 export function AccountsPanel() {
   const client = useQueryClient();
   const { toast, show, clear } = useToast();
+  const { can } = useAuthorization();
+  const canManage = can('accounts.manage');
+  const canConfigure = can('accounts.configure');
   const [personFilter, setPersonFilter] = useState('ALL');
-  const [editing, setEditing] = useState<Account | null>(null);
-  const [archiveId, setArchiveId] = useState<string | null>(null);
-  const [quickBalId, setQuickBalId] = useState<string | null>(null);
-  const [quickBalVal, setQuickBalVal] = useState('');
-
-  const [name, setName] = useState('');
-  const [institution, setInstitution] = useState('');
-  const [accountType, setAccountType] = useState('BANK');
-  const [personId, setPersonId] = useState('');
-  const [currentBalance, setCurrentBalance] = useState('');
-  const [creditLimit, setCreditLimit] = useState('');
-  const [includeSafe, setIncludeSafe] = useState(true);
+  const [form, setForm] = useState<{ editing: Account | null } | null>(null);
+  const [archiving, setArchiving] = useState<Account | null>(null);
+  const [balanceFor, setBalanceFor] = useState<Account | null>(null);
 
   const settingsQuery = useQuery({ queryKey: ['reference-data'], queryFn: loadReferenceData });
-  const nwQuery = useQuery({
-    queryKey: ['net-worth', personFilter],
-    queryFn: () => getNetWorth(personFilter),
-  });
-
-  const invalidateAll = async () => {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: ['settings'] }),
-      client.invalidateQueries({ queryKey: ['reference-data'] }),
-      client.invalidateQueries({ queryKey: ['net-worth'] }),
-      client.invalidateQueries({ queryKey: ['dashboard'] }),
-      client.invalidateQueries({ queryKey: ['transactions'] }),
-    ]);
-  };
-
-  const resetForm = () => {
-    setEditing(null);
-    setName('');
-    setInstitution('');
-    setAccountType('BANK');
-    setPersonId('');
-    setCurrentBalance('');
-    setCreditLimit('');
-    setIncludeSafe(true);
-  };
+  const nwQuery = useQuery({ queryKey: ['net-worth', personFilter], queryFn: () => getNetWorth(personFilter) });
 
   const saveMut = useMutation({
-    mutationFn: () => {
+    mutationFn: (values: AccountForm) => {
       const payload = {
-        name: name.trim(),
-        institution: institution.trim(),
-        accountType,
-        personId: personId || undefined,
-        currentBalance: currentBalance !== '' ? Number(currentBalance) : undefined,
-        creditLimit: creditLimit !== '' ? Number(creditLimit) : undefined,
-        includeInSafeToSpend: includeSafe,
+        ...values,
+        personId: values.personId || undefined,
+        currentBalance: values.currentBalance !== '' ? Number(values.currentBalance) : undefined,
+        creditLimit: values.creditLimit !== '' ? Number(values.creditLimit) : undefined,
       };
-      return editing
-        ? updateAccount(editing.id, payload)
+      return form?.editing
+        ? updateAccount(form.editing.id, payload)
         : createAccount(payload.name, payload.institution, payload.accountType, payload);
     },
     onSuccess: async () => {
-      await invalidateAll();
-      resetForm();
-      show(editing ? 'Account updated.' : 'Account created.');
+      const edited = Boolean(form?.editing);
+      setForm(null);
+      await invalidateAccounts(client);
+      show(edited ? 'Account updated.' : 'Account created.');
     },
     onError: (e: Error) => show(e.message, 'error'),
   });
 
-  const quickBalMut = useMutation({
-    mutationFn: ({ id, bal }: { id: string; bal: number }) =>
-      updateAccountBalance(id, { currentBalance: bal }),
+  const balanceMut = useMutation({
+    mutationFn: ({ id, currentBalance }: { id: string; currentBalance: number }) =>
+      updateAccountBalance(id, { currentBalance }),
     onSuccess: async () => {
-      setQuickBalId(null);
-      setQuickBalVal('');
-      await invalidateAll();
+      setBalanceFor(null);
+      await invalidateAccounts(client);
       show('Balance updated.');
     },
     onError: (e: Error) => show(e.message, 'error'),
@@ -114,12 +219,12 @@ export function AccountsPanel() {
   const archiveMut = useMutation({
     mutationFn: (id: string) => archiveAccount(id),
     onSuccess: async () => {
-      setArchiveId(null);
-      await invalidateAll();
+      setArchiving(null);
+      await invalidateAccounts(client);
       show('Account archived.');
     },
     onError: (e: Error) => {
-      setArchiveId(null);
+      setArchiving(null);
       show(e.message, 'error');
     },
   });
@@ -141,233 +246,139 @@ export function AccountsPanel() {
     if (personFilter === 'SHARED') return !a.personId;
     return a.personId === personFilter;
   });
+  const owner = (a: Account) => persons.find((p) => p.id === a.personId)?.name || 'Shared';
 
-  const startEdit = (a: Account) => {
-    setEditing(a);
-    setName(a.name);
-    setInstitution(a.institution);
-    setAccountType(a.accountType);
-    setPersonId(a.personId || '');
-    setCurrentBalance(a.currentBalance != null ? String(a.currentBalance) : '');
-    setCreditLimit(a.creditLimit != null ? String(a.creditLimit) : '');
-    setIncludeSafe(a.includeInSafeToSpend ?? true);
-  };
+  const columns: Column<Account>[] = [
+    {
+      id: 'name',
+      header: 'Account',
+      sortValue: (a) => a.name,
+      cell: (a) => (
+        <>
+          <span className="cell-title">{a.name}</span>
+          <span className="cell-meta">
+            {a.institution} · {ACCOUNT_TYPES[a.accountType] ?? 'Other'}
+          </span>
+        </>
+      ),
+    },
+    {
+      id: 'balance',
+      header: 'Balance',
+      align: 'end',
+      sortValue: (a) => a.currentBalance ?? 0,
+      cell: (a) => (a.currentBalance != null ? <Amount value={a.currentBalance} precision="paise" /> : 'Not set'),
+    },
+    { id: 'owner', header: 'Owner', cell: owner },
+    { id: 'safe', header: 'Safe to spend', cell: (a) => (a.includeInSafeToSpend !== false ? 'Included' : 'Excluded') },
+    ...(canManage || canConfigure
+      ? [
+          {
+            id: 'actions',
+            header: 'Actions',
+            cell: (a: Account) => (
+              <div className="inline-actions wealth-row-actions">
+                {canManage ? (
+                  <Button variant="secondary" size="sm" aria-label={`Update balance, ${a.name}`} onClick={() => setBalanceFor(a)}>
+                    Update balance
+                  </Button>
+                ) : null}
+                {canConfigure ? (
+                  <>
+                    <Button variant="ghost" size="sm" aria-label={`Edit, ${a.name}`} onClick={() => setForm({ editing: a })}>
+                      Edit
+                    </Button>
+                    <Button variant="ghost" size="sm" aria-label={`Archive, ${a.name}`} onClick={() => setArchiving(a)}>
+                      Archive
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            ),
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="stack-lg">
-      <div className="flex-between">
-        <span className="muted">{nw.valuationNote}</span>
-        <Select value={personFilter} onChange={(e) => setPersonFilter(e.target.value)} aria-label="Filter net worth by member">
-          <option value="ALL">Whole Household</option>
-          {persons.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          <option value="SHARED">Shared Only</option>
-        </Select>
+    <div className="wealth stack-lg">
+      <div className="page-toolbar">
+        <Field label="Member">
+          <Select value={personFilter} onChange={(e) => setPersonFilter(e.target.value)}>
+            <option value="ALL">Whole household</option>
+            {persons.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+            <option value="SHARED">Shared only</option>
+          </Select>
+        </Field>
+        {canManage ? <Button onClick={() => setForm({ editing: null })}>Add Account</Button> : null}
       </div>
+      <p className="muted">{nw.valuationNote}</p>
 
       <div className="stat-grid">
-        <FinancialSummaryCard
-          eyebrow="Net Worth"
-          value={formatINR(nw.netWorth)}
-          tone={nw.netWorth < 0 ? 'danger' : 'positive'}
-          subtitle={`${nw.trackedAccountsCount} balance-tracked account(s)`}
-        />
-        <FinancialSummaryCard eyebrow="Liquid Cash Assets" value={formatINR(nw.liquidAssets)} tone="positive" />
-        <FinancialSummaryCard eyebrow="Invested Principal" value={formatINR(nw.investedPrincipal)} subtitle="Recorded contributions" />
-        <FinancialSummaryCard
-          eyebrow="Total Liabilities"
-          value={formatINR(nw.totalLiabilities)}
-          tone={nw.totalLiabilities > 0 ? 'warning' : 'default'}
-          subtitle={`Cards ${formatINR(nw.cardLiabilities)} · Loans ${formatINR(nw.loanLiabilities)}`}
+        <MetricCard label="Net worth" value={nw.netWorth} context={`${nw.trackedAccountsCount} accounts with a balance`} />
+        <MetricCard label="Bank & wallets" value={nw.liquidAssets} />
+        <MetricCard label="Invested (at cost)" value={nw.investedPrincipal} context="Amounts contributed, not market value" />
+        <MetricCard
+          label="Total liabilities"
+          value={nw.totalLiabilities}
+          context={`Cards ${formatAmount(nw.cardLiabilities)} · Loans ${formatAmount(nw.loanLiabilities)}`}
         />
       </div>
 
       {nw.untrackedAccountNames.length > 0 ? (
-        <div className="action-banner">
-          <span>
-            <strong>Balances missing:</strong> {nw.untrackedAccountNames.join(', ')} — edit an account below to include it in Net Worth & Safe-to-Spend.
-          </span>
-        </div>
+        <InlineAlert variant="warning">
+          Excludes {nw.untrackedAccountNames.join(', ')}: no balance. Update the balance to include it in net worth and
+          safe to spend.
+        </InlineAlert>
       ) : null}
 
-      <PermissionGuard permission="accounts.manage">
-      <Card>
-        <div className="section-heading">
-          <h2>{editing ? `Edit Account: ${editing.name}` : 'Add Bank, Wallet, Investment or Loan Account'}</h2>
-          {editing ? <Button variant="ghost" size="sm" onClick={resetForm}>Cancel Edit</Button> : null}
-        </div>
-        <form
-          className="form-grid"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!name.trim() || !institution.trim()) {
-              show('Account name and institution are required.', 'error');
-              return;
-            }
-            saveMut.mutate();
-          }}
-        >
-          <FormField label="Account Name">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. HDFC Savings" required />
-          </FormField>
-          <FormField label="Institution">
-            <Input value={institution} onChange={(e) => setInstitution(e.target.value)} placeholder="e.g. HDFC Bank" required />
-          </FormField>
-          <FormField label="Account Type">
-            <Select value={accountType} onChange={(e) => setAccountType(e.target.value)}>
-              {ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-            </Select>
-          </FormField>
-          <FormField label="Owner">
-            <Select value={personId} onChange={(e) => setPersonId(e.target.value)}>
-              <option value="">Shared / Household</option>
-              {persons.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
-          </FormField>
-          <FormField label="Current Balance (₹)">
-            <Input type="number" step="0.01" value={currentBalance} onChange={(e) => setCurrentBalance(e.target.value)} placeholder="Optional" />
-          </FormField>
-          <FormField label="Credit Limit (₹)">
-            <Input type="number" step="0.01" value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} placeholder="Optional" />
-          </FormField>
-          <div style={{ alignSelf: 'end' }}>
-            <label className="inline-actions" style={{ fontSize: '12.5px' }}>
-              <input type="checkbox" checked={includeSafe} onChange={(e) => setIncludeSafe(e.target.checked)} />
-              <span>Include in Safe-to-Spend</span>
-            </label>
-          </div>
-          <div style={{ alignSelf: 'end' }}>
-            <Button type="submit" disabled={saveMut.isPending}>
-              {saveMut.isPending ? 'Saving...' : editing ? 'Update Account' : 'Add Account'}
-            </Button>
-          </div>
-        </form>
-      </Card>
-      </PermissionGuard>
-
-      <Card>
-        <h2 className="card-title">Household Accounts ({visibleAccounts.length})</h2>
+      <Card className="stack-md">
+        <h2 className="card-title">Accounts ({visibleAccounts.length})</h2>
         {visibleAccounts.length ? (
-          <>
-            <div className="table-wrap desktop-table-view tabular">
-              <table>
-                <thead>
-                  <tr><th>Name</th><th>Institution</th><th>Type</th><th>Owner</th><th>Balance</th><th>Safe-to-Spend</th><th>Actions</th></tr>
-                </thead>
-                <tbody>
-                  {visibleAccounts.map((a) => (
-                    <tr key={a.id}>
-                      <td><strong>{a.name}</strong></td>
-                      <td>{a.institution}</td>
-                      <td><Badge>{a.accountType}</Badge></td>
-                      <td>{persons.find((p) => p.id === a.personId)?.name || 'Shared'}</td>
-                      <td className="strong">{a.currentBalance != null ? formatINR(a.currentBalance) : 'Not set'}</td>
-                      <td>{a.includeInSafeToSpend !== false ? 'Yes' : 'No'}</td>
-                      <td className="inline-actions">
-                        {quickBalId === a.id ? (
-                          <>
-                            <Input
-                              type="number"
-                              step="0.01"
-                              value={quickBalVal}
-                              onChange={(e) => setQuickBalVal(e.target.value)}
-                              aria-label={`Quick balance for ${a.name}`}
-                            />
-                            <Button
-                              size="sm"
-                              onClick={() => quickBalMut.mutate({ id: a.id, bal: Number(quickBalVal || 0) })}
-                              disabled={quickBalMut.isPending}
-                            >
-                              Save
-                            </Button>
-                            <Button variant="ghost" size="sm" onClick={() => setQuickBalId(null)}>Cancel</Button>
-                          </>
-                        ) : (
-                          <>
-                            <PermissionGuard permission="accounts.configure"><Button variant="ghost" size="sm" onClick={() => startEdit(a)}>Edit</Button></PermissionGuard>
-                            <PermissionGuard permission="accounts.manage">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                  setQuickBalId(a.id);
-                                  setQuickBalVal(a.currentBalance != null ? String(a.currentBalance) : '0');
-                                }}
-                              >
-                                Quick Balance
-                              </Button>
-                            </PermissionGuard>
-                            <PermissionGuard permission="accounts.configure"><Button variant="danger" size="sm" onClick={() => setArchiveId(a.id)}>Archive</Button></PermissionGuard>
-                          </>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="mobile-card-list tabular">
-              {visibleAccounts.map((a) => (
-                <div key={a.id} className="mobile-card-item">
-                  <div className="mobile-card-row">
-                    <strong>{a.name}</strong>
-                    <span className="strong">{a.currentBalance != null ? formatINR(a.currentBalance) : 'Not set'}</span>
-                  </div>
-                  <div className="mobile-card-row muted">
-                    <span>{a.institution} · {a.accountType}</span>
-                    <span>{persons.find((p) => p.id === a.personId)?.name || 'Shared'}</span>
-                  </div>
-                  <div className="inline-actions">
-                    {quickBalId === a.id ? (
-                      <>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          value={quickBalVal}
-                          onChange={(e) => setQuickBalVal(e.target.value)}
-                          aria-label={`Quick balance for ${a.name}`}
-                        />
-                        <Button
-                          size="sm"
-                          onClick={() => quickBalMut.mutate({ id: a.id, bal: Number(quickBalVal || 0) })}
-                          disabled={quickBalMut.isPending}
-                        >
-                          Save
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => setQuickBalId(null)}>Cancel</Button>
-                      </>
-                    ) : (
-                      <>
-                        <PermissionGuard permission="accounts.configure"><Button variant="ghost" size="sm" onClick={() => startEdit(a)}>Edit</Button></PermissionGuard>
-                        <PermissionGuard permission="accounts.manage">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              setQuickBalId(a.id);
-                              setQuickBalVal(a.currentBalance != null ? String(a.currentBalance) : '0');
-                            }}
-                          >
-                            Quick Balance
-                          </Button>
-                        </PermissionGuard>
-                        <PermissionGuard permission="accounts.configure"><Button variant="danger" size="sm" onClick={() => setArchiveId(a.id)}>Archive</Button></PermissionGuard>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        ) : <EmptyState message="No accounts found for this filter." />}
+          <DataTable
+            caption="Accounts"
+            noun="accounts"
+            cap={Infinity}
+            resetKey={personFilter}
+            rows={visibleAccounts}
+            columns={columns}
+            rowKey={(a) => a.id}
+            rowLabel={(a) => a.name}
+          />
+        ) : (
+          <EmptyState message={personFilter === 'ALL' ? 'No accounts yet.' : 'No accounts for this member.'} />
+        )}
       </Card>
 
-      {archiveId ? (
+      {form ? (
+        <AccountDrawer
+          editing={form.editing}
+          persons={persons}
+          saving={saveMut.isPending}
+          onClose={() => setForm(null)}
+          onSave={(values) => saveMut.mutate(values)}
+        />
+      ) : null}
+      {balanceFor ? (
+        <BalanceDialog
+          account={balanceFor}
+          saving={balanceMut.isPending}
+          onClose={() => setBalanceFor(null)}
+          onSave={(currentBalance) => balanceMut.mutate({ id: balanceFor.id, currentBalance })}
+        />
+      ) : null}
+      {archiving ? (
         <ConfirmDialog
-          title="Archive this account?"
-          description="Archived accounts are hidden from active balances and Safe-to-Spend while keeping historical transactions intact."
-          confirmLabel="Archive Account"
-          onCancel={() => setArchiveId(null)}
-          onConfirm={() => archiveMut.mutate(archiveId)}
+          title={`Archive ${archiving.name}?`}
+          description="Archived accounts are left out of balances and Safe to spend. Their transactions are kept."
+          confirmLabel="Archive account"
+          pending={archiveMut.isPending}
+          onCancel={() => setArchiving(null)}
+          onConfirm={() => archiveMut.mutate(archiving.id)}
         />
       ) : null}
       {toast ? <Toast message={toast.message} type={toast.type} onClose={clear} /> : null}

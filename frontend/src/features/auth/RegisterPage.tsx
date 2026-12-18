@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../services/http/client';
-import { Button, Card } from '../../components/common/ui';
 import { FormField, Input } from '../../components/common/FormInput';
+import { Button } from '../../components/ui/Button';
+import { AuthLayout } from './AuthLayout';
 
 type FieldErrors = Partial<Record<'name' | 'email' | 'password' | 'confirmPassword', string>>;
 
@@ -28,6 +29,7 @@ export function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   function update(field: keyof typeof values, value: string) {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -39,7 +41,11 @@ export function RegisterPage() {
     const errors = validate(values);
     setFieldErrors(errors);
     setServerError(null);
-    if (Object.keys(errors).length > 0) return;
+    const firstInvalid = Object.keys(errors)[0];
+    if (firstInvalid) {
+      formRef.current?.querySelector<HTMLInputElement>(`input[name="${firstInvalid}"]`)?.focus();
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -66,31 +72,30 @@ export function RegisterPage() {
   }
 
   return (
-    <main className="auth-page">
-      <Card className="auth-card">
-        <h1 className="card-title">Create your account</h1>
-        <form onSubmit={handleSubmit} noValidate>
-          <FormField label="Name" error={fieldErrors.name}>
-            <Input name="name" autoComplete="name" value={values.name} onChange={(e) => update('name', e.target.value)} />
-          </FormField>
-          <FormField label="Email" error={fieldErrors.email}>
-            <Input name="email" type="email" autoComplete="email" value={values.email} onChange={(e) => update('email', e.target.value)} />
-          </FormField>
-          <FormField label="Password" error={fieldErrors.password}>
-            <Input name="password" type="password" autoComplete="new-password" value={values.password} onChange={(e) => update('password', e.target.value)} />
-          </FormField>
-          <FormField label="Confirm password" error={fieldErrors.confirmPassword}>
-            <Input name="confirmPassword" type="password" autoComplete="new-password" value={values.confirmPassword} onChange={(e) => update('confirmPassword', e.target.value)} />
-          </FormField>
-          {serverError ? <p className="field-error" role="alert">{serverError}</p> : null}
-          <Button type="submit" variant="primary" disabled={submitting}>
-            {submitting ? 'Creating account...' : 'Create account'}
-          </Button>
-        </form>
-        <p className="card-sub">
-          Already have an account? <Link to="/login">Sign in</Link>
-        </p>
-      </Card>
-    </main>
+    <AuthLayout>
+      <h1 className="card-title">Create your account</h1>
+      <p className="card-sub-text">Next, you&apos;ll add your balances, income and a budget.</p>
+      <form ref={formRef} onSubmit={handleSubmit} noValidate>
+        <FormField label="Name" error={fieldErrors.name}>
+          <Input name="name" autoComplete="name" value={values.name} onChange={(e) => update('name', e.target.value)} />
+        </FormField>
+        <FormField label="Email" error={fieldErrors.email}>
+          <Input name="email" type="email" autoComplete="email" value={values.email} onChange={(e) => update('email', e.target.value)} />
+        </FormField>
+        <FormField label="Password" error={fieldErrors.password}>
+          <Input name="password" type="password" autoComplete="new-password" value={values.password} onChange={(e) => update('password', e.target.value)} />
+        </FormField>
+        <FormField label="Confirm password" error={fieldErrors.confirmPassword}>
+          <Input name="confirmPassword" type="password" autoComplete="new-password" value={values.confirmPassword} onChange={(e) => update('confirmPassword', e.target.value)} />
+        </FormField>
+        {serverError ? <p className="field-error" role="alert">{serverError}</p> : null}
+        <Button type="submit" size="touch" loading={submitting}>
+          {submitting ? 'Creating account...' : 'Create account'}
+        </Button>
+      </form>
+      <p className="card-sub-text">
+        Already have an account? <Link to="/login">Sign in</Link>
+      </p>
+    </AuthLayout>
   );
 }

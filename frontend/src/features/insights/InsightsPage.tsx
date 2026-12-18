@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAssistant } from '../../context/AssistantContext';
-import { getForecast, getInsights, getRunway, loadDashboardOverview } from '../../services/api/dashboard';
+import { dashboardKeys, getForecast, getInsights, getRunway, loadDashboardOverview } from '../../services/api/dashboard';
 import { getBriefing } from '../../services/api/subscriptions';
 import { listPersons } from '../../services/api/transactions';
 import {
@@ -14,16 +14,13 @@ import {
   LoadingState,
   PageTitle,
 } from '../../components/common/ui';
-import { Input, Select } from '../../components/common/FormInput';
+import { PeriodSelector, type PeriodType, type PeriodValue } from '../../components/ui/PeriodSelector';
+import { labelFor } from '../../components/ui/StatusPill';
+import { TrendChart } from '../../components/ui/TrendChart';
+import { describePeriod, periodLabel } from '../dashboard/periodText';
+import { localDateISO } from '../../lib/format/localDate';
 import { formatINR } from '../../utils/format';
 import { useAuthorization } from '../../security/useAuthorization';
-
-const PERIODS = [
-  ['MONTH', 'Month'],
-  ['QUARTER', 'Quarter'],
-  ['FY', 'Financial Year'],
-  ['CUSTOM', 'Custom'],
-] as const;
 
 export function InsightsPage() {
   const { can, canAccessPath } = useAuthorization();
@@ -34,7 +31,7 @@ export function InsightsPage() {
   const personId = searchParams.get('person') || 'ALL';
   const fromDate = searchParams.get('from') || '';
   const toDate = searchParams.get('to') || '';
-  const currentMonth = new Date().toISOString().slice(0, 7);
+  const currentMonth = localDateISO().slice(0, 7);
 
   useEffect(() => {
     setUiContext({
@@ -48,15 +45,15 @@ export function InsightsPage() {
   }, [personId, periodType, currentMonth, fromDate, toDate, setUiContext]);
 
   const personsQuery = useQuery({ queryKey: ['persons'], queryFn: listPersons, enabled: can('reference.view') });
+  const overviewParams = {
+    periodType,
+    fromDate: periodType === 'CUSTOM' && fromDate ? fromDate : undefined,
+    toDate: periodType === 'CUSTOM' && toDate ? toDate : undefined,
+    personId: personId === 'ALL' ? undefined : personId,
+  };
   const overviewQuery = useQuery({
-    queryKey: ['dashboard', 'overview', periodType, '', fromDate, toDate, personId],
-    queryFn: () =>
-      loadDashboardOverview({
-        periodType,
-        fromDate: periodType === 'CUSTOM' && fromDate ? fromDate : undefined,
-        toDate: periodType === 'CUSTOM' && toDate ? toDate : undefined,
-        personId: personId === 'ALL' ? undefined : personId,
-      }),
+    queryKey: dashboardKeys.overview(overviewParams),
+    queryFn: () => loadDashboardOverview(overviewParams),
   });
   const insightsQuery = useQuery({
     queryKey: ['insights', periodType, fromDate, toDate, personId],
@@ -77,9 +74,18 @@ export function InsightsPage() {
   });
   const forecastQuery = useQuery({ queryKey: ['forecast', currentMonth], queryFn: () => getForecast(currentMonth) });
 
-  const setFilter = (next: Record<string, string>) => {
+  const setPeriod = (next: PeriodValue) => {
     const p = new URLSearchParams(searchParams);
-    Object.entries(next).forEach(([k, v]) => (v ? p.set(k, v) : p.delete(k)));
+    p.set('period', next.periodType);
+    for (const [key, value] of [['from', next.fromDate], ['to', next.toDate]] as const) {
+      if (value) p.set(key, value);
+      else p.delete(key);
+    }
+    setSearchParams(p, { replace: true });
+  };
+  const setMember = (id: string) => {
+    const p = new URLSearchParams(searchParams);
+    p.set('person', id);
     setSearchParams(p, { replace: true });
   };
 
@@ -100,53 +106,37 @@ export function InsightsPage() {
   const briefing = canAsk ? briefingQuery.data : undefined;
   const runway = briefing?.runway ?? (canAsk ? undefined : runwayQuery.data);
   const forecast = forecastQuery.data;
+  const period = describePeriod(ov.period);
+  const previousSpend = `${period.previous === 'previous period' ? 'Previous period' : period.previous} total ${formatINR(ov.previousSummary.expense)}`;
+  // A period still in progress is not compared with a complete one: no difference and no warning tone.
+  const comparable = !period.partial && ov.previousSummary.expense > 0;
   const maxCat = Math.max(1, ...ov.breakdown.map((b) => Number(b.total) || 0));
 
   return (
     <div className="stack-lg">
       <PageTitle
-        title="Financial Insights & Intelligence"
+        title="Insights"
         description="Deterministic pattern analysis, month-over-month comparisons, anomalies, and runway metrics—every insight links to its supporting transactions."
       />
 
-      <Card>
-        <div className="flex-between">
-          <div className="pill-tabs" role="tablist">
-            {PERIODS.map(([code, label]) => (
-              <button
-                key={code}
-                type="button"
-                className={`pill-btn ${periodType === code ? 'active' : ''}`}
-                onClick={() => setFilter({ period: code, from: '', to: '' })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="inline-actions">
-            {periodType === 'CUSTOM' ? (
-              <>
-                <Input type="date" value={fromDate} onChange={(e) => setFilter({ from: e.target.value })} aria-label="From date" />
-                <Input type="date" value={toDate} onChange={(e) => setFilter({ to: e.target.value })} aria-label="To date" />
-              </>
-            ) : null}
-            <Select value={personId} onChange={(e) => setFilter({ person: e.target.value })} aria-label="Household filter">
-              <option value="ALL">Whole Household</option>
-              {(personsQuery.data || []).map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-              <option value="SHARED">Shared Only</option>
-            </Select>
-          </div>
-        </div>
-      </Card>
+      <PeriodSelector
+        value={{ periodType: periodType as PeriodType, fromDate, toDate }}
+        onChange={setPeriod}
+        members={personsQuery.data}
+        memberId={personId}
+        onMemberChange={setMember}
+      />
 
       <div className="stat-grid">
         <FinancialSummaryCard
-          eyebrow={`Period Spend (${ov.period.label})`}
+          eyebrow={`Period Spend (${periodLabel(ov.period)}${period.partial ? ', so far' : ''})`}
           value={formatINR(ov.summary.expense)}
-          subtitle={`${ov.expenseDelta >= 0 ? '+' : '-'}${formatINR(Math.abs(ov.expenseDelta))} vs ${ov.previousSummary.yearMonth || 'prev'}`}
-          tone={ov.expenseDeltaPct > 15 ? 'warning' : 'default'}
+          subtitle={
+            comparable
+              ? `${ov.expenseDelta >= 0 ? '+' : '-'}${formatINR(Math.abs(ov.expenseDelta))} vs ${period.previous}`
+              : previousSpend
+          }
+          tone={comparable && ov.expenseDeltaPct > 15 ? 'warning' : 'default'}
         />
         <FinancialSummaryCard
           eyebrow="Savings Rate"
@@ -166,6 +156,18 @@ export function InsightsPage() {
         />
       </div>
 
+      <Card className="insights-trend">
+        <div className="section-heading">
+          <h2>Income and spending</h2>
+          <span>Last 6 months</span>
+        </div>
+        {ov.trend.some((point) => point.income || point.expense) ? (
+          <TrendChart data={ov.trend} />
+        ) : (
+          <EmptyState message="No trend history yet." />
+        )}
+      </Card>
+
       <div className="two-col">
         <Card className="stack-md">
           <div className="section-heading">
@@ -181,7 +183,7 @@ export function InsightsPage() {
                 >
                   <div className="flex-between">
                     <strong>{ins.title}</strong>
-                    <Badge>{ins.kind}</Badge>
+                    <Badge>{labelFor(ins.kind)}</Badge>
                   </div>
                   <div className="muted" style={{ color: 'var(--ink-secondary)' }}>{ins.description}</div>
                   <div className="inline-actions">
@@ -226,7 +228,7 @@ export function InsightsPage() {
         <Card className="stack-md">
           <div className="section-heading">
             <h2>Top Spending Categories</h2>
-            <span>{ov.period.label}</span>
+            <span>{periodLabel(ov.period)}</span>
           </div>
           {ov.breakdown.length ? (
             <div className="bars tabular">

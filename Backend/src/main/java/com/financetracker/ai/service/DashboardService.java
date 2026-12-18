@@ -81,8 +81,14 @@ public class DashboardService {
             boolean partialBalanceCoverage,
             List<String> untrackedAccounts,
             int windowDays,
-            String explanation
+            String explanation,
+            boolean overdue,
+            BigDecimal overdueAmount,
+            List<OverdueDue> overdueItems
     ) {}
+
+    /** A missed bill or card due; its amount is already part of the unpaid totals. */
+    public record OverdueDue(String kind, String id, String name, BigDecimal amount, LocalDate dueDate) {}
 
     @Transactional(readOnly = true)
     public Map<String, Object> monthlySummary(String yearMonth) {
@@ -136,7 +142,8 @@ public class DashboardService {
         if (safeToSpendCalculator == null) {
             return new SafeToSpendResult("UNCONFIGURED", null, null,
                     BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
-                    false, false, List.of(), windowDays, "Safe-to-Spend unavailable.");
+                    false, false, List.of(), windowDays, "Safe-to-Spend unavailable.",
+                    false, BigDecimal.ZERO, List.of());
         }
         return safeToSpendCalculator.compute(windowDays, yearMonth, personId);
     }

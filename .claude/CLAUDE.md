@@ -15,7 +15,7 @@ No agent may silently override an approved decision in [engineering-decisions.md
 
 ---
 
-## 2. Specialist Agents (`.claude/agents/`, 14 Roles)
+## 2. Specialist Agents (`.claude/agents/`, 15 Roles)
 
 | Tier | Agent | Primary Responsibility |
 |---|---|---|
@@ -25,6 +25,7 @@ No agent may silently override an approved decision in [engineering-decisions.md
 | | `lead-engineer` | Cross-team orchestration, sequencing, integration |
 | **Technical Leadership** | `backend-technical-lead` | Spring Boot / Java 17 / DTO / repository standards |
 | | `frontend-technical-lead` | React 19 / TypeScript / TanStack Query / a11y standards |
+| | `ui-ux-design-lead` | `UI_UX_DESIGN_LEAD`: design system, IA, responsive/accessible UI, visual QA; owns all design decisions |
 | | `qa-lead` | Test strategy, coverage gates, defect severity, QA sign-off |
 | **Implementation** | `database-engineer` | PostgreSQL schema, Flyway `V<n>` migrations, JPA validation |
 | | `backend-engineer` | Java services, controllers, DTOs, JUnit 5 tests |

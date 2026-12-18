@@ -1,0 +1,115 @@
+/* Budget, bills and goals. `page-toolbar` and the cell helpers are shared with wealth.css. */
+@layer features {
+  .page-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .page-toolbar .muted {
+    margin: 0;
+    align-self: center;
+  }
+
+  .cell-title,
+  .cell-meta {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+
+  .cell-title {
+    font-weight: var(--weight-semibold);
+  }
+
+  .cell-meta {
+    color: var(--muted);
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+    font-weight: var(--weight-regular);
+  }
+
+  .plan-card-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .plan-card-head h2,
+  .plan-card-head h3 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--text-title-size);
+    line-height: var(--text-title-line);
+    overflow-wrap: anywhere;
+  }
+
+  .plan-match {
+    width: auto;
+    max-width: 176px;
+  }
+
+  /* Keeps the name column readable when the other columns are wide. */
+  :is(.planning, .wealth) .data-table td:first-child {
+    min-width: 9rem;
+  }
+
+  .plan-progress {
+    height: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--track);
+    overflow: hidden;
+  }
+
+  .plan-progress span {
+    display: block;
+    width: var(--pct);
+    height: 100%;
+    background: var(--positive);
+  }
+
+  .plan-contribute {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-2);
+  }
+
+  .plan-contribute > div {
+    flex: 1;
+    min-width: 170px;
+  }
+
+  /* Phone cards: a long name or payment option wraps instead of widening the page. */
+  :is(.planning, .wealth) :is(.data-table, .data-table-cards, .mobile-card-item) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :is(.planning, .wealth) :is(.mobile-card-row > span:last-child, .data-table-card-head > strong) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :is(.planning, .wealth) .mobile-card-row > span:last-child {
+    text-align: right;
+  }
+
+  :is(.planning, .wealth) .mobile-card-row .inline-actions {
+    justify-content: flex-end;
+  }
+
+  @media (max-width: 767px) {
+    .planning .btn-sm,
+    .wealth .btn-sm {
+      min-height: var(--control-touch);
+    }
+
+    .plan-match {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+  }
+}

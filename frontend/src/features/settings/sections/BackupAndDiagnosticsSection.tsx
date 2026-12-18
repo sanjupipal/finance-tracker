@@ -9,10 +9,13 @@ import {
   restoreBackupManifested,
   type RestorePreview,
 } from '../../../services/api/settingsCenter';
-import { Button, ConfirmDialog, StatusPill } from '../../../components/common/ui';
+import { Button } from '../../../components/ui/Button';
+import { ConfirmDialog } from '../../../components/ui/Dialog';
+import { StatusPill } from '../../../components/ui/StatusPill';
 import { FormField, Input } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
 import { PermissionGuard } from '../../../security/PermissionGuard';
+import { humanize, keyLabel } from '../formatting';
 
 interface Props {
   mode: 'backup' | 'diagnostics';
@@ -28,6 +31,7 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
   const [preview, setPreview] = useState<RestorePreview | null>(null);
   const [purgeDays, setPurgeDays] = useState(365);
   const [confirmRestore, setConfirmRestore] = useState(false);
+  const [confirmPurge, setConfirmPurge] = useState(false);
 
   const storageQuery = useQuery({
     queryKey: ['settings-storage'],
@@ -50,7 +54,7 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
       a.download = `finance-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      onNotify('Manifested backup downloaded (OAuth tokens & PDF vault secrets excluded).');
+      onNotify('Backup downloaded. Sign-in tokens and PDF passwords are not included.');
     },
     onError: (e: Error) => onNotify(e.message, 'error'),
   });
@@ -79,10 +83,14 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
   const purgeMut = useMutation({
     mutationFn: () => purgeOldAttachments(purgeDays),
     onSuccess: async (res) => {
+      setConfirmPurge(false);
       await client.invalidateQueries({ queryKey: ['settings-storage'] });
       onNotify(`Purged ${res.removed} attachment(s) older than ${res.olderThanDays} days.`);
     },
-    onError: (e: Error) => onNotify(e.message, 'error'),
+    onError: (e: Error) => {
+      setConfirmPurge(false);
+      onNotify(e.message, 'error');
+    },
   });
 
   const handleFileSelect = (file: File | undefined) => {
@@ -117,13 +125,13 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
       <SectionCard
         title="System Information & Sanitized Diagnostics"
         subtitle="Reports active configuration and table metrics without exposing secrets, keys, OAuth tokens, or passwords."
-        right={<Button size="sm" variant="ghost" onClick={downloadDiag}>Download Diagnostics</Button>}
+        right={<Button variant="secondary" onClick={downloadDiag}>Download Diagnostics</Button>}
       >
         <div className="grid-3">
           {Object.entries(diag).map(([k, v]) => (
-            <div key={k} style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)' }}>
-              <div className="eyebrow">{k}</div>
-              <div className="strong tabular" style={{ marginTop: 4 }}>{String(v)}</div>
+            <div key={k} className="settings-tile">
+              <div className="eyebrow">{keyLabel(k)}</div>
+              <div className="strong tabular">{typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)}</div>
             </div>
           ))}
         </div>
@@ -135,10 +143,10 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
   return (
     <div className="stack-md">
       <SectionCard
-        title="Selective Manifested Backup Export"
-        subtitle="Generates SHA-256 checksummed JSON across selected modules. OAuth tokens and encrypted PDF passwords are never exported."
+        title="Export a backup"
+        subtitle="A checksummed JSON file of the parts you select. Sign-in tokens and PDF passwords are never exported."
       >
-        <div className="inline-actions" style={{ marginBottom: 14 }}>
+        <div className="inline-actions settings-card-head">
           {BACKUP_MODULES.map((m) => (
             <label key={m} className="chip-check">
               <input
@@ -148,18 +156,18 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
                   e.target.checked ? [...prev, m] : prev.filter((x) => x !== m),
                 )}
               />
-              <span>{m}</span>
+              <span>{humanize(m)}</span>
             </label>
           ))}
         </div>
         <Button onClick={() => exportMut.mutate()} disabled={selectedModules.length === 0 || exportMut.isPending}>
-          {exportMut.isPending ? 'Preparing Manifest...' : 'Download SHA-256 Backup'}
+          {exportMut.isPending ? 'Preparing...' : 'Download backup'}
         </Button>
       </SectionCard>
 
       <SectionCard
-        title="Validated Backup Restore (Dry-Run Preview First)"
-        subtitle="Select a JSON backup to validate schema and checksum integrity before modifying household data."
+        title="Restore a backup"
+        subtitle="Choose a backup file. It is checked and previewed before anything changes."
       >
         <div className="inline-actions">
           <input
@@ -172,25 +180,25 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
         </div>
 
         {preview ? (
-          <div style={{ marginTop: 14, padding: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)' }}>
-            <div className="inline-actions" style={{ marginBottom: 8 }}>
+          <div className="settings-tile settings-actions">
+            <div className="inline-actions">
               <StatusPill
                 status={preview.valid ? 'OK' : 'ERROR'}
-                label={`Schema ${preview.schemaVersion}: ${preview.valid ? 'VALID' : 'INVALID'}`}
+                label={`Schema ${preview.schemaVersion}: ${preview.valid ? 'Valid' : 'Invalid'}`}
               />
             </div>
             <div className="muted">
               Total: {preview.transactionsTotal} · Ready to import: {preview.transactionsReadyToImport} · Existing/Duplicate: {preview.duplicateOrExisting} · Invalid: {preview.invalidRows}
             </div>
             {preview.errors?.length ? (
-              <div style={{ color: 'var(--danger)', fontSize: 12.5, marginTop: 6 }}>
+              <div className="field-error">
                 Errors: {preview.errors.join(' | ')}
               </div>
             ) : null}
             <PermissionGuard permission="backup.manage">
-              <div className="inline-actions" style={{ marginTop: 12 }}>
+              <div className="inline-actions settings-actions">
                 <Button disabled={!preview.valid || restoreMut.isPending} onClick={() => setConfirmRestore(true)}>
-                  Execute Transactional Merge Restore
+                  Restore data
                 </Button>
               </div>
             </PermissionGuard>
@@ -198,11 +206,11 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
         ) : null}
       </SectionCard>
 
-      <SectionCard title="Storage Usage & Retention Cleanup" subtitle="Inspect local database records and safely purge aged email attachments">
-        <div className="grid-4" style={{ marginBottom: 14 }}>
+      <SectionCard title="Storage and cleanup" subtitle="Record counts, and removal of old email attachments">
+        <div className="grid-4 settings-card-head">
           {Object.entries(storage).map(([k, v]) => (
-            <div key={k} style={{ padding: 10, border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)' }}>
-              <div className="eyebrow">{k}</div>
+            <div key={k} className="settings-tile">
+              <div className="eyebrow">{keyLabel(k)}</div>
               <div className="strong tabular">{String(v)}</div>
             </div>
           ))}
@@ -219,11 +227,11 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
             />
           </FormField>
           <PermissionGuard permission="backup.manage">
-            <div style={{ alignSelf: 'end' }}>
+            <div className="settings-align-end">
               <Button
-                variant="danger"
+                variant="danger-ghost"
                 disabled={purgeMut.isPending || purgeDays < 30}
-                onClick={() => purgeMut.mutate()}
+                onClick={() => setConfirmPurge(true)}
               >
                 {purgeMut.isPending ? 'Purging...' : 'Purge Aged Attachments'}
               </Button>
@@ -235,10 +243,21 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
       {confirmRestore ? (
         <ConfirmDialog
           title="Apply validated backup restore?"
-          description="Runs inside a single ACID transaction with rollback on error. Duplicate IDs/hashes are skipped safely."
+          description="Adds the previewed records. Existing records are skipped, and if anything fails nothing is changed."
           confirmLabel="Restore Data"
           onConfirm={() => restoreMut.mutate()}
           onCancel={() => setConfirmRestore(false)}
+        />
+      ) : null}
+      {confirmPurge ? (
+        <ConfirmDialog
+          variant="danger"
+          title={`Delete email attachments older than ${purgeDays} days?`}
+          description="The stored attachment files are removed and cannot be recovered."
+          confirmLabel="Purge attachments"
+          pending={purgeMut.isPending}
+          onConfirm={() => purgeMut.mutate()}
+          onCancel={() => setConfirmPurge(false)}
         />
       ) : null}
     </div>

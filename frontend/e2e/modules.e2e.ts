@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { csrfHeaders, loginViaUi, registerViaUi, uniqueEmail } from './helpers';
+import { accountButton, csrfHeaders, loginViaUi, registerViaUi, uniqueEmail } from './helpers';
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL;
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD;
@@ -75,13 +75,13 @@ async function exerciseFinanceModules(page: Page, label: string) {
 
 test('USER can use every finance module', async ({ page }) => {
   await registerViaUi(page, uniqueEmail('mod-user'));
-  await expect(page.getByRole('button', { name: 'Sign out' }).first()).toBeVisible();
+  await expect(accountButton(page)).toBeVisible();
   await exerciseFinanceModules(page, 'user');
 
   // Every main screen renders without an error state for a USER.
   for (const path of ['/', '/transactions', '/planning', '/insights', '/wealth']) {
     await page.goto(path);
-    await expect(page.getByRole('button', { name: 'Sign out' }).first()).toBeVisible();
+    await expect(accountButton(page)).toBeVisible();
     await expect(page.getByText('Access denied (403)')).toHaveCount(0);
   }
 });
@@ -91,7 +91,7 @@ test.describe('ADMIN', () => {
 
   test('ADMIN can use every finance module and the admin-only ones', async ({ page }) => {
     await loginViaUi(page, ADMIN_EMAIL!, ADMIN_PASSWORD!);
-    await expect(page.getByRole('button', { name: 'Sign out' }).first()).toBeVisible();
+    await expect(accountButton(page)).toBeVisible();
     await exerciseFinanceModules(page, 'admin');
 
     for (const path of ['/api/v1/admin/users', '/api/v1/mailbox/status', '/api/v1/settings-center/overview', '/api/v1/settings/bank-passwords/status']) {

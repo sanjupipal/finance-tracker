@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Button, ConfirmDialog, ErrorState, LoadingState } from '../../../components/common/ui';
+import { Button, ErrorState, LoadingState } from '../../../components/common/ui';
+import { ConfirmDialog } from '../../../components/ui/Dialog';
 import { FormField, Input, Select } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
 import { PermissionGuard } from '../../../security/PermissionGuard';
@@ -141,7 +142,7 @@ export function PreferencesSection({ onNotify }: Props) {
           {text('defaultLandingPage', 'Default Landing Route', LANDING_OPTIONS)}
           {text('chartStyle', 'Preferred Chart Style', CHART_OPTIONS)}
         </div>
-        <div className="inline-actions" style={{ marginTop: 14 }}>
+        <div className="inline-actions settings-actions">
           {flag('reducedMotion', 'Reduced motion (disable transitions)')}
           {flag('highContrast', 'High contrast borders & labels')}
           {flag('sidebarCollapsed', 'Compact sidebar labels')}
@@ -190,7 +191,7 @@ export function PreferencesSection({ onNotify }: Props) {
           {text('defaultTxDateRange', 'Default Tx Range', TX_RANGE_OPTIONS)}
           {text('defaultDashboardPeriod', 'Default Dashboard Period', DASHBOARD_PERIOD_OPTIONS)}
         </div>
-        <div className="inline-actions" style={{ marginTop: 12 }}>
+        <div className="inline-actions settings-actions">
           {flag('indianNumberGrouping', 'Use Indian number grouping (lakhs/crores, e.g. 1,25,000)')}
         </div>
       </SectionCard>

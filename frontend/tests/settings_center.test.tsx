@@ -163,7 +163,7 @@ describe('Settings & Configuration Center', () => {
     vi.clearAllMocks();
   });
 
-  it('renders searchable overview, household quality warnings, rules audit, and applies dark theme', async () => {
+  it('renders the searchable section list, household quality warnings, rules audit, and applies dark theme', async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => {
       root.render(
@@ -178,8 +178,8 @@ describe('Settings & Configuration Center', () => {
     });
     await flush();
 
-    expect(container.textContent).toContain('Settings & Configuration Center');
-    expect(container.textContent).toContain('Settings Overview');
+    expect(container.textContent).toContain('Your account, plus household administration.');
+    expect(container.querySelector('button[aria-current="page"]')?.textContent).toBe('Profile');
     // Two labelled groups: the admin sees both Personal Settings and Administration.
     expect(container.querySelector('[role="group"][aria-label="Personal Settings"]')).not.toBeNull();
     expect(container.querySelector('[role="group"][aria-label="Administration"]')).not.toBeNull();

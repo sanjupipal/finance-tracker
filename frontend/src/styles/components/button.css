@@ -1,0 +1,162 @@
+@layer components {
+  .btn {
+    border: 1px solid transparent;
+    min-height: var(--control-md);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-md);
+    font-size: var(--text-small-size);
+    line-height: var(--text-small-line);
+    font-weight: var(--weight-semibold);
+    transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .btn-sm {
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+  }
+
+  .btn-touch {
+    min-height: var(--control-touch);
+  }
+
+  .btn-primary,
+  .btn-dark,
+  .btn-success {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .btn-primary:hover:not(:disabled),
+  .btn-dark:hover:not(:disabled),
+  .btn-success:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
+
+  /* "ghost" is the class existing pages use for the secondary look. */
+  .btn-secondary,
+  .btn-ghost {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--field-border);
+  }
+
+  .btn-secondary:hover:not(:disabled),
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--surface-subtle);
+  }
+
+  .btn-quiet {
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .btn-quiet:hover:not(:disabled) {
+    background: var(--surface-subtle);
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    color: var(--on-danger);
+  }
+
+  .btn-danger-ghost {
+    background: transparent;
+    color: var(--negative);
+  }
+
+  .btn-danger-ghost:hover:not(:disabled) {
+    background: var(--negative-soft);
+  }
+
+  .btn[aria-busy="true"] {
+    cursor: progress;
+    opacity: 0.7;
+  }
+
+  .btn-spinner {
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: var(--radius-pill);
+    animation: spin 0.75s linear infinite;
+  }
+
+  .icon-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 0;
+    font-size: var(--text-title-size);
+    min-width: var(--control-sm);
+    min-height: var(--control-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+  }
+
+  .icon-btn:hover {
+    color: var(--ink);
+    background: var(--surface-subtle);
+  }
+
+  .link-btn {
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    font-weight: var(--weight-semibold);
+    color: var(--ink);
+  }
+
+  .link-btn:hover {
+    color: var(--info);
+    text-decoration: underline;
+  }
+
+  .file-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control-md);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--field-border);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--text-small-size);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+  }
+
+  /* The 32 px height is for desktop table actions only (DESIGN_SYSTEM section 3). */
+  @media (min-width: 768px) {
+    table .btn-sm {
+      min-height: var(--control-sm);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .btn,
+    .icon-btn,
+    .file-button {
+      min-height: var(--control-touch);
+    }
+
+    .icon-btn {
+      min-width: var(--control-touch);
+    }
+  }
+}

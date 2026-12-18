@@ -1,0 +1,36 @@
+import type { NavId } from '../../security/route-permissions';
+import {
+  AssistantIcon,
+  BankIcon,
+  BillIcon,
+  BudgetIcon,
+  CardIcon,
+  DashboardIcon,
+  GoalIcon,
+  HomeIcon,
+  ImportIcon,
+  InsightIcon,
+  InvestmentIcon,
+  ReviewIcon,
+  SettingsIcon,
+  TransactionsIcon,
+  UserIcon,
+} from '../ui/icons';
+
+export const NAV_ICONS: Record<NavId, typeof DashboardIcon> = {
+  dashboard: DashboardIcon,
+  budget: BudgetIcon,
+  transactions: TransactionsIcon,
+  'credit-cards': CardIcon,
+  investments: InvestmentIcon,
+  accounts: BankIcon,
+  review: ReviewIcon,
+  sources: ImportIcon,
+  bills: BillIcon,
+  goals: GoalIcon,
+  insights: InsightIcon,
+  assistant: AssistantIcon,
+  profile: UserIcon,
+  preferences: SettingsIcon,
+  household: HomeIcon,
+};

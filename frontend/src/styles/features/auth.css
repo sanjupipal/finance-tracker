@@ -1,0 +1,69 @@
+/* Sign in, register and the 403 notice (IMPLEMENTATION_PLAN Phase 7, agent S). */
+@layer features {
+  .auth-page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: var(--space-6) var(--space-4);
+  }
+
+  /* Inside the app shell the header already takes part of the screen. */
+  .auth-page-inline {
+    min-height: 60vh;
+  }
+
+  .auth-column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .auth-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-figure-size);
+    line-height: var(--text-figure-line);
+    color: var(--ink);
+  }
+
+  .auth-brand-mark {
+    display: inline-grid;
+    place-items: center;
+    width: var(--control-md);
+    height: var(--control-md);
+    border-radius: var(--radius-md);
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .auth-brand-suffix {
+    color: var(--brass-text);
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .auth-card form {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-2);
+  }
+
+  .auth-card .btn {
+    width: 100%;
+  }
+
+  .card-sub-text {
+    color: var(--muted);
+    font-size: var(--text-small-size);
+    line-height: var(--text-small-line);
+  }
+}

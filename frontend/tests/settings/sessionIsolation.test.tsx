@@ -16,6 +16,7 @@ import {
   typeInto,
   waitFor,
   type Mounted,
+  openAccountMenu,
 } from '../security/helpers';
 import {
   DEFAULT_PREFERENCES,
@@ -118,6 +119,8 @@ describe('user A -> logout -> user B', () => {
     expect(field(mounted.container, 'Display Name').value).toBe('Uma User');
     expect(mounted.client.getQueryData(['me', 'profile'])).toBeDefined();
 
+    await openAccountMenu(mounted.container);
+    await openAccountMenu(mounted.container);
     await clickButton(mounted.container, 'Sign out');
     await waitFor(() => textOf(mounted.container, 'Sign in to Finance Tracker'), 'login page');
     await settle(backend);
@@ -155,6 +158,7 @@ describe('user A -> logout -> user B', () => {
     // A real request, not A's cached answer.
     expect(backend.since(mark).filter((r) => r.pathname === '/api/v1/me/preferences' && r.method === 'GET')).toHaveLength(1);
     expect(backend.find('/api/v1/me/preferences', 'GET')).toHaveLength(2);
+    await openAccountMenu(mounted.container);
     expect(hasText(mounted.container, 'Uma User')).toBe(false);
     expect(hasText(mounted.container, 'Bob Other')).toBe(true); // shell shows the new identity
   });
@@ -169,6 +173,8 @@ describe('user A -> logout -> user B', () => {
     expect(backend.find('/api/v1/me/profile', 'GET')).toHaveLength(1);
     expect(backend.find('/api/v1/me/notification-preferences', 'GET')).toHaveLength(1);
 
+    await openAccountMenu(mounted.container);
+    await openAccountMenu(mounted.container);
     await clickButton(mounted.container, 'Sign out');
     await signInAsBob(mounted);
     // Returns to /settings?section=notifications, the page A signed out from.
@@ -203,6 +209,8 @@ describe('user A -> logout -> user B', () => {
     await chooseOption(select(mounted.container, 'Default Currency'), 'GBP');
     await clickButton(mounted.container, 'Save Preferences'); // PATCH now hangs
 
+    await openAccountMenu(mounted.container);
+    await openAccountMenu(mounted.container);
     await clickButton(mounted.container, 'Sign out');
     await waitFor(() => textOf(mounted.container, 'Sign in to Finance Tracker'), 'login page');
     await sleep(30); // the PATCH is still in flight, so `settle` would wait for it
@@ -289,7 +297,7 @@ describe('role changes via session refresh', () => {
   it('USER -> ADMIN: the Administration group appears after the re-sync', async () => {
     const backend = installMeBackend({ me: ['USER', 'ADMIN'] }).backend;
     const mounted = await renderApp('/settings');
-    await waitFor(() => textOf(mounted.container, 'Settings Overview'), 'overview');
+    await waitFor(() => hasText(mounted.container, 'Display Name'), 'settings');
     await settle(backend);
     expect(sidebarEntries(mounted.container, 'Administration')).toEqual([]);
 

@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
-import { PageTitle, TabStrip } from '../../components/common/ui';
+import { PageTitle } from '../../components/ui/Card';
+import { TabPanel, Tabs } from '../../components/ui/Tabs';
 import { useTabAccess, type TabDescriptor } from '../../security/useAuthorization';
 import { ForbiddenPage } from '../auth/ForbiddenPage';
 import { AccountsPanel } from './AccountsPanel';
@@ -13,6 +14,13 @@ const ALL_TABS: TabDescriptor<WealthTab>[] = [
   { id: 'investments', label: 'Investments' },
   { id: 'cards', label: 'Credit Cards & Rewards' },
 ];
+
+/** The `h1` follows the open tab and matches the navigation label. */
+const HEADINGS: Record<WealthTab, { title: string; description: string }> = {
+  accounts: { title: 'Accounts & net worth', description: 'Balances, assets and what is owed.' },
+  investments: { title: 'Investments', description: 'Contributions at cost. Market value is not tracked.' },
+  cards: { title: 'Credit Cards', description: 'Statement dues, payments and category rewards.' },
+};
 
 export function WealthPage({ defaultTab = 'accounts' }: { defaultTab?: WealthTab }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -32,14 +40,13 @@ export function WealthPage({ defaultTab = 'accounts' }: { defaultTab?: WealthTab
 
   return (
     <div className="stack-lg">
-      <PageTitle
-        title="Investments, Assets & Liabilities"
-        description="Unified household net worth, bank/cash balances, investment contributions (cost basis), and credit card liabilities."
-      />
-      <TabStrip tabs={visibleTabs} active={activeTab} onChange={handleTabChange} />
-      {activeTab === 'accounts' ? <AccountsPanel /> : null}
-      {activeTab === 'investments' ? <InvestmentsPanel /> : null}
-      {activeTab === 'cards' ? <CreditCardsPanel /> : null}
+      <PageTitle {...HEADINGS[activeTab]} />
+      <Tabs tabs={visibleTabs} active={activeTab} onChange={handleTabChange} idBase="wealth" label="Wealth sections" />
+      <TabPanel idBase="wealth" id={activeTab}>
+        {activeTab === 'accounts' ? <AccountsPanel /> : null}
+        {activeTab === 'investments' ? <InvestmentsPanel /> : null}
+        {activeTab === 'cards' ? <CreditCardsPanel /> : null}
+      </TabPanel>
     </div>
   );
 }

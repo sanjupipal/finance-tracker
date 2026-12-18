@@ -147,6 +147,15 @@ export interface CategorySpend {
   total: number;
 }
 
+/** A missed bill or card due. Its amount is already part of the unpaid totals. */
+export interface OverdueDue {
+  kind: 'BILL' | 'CARD';
+  id: string;
+  name: string;
+  amount: number;
+  dueDate: string;
+}
+
 export interface SafeToSpendResult {
   mode: 'BALANCE_BACKED' | 'CASHFLOW_ESTIMATE' | 'UNCONFIGURED';
   safeToSpend: number | null;
@@ -159,6 +168,10 @@ export interface SafeToSpendResult {
   untrackedAccounts: string[];
   windowDays: number;
   explanation: string;
+  /** Absent from backends older than the overdue fields. */
+  overdue?: boolean;
+  overdueAmount?: number;
+  overdueItems?: OverdueDue[];
 }
 
 export interface AccountOverview {

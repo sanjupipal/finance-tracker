@@ -1,0 +1,87 @@
+/* Dropdown / ActionMenu (spec C10) and PeriodSelector (spec B4). */
+@layer components {
+  .menu-wrap {
+    position: relative;
+    display: inline-block;
+  }
+
+  .menu-popover {
+    position: absolute;
+    right: 0;
+    top: calc(100% + var(--space-1));
+    z-index: var(--z-popover);
+    min-width: 200px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elev-menu);
+    padding: var(--space-2);
+    text-align: left;
+  }
+
+  .menu-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: var(--control-touch);
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    background: none;
+    border-radius: var(--radius-md);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .menu-item:hover,
+  .menu-item[aria-pressed="true"] {
+    background: var(--surface-subtle);
+  }
+
+  .menu-item[aria-pressed="true"] {
+    font-weight: var(--weight-semibold);
+  }
+
+  .menu-item.danger {
+    color: var(--negative);
+  }
+
+  .period-selector {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .period-compact {
+    display: inline-flex;
+  }
+
+  .period-row {
+    display: none;
+  }
+
+  /* A long member name must not widen the page. */
+  .period-member {
+    width: auto;
+    max-width: 100%;
+  }
+
+  @media (min-width: 768px) {
+    .period-compact {
+      display: none;
+    }
+
+    .period-row {
+      display: inline-flex;
+    }
+  }
+}

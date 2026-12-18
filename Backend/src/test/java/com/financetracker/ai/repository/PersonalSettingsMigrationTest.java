@@ -182,6 +182,22 @@ class PersonalSettingsMigrationTest {
     }
 
     @Test
+    void lightBecomesTheColumnDefaultWithoutRewritingSavedThemes() {
+        String db = "mig_theme";
+        JdbcTemplate jdbc = v25Database(db);
+        String saved = addUser(jdbc, "USER");
+        String fresh = addUser(jdbc, "USER");
+        flyway(db, "27").migrate();
+        jdbc.update("INSERT INTO user_preferences (id, user_id) VALUES ('P-saved', ?)", saved);
+
+        flyway(db, "28").migrate();
+        jdbc.update("INSERT INTO user_preferences (id, user_id) VALUES ('P-fresh', ?)", fresh);
+
+        assertThat(jdbc.queryForList("SELECT id || '=' || theme FROM user_preferences ORDER BY id", String.class))
+                .containsExactly("DEFAULT=system", "P-fresh=light", "P-saved=system");
+    }
+
+    @Test
     void migratesCleanlyWithZeroUsers() {
         String db = "mig_empty";
         JdbcTemplate jdbc = v25Database(db);

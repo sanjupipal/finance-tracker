@@ -116,7 +116,7 @@ public abstract class PersonalSettingsOwnershipSupport extends AuthIntegrationSu
   /** Asserts the actor still sees untouched defaults (no value leaked from another account). */
   protected void assertPristineDefaults(Actor actor, String foreignName) throws Exception {
     JsonNode prefs = fetchData("/api/v1/me/preferences", actor.session());
-    assertThat(prefs.get("theme").asText()).isEqualTo("system");
+    assertThat(prefs.get("theme").asText()).isEqualTo("light");
     assertThat(prefs.get("defaultCurrency").asText()).isEqualTo("INR");
     assertThat(prefs.get("decimalPrecision").asInt()).isEqualTo(2);
     assertThat(prefs.get("timezone").asText()).isEqualTo("Asia/Kolkata");

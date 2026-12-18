@@ -15,10 +15,10 @@ export function ForbiddenPage() {
   const home = canAccessPath('/') ? '/' : firstAccessiblePath(role);
 
   return (
-    <section className="auth-page" aria-labelledby="forbidden-title">
+    <section className="auth-page auth-page-inline" aria-labelledby="forbidden-title">
       <Card className="auth-card">
         <h1 id="forbidden-title" className="card-title">Access denied (403)</h1>
-        <p className="card-sub">Your account does not have permission to view this page.</p>
+        <p className="card-sub-text">Your account does not have permission to view this page.</p>
         {role ? (
           <p className="muted" data-testid="forbidden-role">
             Signed in as: {ROLE_LABELS[role]}

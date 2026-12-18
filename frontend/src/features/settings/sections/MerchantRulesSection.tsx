@@ -15,11 +15,17 @@ import {
   type RichRulePayload,
   type RuleTestResult,
 } from '../../../services/api/settingsCenter';
-import { Badge, Button, ConfirmDialog, EmptyState, StatusPill } from '../../../components/common/ui';
+import { Badge, EmptyState } from '../../../components/common/ui';
+import { ActionMenu } from '../../../components/ui/ActionMenu';
+import { Button } from '../../../components/ui/Button';
+import { ConfirmDialog, Drawer } from '../../../components/ui/Dialog';
+import { StatusPill } from '../../../components/ui/StatusPill';
+import { useAuthorization } from '../../../security/useAuthorization';
+import { formatTimestamp, humanize } from '../formatting';
 import { FormField, Input, Select } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
 import type { Category } from '../../../types/domain';
-import { formatINR } from '../../../utils/format';
+import { formatINR, formatUserDate } from '../../../utils/format';
 
 interface Props {
   categories: Category[];
@@ -31,20 +37,24 @@ const ECONOMIC_CLASSES = [
   'REFUND', 'REVERSAL', 'INVESTMENT', 'BANK_CHARGE', 'LOAN_REPAYMENT', 'CASHBACK', 'TAX', 'UNKNOWN',
 ];
 
+const emptyRule = (categoryId: string): RichRulePayload => ({
+  ruleName: '',
+  pattern: '',
+  matchType: 'CONTAINS',
+  merchantName: '',
+  categoryId,
+  economicClass: 'EXPENSE',
+  priority: 50,
+  active: true,
+  sourceScope: 'ALL',
+});
+
 export function MerchantRulesSection({ categories, onNotify }: Props) {
   const client = useQueryClient();
+  const { can } = useAuthorization();
+  const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<RichRule | null>(null);
-  const [form, setForm] = useState<RichRulePayload>({
-    ruleName: '',
-    pattern: '',
-    matchType: 'CONTAINS',
-    merchantName: '',
-    categoryId: categories[0]?.id || '',
-    economicClass: 'EXPENSE',
-    priority: 50,
-    active: true,
-    sourceScope: 'ALL',
-  });
+  const [form, setForm] = useState<RichRulePayload>(() => emptyRule(categories[0]?.id || ''));
   const [testResult, setTestResult] = useState<RuleTestResult | null>(null);
   const [historyRuleId, setHistoryRuleId] = useState<string | null>(null);
   const [reapplyRuleId, setReapplyRuleId] = useState<string | null>(null);
@@ -72,19 +82,7 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
     mutationFn: () => (editing ? updateRichRule(editing.id, form) : createRichRule(form)),
     onSuccess: async () => {
       const wasEdit = Boolean(editing);
-      setEditing(null);
-      setTestResult(null);
-      setForm({
-        ruleName: '',
-        pattern: '',
-        matchType: 'CONTAINS',
-        merchantName: '',
-        categoryId: categories[0]?.id || '',
-        economicClass: 'EXPENSE',
-        priority: 50,
-        active: true,
-        sourceScope: 'ALL',
-      });
+      closeForm();
       await invalidate();
       onNotify(wasEdit ? 'Rule updated (version snapshot saved).' : 'Rule created.');
     },
@@ -157,7 +155,15 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
     },
   });
 
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditing(null);
+    setTestResult(null);
+    setForm(emptyRule(categories[0]?.id || ''));
+  };
+
   const startEdit = (r: RichRule) => {
+    setFormOpen(true);
     setEditing(r);
     setTestResult(null);
     setForm({
@@ -181,20 +187,21 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
 
   const rules = rulesQuery.data || [];
   const issues = auditQuery.data || [];
+  const categoryName = (id: string) => categories.find((c) => c.id === id)?.name ?? id;
+  const deleteTarget = rules.find((r) => r.id === deleteId);
 
   return (
     <div className="stack-md">
       {issues.length > 0 ? (
         <SectionCard
-          title={`Rule Quality Audit (${issues.length} issue${issues.length === 1 ? '' : 's'} detected)`}
-          subtitle="Review flagged patterns (boilerplate email/SMS text fragments, overly generic tokens, or transfer/expense mismatches). Nothing is deleted automatically."
+          title={`Rules to check (${issues.length})`}
+          subtitle="Patterns that look too broad or like message boilerplate. Nothing is deleted automatically."
         >
           <div className="stack-sm">
             {issues.map((iss, idx) => (
               <div
                 key={`${iss.ruleId}-${idx}`}
-                className="flex-between"
-                style={{ padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)' }}
+                className="flex-between settings-tile"
               >
                 <div>
                   <div className="strong">
@@ -209,15 +216,15 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                     if (!target) return null;
                     return (
                       <>
-                        <Button size="sm" variant="ghost" onClick={() => startEdit(target)}>Refine</Button>
+                        <Button variant="secondary" onClick={() => startEdit(target)}>Refine</Button>
                         {target.active ? (
-                          <Button size="sm" variant="ghost" onClick={() => disableMut.mutate(target)}>Disable</Button>
+                          <Button variant="secondary" onClick={() => disableMut.mutate(target)}>Disable</Button>
                         ) : null}
                       </>
                     );
                   })()}
                   <PermissionGuard permission="merchant-rules.manage">
-                    <Button size="sm" variant="danger" onClick={() => setDeleteId(iss.ruleId)}>Delete</Button>
+                    <Button variant="danger-ghost" onClick={() => setDeleteId(iss.ruleId)}>Delete</Button>
                   </PermissionGuard>
                 </div>
               </div>
@@ -226,12 +233,10 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
         </SectionCard>
       ) : null}
 
-      <SectionCard
-        title="Merchant Auto-Categorization Rule Builder & Live Tester"
-        subtitle="Deterministic precedence: Exact Match > Lower Priority Number > Broad Contains. Test against historical ledger before saving."
-      >
+      <Drawer open={formOpen} title={editing ? 'Edit rule' : 'New rule'} onClose={closeForm}>
+        <p className="muted">Exact matches win, then the lowest priority number. Test against your ledger before saving.</p>
         <form onSubmit={handleSubmit} className="stack-md">
-          <div className="form-grid">
+          <div className="settings-form-single">
             <FormField label="Pattern">
               <Input
                 aria-label="Rule pattern"
@@ -281,7 +286,7 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                 onChange={(e) => setForm({ ...form, economicClass: e.target.value })}
               >
                 {ECONOMIC_CLASSES.map((ec) => (
-                  <option key={ec} value={ec}>{ec}</option>
+                  <option key={ec} value={ec}>{humanize(ec)}</option>
                 ))}
               </Select>
             </FormField>
@@ -307,10 +312,9 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                 <option value="MANUAL">Manual Only</option>
               </Select>
             </FormField>
-            <div className="inline-actions" style={{ alignSelf: 'end' }}>
+            <div className="inline-actions">
               <Button
-                type="button"
-                variant="ghost"
+                variant="secondary"
                 disabled={!form.pattern.trim() || testMut.isPending}
                 onClick={() => testMut.mutate()}
               >
@@ -319,23 +323,14 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
               <Button type="submit" disabled={saveMut.isPending}>
                 {editing ? 'Update Rule' : 'Save Rule'}
               </Button>
-              {editing ? (
-                <Button type="button" variant="ghost" onClick={() => { setEditing(null); setTestResult(null); }}>
-                  Cancel
-                </Button>
-              ) : null}
+              <Button variant="ghost" onClick={closeForm}>
+                Cancel
+              </Button>
             </div>
           </div>
 
           {testResult ? (
-            <div
-              style={{
-                padding: 12,
-                borderRadius: 'var(--radius-sm)',
-                background: 'var(--surface-subtle)',
-                border: '1px solid var(--border)',
-              }}
-            >
+            <div className="settings-tile" role="status">
               <div className="flex-between">
                 <strong>
                   {testResult.validPattern
@@ -355,10 +350,10 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                 <div className="muted">Conflicts: {testResult.conflictingRulePatterns.join(', ')}</div>
               ) : null}
               {testResult.sampleMatches.length > 0 ? (
-                <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 12.5 }}>
+                <ul className="settings-matches">
                   {testResult.sampleMatches.slice(0, 5).map((m) => (
                     <li key={m.id}>
-                      {m.txDate.slice(0, 10)} · {m.merchant} · {formatINR(m.amount)} ({m.currentCategoryId})
+                      {formatUserDate(m.txDate)} · {m.merchant} · {formatINR(m.amount)} ({categoryName(m.currentCategoryId)})
                     </li>
                   ))}
                 </ul>
@@ -366,11 +361,15 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
             </div>
           ) : null}
         </form>
-      </SectionCard>
+      </Drawer>
 
-      <SectionCard title={`Configured Rules (${rules.length})`} subtitle="Sorted by priority ascending">
+      <SectionCard
+        title={`Configured Rules (${rules.length})`}
+        subtitle="Sorted by priority, lowest number first"
+        right={<Button onClick={() => setFormOpen(true)}>Add rule</Button>}
+      >
         {rules.length === 0 ? (
-          <EmptyState message="No merchant rules configured yet. Add rules above or test patterns against existing transactions." />
+          <EmptyState message="No merchant rules yet. Add a rule to categorise a merchant automatically." />
         ) : (
           <div className="table-wrap">
             <table className="table">
@@ -389,28 +388,29 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                   <tr key={r.id}>
                     <td className="tabular">{r.priority}</td>
                     <td>
-                      <code>{r.pattern}</code> <Badge>{r.matchType}</Badge>
+                      <code>{r.pattern}</code> <Badge>{humanize(r.matchType)}</Badge>
                     </td>
                     <td className="strong">{r.merchantName}</td>
                     <td>
                       <Badge>{r.categoryName || r.categoryId}</Badge>{' '}
-                      <span className="muted">{r.economicClass}</span>
+                      <span className="muted">{humanize(r.economicClass)}</span>
                     </td>
                     <td>
                       <StatusPill status={r.active ? 'ACTIVE' : 'PAUSED'} />
                     </td>
                     <td className="num">
-                      <div className="inline-actions" style={{ justifyContent: 'flex-end' }}>
-                        <Button size="sm" variant="ghost" onClick={() => startEdit(r)}>Edit</Button>
-                        <Button size="sm" variant="ghost" onClick={() => disableMut.mutate(r)}>
-                          {r.active ? 'Pause' : 'Enable'}
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setHistoryRuleId(r.id)}>History</Button>
-                        <Button size="sm" variant="ghost" onClick={() => setReapplyRuleId(r.id)}>Reapply</Button>
-                        <PermissionGuard permission="merchant-rules.manage">
-                          <Button size="sm" variant="danger" onClick={() => setDeleteId(r.id)}>Delete</Button>
-                        </PermissionGuard>
-                      </div>
+                      <ActionMenu
+                        label={`Actions for rule ${r.pattern}`}
+                        items={[
+                          { id: 'edit', label: 'Edit', onSelect: () => startEdit(r) },
+                          { id: 'toggle', label: r.active ? 'Pause' : 'Enable', onSelect: () => disableMut.mutate(r) },
+                          { id: 'history', label: 'History', onSelect: () => setHistoryRuleId(r.id) },
+                          { id: 'reapply', label: 'Reapply', onSelect: () => setReapplyRuleId(r.id) },
+                          ...(can('merchant-rules.manage')
+                            ? [{ id: 'delete', label: 'Delete', tone: 'danger' as const, onSelect: () => setDeleteId(r.id) }]
+                            : []),
+                        ]}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -420,39 +420,34 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
         )}
       </SectionCard>
 
-      {historyRuleId ? (
-        <SectionCard
-          title="Rule Revision History & Rollback"
-          right={<Button size="sm" variant="ghost" onClick={() => setHistoryRuleId(null)}>Close</Button>}
-        >
-          {(historyQuery.data || []).length === 0 ? (
-            <p className="muted">No revision snapshots recorded yet.</p>
-          ) : (
-            <div className="stack-sm">
-              {(historyQuery.data || []).map((h) => (
-                <div key={h.id} className="flex-between" style={{ padding: 8, borderBottom: '1px solid var(--border)' }}>
-                  <div>
-                    <div className="strong">v{h.versionNumber}: <code>{h.pattern}</code> ({h.matchType}) → {h.categoryId}</div>
-                    <div className="muted">{h.changeSummary || 'Updated'} · {h.changedAt}</div>
+      <Drawer open={Boolean(historyRuleId)} title="Rule history" onClose={() => setHistoryRuleId(null)}>
+        {historyQuery.isLoading ? (
+          <p className="muted" role="status">Loading history...</p>
+        ) : (historyQuery.data || []).length === 0 ? (
+          <p className="muted">No earlier versions recorded yet.</p>
+        ) : (
+          <div className="stack-sm">
+            {(historyQuery.data || []).map((h) => (
+              <div key={h.id} className="flex-between settings-tile">
+                <div>
+                  <div className="strong">
+                    v{h.versionNumber}: <code>{h.pattern}</code> ({humanize(h.matchType)}) → {categoryName(h.categoryId)}
                   </div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => rollbackMut.mutate({ ruleId: h.ruleId, historyId: h.id })}
-                  >
-                    Rollback to v{h.versionNumber}
-                  </Button>
+                  <div className="muted">{h.changeSummary || 'Updated'} · {formatTimestamp(h.changedAt)}</div>
                 </div>
-              ))}
-            </div>
-          )}
-        </SectionCard>
-      ) : null}
+                <Button variant="secondary" onClick={() => rollbackMut.mutate({ ruleId: h.ruleId, historyId: h.id })}>
+                  Rollback to v{h.versionNumber}
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Drawer>
 
       {reapplyRuleId ? (
         <ConfirmDialog
           title="Reapply rule to historical transactions?"
-          description="This updates category and economic class on existing matching ledger records. Run 'Test Rule Impact' first if unsure."
+          description="Changes the category and classification of existing transactions that match. Test the rule first if unsure."
           confirmLabel="Reapply to History"
           onConfirm={() => reapplyMut.mutate(reapplyRuleId)}
           onCancel={() => setReapplyRuleId(null)}
@@ -461,7 +456,8 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
 
       {deleteId ? (
         <ConfirmDialog
-          title="Delete merchant rule?"
+          variant="danger"
+          title={deleteTarget ? `Delete rule ${deleteTarget.pattern}?` : 'Delete merchant rule?'}
           description="Existing categorized transactions remain unchanged; future transactions will no longer match this rule."
           confirmLabel="Delete"
           onConfirm={() => deleteMut.mutate(deleteId)}

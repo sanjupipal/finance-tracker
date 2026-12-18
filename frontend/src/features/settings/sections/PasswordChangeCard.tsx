@@ -111,12 +111,12 @@ export function PasswordChangeCard({ onNotify }: Props) {
             />
           </FormField>
         </div>
-        <p className="muted" style={{ margin: '8px 0 0', fontSize: 11.5 }}>
+        <p className="settings-note muted">
           8-128 characters with at least one letter and one digit. Changing it signs out your other devices.
         </p>
         {formError ? <p className="field-error" role="alert">{formError}</p> : null}
-        {success ? <p role="status" style={{ margin: '10px 0 0', color: 'var(--success)', fontWeight: 600 }}>{SUCCESS_MESSAGE}</p> : null}
-        <div className="inline-actions" style={{ marginTop: 14 }}>
+        {success ? <p role="status" className="settings-note strong text-success">{SUCCESS_MESSAGE}</p> : null}
+        <div className="inline-actions settings-actions">
           <Button type="submit" disabled={!valid || mutation.isPending}>
             {mutation.isPending ? 'Changing...' : 'Change Password'}
           </Button>
