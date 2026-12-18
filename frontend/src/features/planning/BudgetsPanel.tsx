@@ -11,7 +11,7 @@ import {
   getBudgets,
   getZeroBaseBudget,
 } from '../../services/api/budgets';
-import { loadSettings } from '../../services/api/settings';
+import { loadReferenceData } from '../../services/api/settings';
 import {
   Button,
   Card,
@@ -26,6 +26,7 @@ import {
 import { FormField, Input, Select } from '../../components/common/FormInput';
 import { useToast } from '../../hooks';
 import { formatINR } from '../../utils/format';
+import { PermissionGuard } from '../../security/PermissionGuard';
 
 const schema = z.object({
   categoryId: z.string().min(1, 'Category is required'),
@@ -43,7 +44,7 @@ export function BudgetsPanel() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const budgetsQuery = useQuery({ queryKey: ['budgets', yearMonth], queryFn: () => getBudgets(yearMonth) });
-  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: loadSettings });
+  const settingsQuery = useQuery({ queryKey: ['reference-data'], queryFn: loadReferenceData });
   const zeroBaseQuery = useQuery({ queryKey: ['zerobase', yearMonth], queryFn: () => getZeroBaseBudget(yearMonth) });
 
   const form = useForm<FormData>();
@@ -143,9 +144,11 @@ export function BudgetsPanel() {
                 setSearchParams(p, { replace: true });
               }}
             />
-            <Button variant="ghost" onClick={() => copyMutation.mutate()} disabled={copyMutation.isPending}>
-              {copyMutation.isPending ? 'Copying...' : 'Copy Previous Month'}
-            </Button>
+            <PermissionGuard permission="budgets.manage">
+              <Button variant="ghost" onClick={() => copyMutation.mutate()} disabled={copyMutation.isPending}>
+                {copyMutation.isPending ? 'Copying...' : 'Copy Previous Month'}
+              </Button>
+            </PermissionGuard>
           </div>
         </div>
       </Card>
@@ -175,6 +178,7 @@ export function BudgetsPanel() {
         />
       </div>
 
+      <PermissionGuard permission="budgets.manage">
       <Card>
         <h2 className="card-title">Set or Update Category Budget</h2>
         <form className="form-grid" onSubmit={form.handleSubmit(onSubmit)}>
@@ -198,6 +202,7 @@ export function BudgetsPanel() {
           </div>
         </form>
       </Card>
+      </PermissionGuard>
 
       <div className="stack-md">
         <div className="section-heading">
@@ -226,19 +231,21 @@ export function BudgetsPanel() {
                       ) : (
                         <StatusPill status="completed" label="On Track" />
                       )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          form.setValue('categoryId', b.categoryId);
-                          form.setValue('budgetAmount', String(b.budgetAmount));
-                        }}
-                      >
-                        Edit
-                      </Button>
-                      <Button variant="danger" size="sm" onClick={() => setDeleteId(b.id)}>
-                        Delete
-                      </Button>
+                      <PermissionGuard permission="budgets.manage">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            form.setValue('categoryId', b.categoryId);
+                            form.setValue('budgetAmount', String(b.budgetAmount));
+                          }}
+                        >
+                          Edit
+                        </Button>
+                        <Button variant="danger" size="sm" onClick={() => setDeleteId(b.id)}>
+                          Delete
+                        </Button>
+                      </PermissionGuard>
                     </div>
                   </div>
                   <div className="muted" style={{ marginTop: '8px' }}>
@@ -261,18 +268,20 @@ export function BudgetsPanel() {
                       View Transactions →
                     </Link>
                     {(isWarn || isOver) ? (
-                      <button
-                        type="button"
-                        className="cite-pill"
-                        onClick={() =>
-                          openAssistantWithPrompt(
-                            `Why did ${b.categoryName} reach ${b.percentage.toFixed(0)}% of its ${yearMonth} budget?`,
-                            { yearMonth, categoryId: b.categoryId },
-                          )
-                        }
-                      >
-                        Ask AI why
-                      </button>
+                      <PermissionGuard permission="assistant.access">
+                        <button
+                          type="button"
+                          className="cite-pill"
+                          onClick={() =>
+                            openAssistantWithPrompt(
+                              `Why did ${b.categoryName} reach ${b.percentage.toFixed(0)}% of its ${yearMonth} budget?`,
+                              { yearMonth, categoryId: b.categoryId },
+                            )
+                          }
+                        >
+                          Ask AI why
+                        </button>
+                      </PermissionGuard>
                     ) : null}
                   </div>
                 </Card>

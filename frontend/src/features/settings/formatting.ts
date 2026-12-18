@@ -1,0 +1,36 @@
+import { formatUserDate } from '../../utils/format';
+
+/** Date + local time in the user's chosen date format; "—" when absent or unparseable. */
+export function formatTimestamp(value: string | null | undefined): string {
+  if (!value) return '—';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return '—';
+  const time = parsed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return `${formatUserDate(parsed)} ${time}`;
+}
+
+export function humanize(code: string): string {
+  const words = code.toLowerCase().replace(/[_-]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : code;
+}
+
+const SECURITY_EVENT_LABELS: Readonly<Record<string, string>> = {
+  LOGIN_SUCCESS: 'Signed in',
+  LOGIN_FAILED: 'Failed sign-in attempt',
+  LOGOUT: 'Signed out',
+  PASSWORD_CHANGED: 'Password changed',
+  PASSWORD_CHANGE_FAILED: 'Password change failed',
+  PROFILE_UPDATED: 'Profile updated',
+  SESSION_REVOKED: 'Device signed out',
+  ROLE_CHANGED: 'Account role changed',
+};
+
+export function securityEventLabel(eventType: string): string {
+  return Object.hasOwn(SECURITY_EVENT_LABELS, eventType) ? SECURITY_EVENT_LABELS[eventType] : humanize(eventType);
+}
+
+const ROLE_LABELS: Readonly<Record<string, string>> = { ADMIN: 'Administrator', USER: 'Member' };
+
+export function roleLabel(role: string): string {
+  return Object.hasOwn(ROLE_LABELS, role) ? ROLE_LABELS[role] : humanize(role);
+}

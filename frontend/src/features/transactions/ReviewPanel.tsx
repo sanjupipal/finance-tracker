@@ -16,6 +16,7 @@ import {
 import { Select } from '../../components/common/FormInput';
 import { useToast } from '../../hooks';
 import { formatINR } from '../../utils/format';
+import { PermissionGuard } from '../../security/PermissionGuard';
 
 export function ReviewPanel() {
   const client = useQueryClient();
@@ -38,6 +39,7 @@ export function ReviewPanel() {
       client.invalidateQueries({ queryKey: ['dashboard'] }),
       client.invalidateQueries({ queryKey: ['inbox-summary'] }),
       client.invalidateQueries({ queryKey: ['settings'] }),
+      client.invalidateQueries({ queryKey: ['reference-data'] }),
     ]);
   };
 
@@ -121,9 +123,16 @@ export function ReviewPanel() {
                     <td>{row.categoryName || row.categoryId || 'Uncategorized'}</td>
                     <td>
                       <div className="inline-actions">
-                        <Button variant="success" size="sm" onClick={() => action.mutate({ type: 'approve', id: row.id })} disabled={action.isPending}>Approve</Button>
-                        <Button variant="ghost" size="sm" onClick={() => action.mutate({ type: 'transfer', id: row.id })} disabled={action.isPending}>Transfer</Button>
-                        <Button variant="dark" size="sm" onClick={() => action.mutate({ type: 'reject', id: row.id })} disabled={action.isPending}>Reject</Button>
+                        <PermissionGuard permission="transactions.review">
+                          <Button variant="success" size="sm" onClick={() => action.mutate({ type: 'approve', id: row.id })} disabled={action.isPending}>Approve</Button>
+                        </PermissionGuard>
+                        <PermissionGuard permission="transactions.update">
+                          <Button variant="ghost" size="sm" onClick={() => action.mutate({ type: 'transfer', id: row.id })} disabled={action.isPending}>Transfer</Button>
+                        </PermissionGuard>
+                        <PermissionGuard permission="transactions.review">
+                          <Button variant="dark" size="sm" onClick={() => action.mutate({ type: 'reject', id: row.id })} disabled={action.isPending}>Reject</Button>
+                        </PermissionGuard>
+                        <PermissionGuard permission="transactions.update">
                         <Select
                           value={selected[row.id] || ''}
                           onChange={(e) => setSelected((c) => ({ ...c, [row.id]: e.target.value }))}
@@ -152,6 +161,7 @@ export function ReviewPanel() {
                         >
                           Fix
                         </Button>
+                        </PermissionGuard>
                       </div>
                     </td>
                   </tr>
@@ -176,10 +186,17 @@ export function ReviewPanel() {
                   <Badge>{row.confidence != null ? `${Math.round(row.confidence * 100)}%` : '—'}</Badge>
                 </div>
                 <div className="inline-actions">
-                  <Button variant="success" size="sm" onClick={() => action.mutate({ type: 'approve', id: row.id })} disabled={action.isPending}>Approve</Button>
-                  <Button variant="ghost" size="sm" onClick={() => action.mutate({ type: 'transfer', id: row.id })} disabled={action.isPending}>Transfer</Button>
-                  <Button variant="dark" size="sm" onClick={() => action.mutate({ type: 'reject', id: row.id })} disabled={action.isPending}>Reject</Button>
+                  <PermissionGuard permission="transactions.review">
+                    <Button variant="success" size="sm" onClick={() => action.mutate({ type: 'approve', id: row.id })} disabled={action.isPending}>Approve</Button>
+                  </PermissionGuard>
+                  <PermissionGuard permission="transactions.update">
+                    <Button variant="ghost" size="sm" onClick={() => action.mutate({ type: 'transfer', id: row.id })} disabled={action.isPending}>Transfer</Button>
+                  </PermissionGuard>
+                  <PermissionGuard permission="transactions.review">
+                    <Button variant="dark" size="sm" onClick={() => action.mutate({ type: 'reject', id: row.id })} disabled={action.isPending}>Reject</Button>
+                  </PermissionGuard>
                 </div>
+                <PermissionGuard permission="transactions.update">
                 <div className="inline-actions">
                   <Select
                     value={selected[row.id] || ''}
@@ -197,6 +214,7 @@ export function ReviewPanel() {
                     Fix & Rule
                   </Button>
                 </div>
+                </PermissionGuard>
               </div>
             )) : <EmptyState message="All caught up — no transactions awaiting review." />}
           </div>
@@ -223,11 +241,13 @@ export function ReviewPanel() {
                   <div className="muted">{d.candidateTx.txDate} · {d.candidateTx.status}</div>
                 </div>
               </div>
-              <div className="inline-actions" style={{ marginTop: '12px' }}>
-                <Button size="sm" onClick={() => dupAction.mutate({ id: d.id, resolution: 'MERGE' })} disabled={dupAction.isPending}>Merge Sources</Button>
-                <Button variant="success" size="sm" onClick={() => dupAction.mutate({ id: d.id, resolution: 'KEPT_BOTH' })} disabled={dupAction.isPending}>Keep Both</Button>
-                <Button variant="ghost" size="sm" onClick={() => dupAction.mutate({ id: d.id, resolution: 'DISMISS' })} disabled={dupAction.isPending}>Dismiss</Button>
-              </div>
+              <PermissionGuard permission="transactions.review">
+                <div className="inline-actions" style={{ marginTop: '12px' }}>
+                  <Button size="sm" onClick={() => dupAction.mutate({ id: d.id, resolution: 'MERGE' })} disabled={dupAction.isPending}>Merge Sources</Button>
+                  <Button variant="success" size="sm" onClick={() => dupAction.mutate({ id: d.id, resolution: 'KEPT_BOTH' })} disabled={dupAction.isPending}>Keep Both</Button>
+                  <Button variant="ghost" size="sm" onClick={() => dupAction.mutate({ id: d.id, resolution: 'DISMISS' })} disabled={dupAction.isPending}>Dismiss</Button>
+                </div>
+              </PermissionGuard>
             </Card>
           )) : <Card><EmptyState message="No pending duplicate candidates." /></Card>}
         </div>

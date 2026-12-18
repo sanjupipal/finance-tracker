@@ -1,9 +1,8 @@
-import { useEffect } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import { useEffect, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAssistant } from '../../context/AssistantContext';
-import { getForecast, getInsights, loadDashboardOverview } from '../../services/api/dashboard';
+import { getForecast, getInsights, getRunway, loadDashboardOverview } from '../../services/api/dashboard';
 import { getBriefing } from '../../services/api/subscriptions';
 import { listPersons } from '../../services/api/transactions';
 import {
@@ -17,6 +16,7 @@ import {
 } from '../../components/common/ui';
 import { Input, Select } from '../../components/common/FormInput';
 import { formatINR } from '../../utils/format';
+import { useAuthorization } from '../../security/useAuthorization';
 
 const PERIODS = [
   ['MONTH', 'Month'],
@@ -26,7 +26,8 @@ const PERIODS = [
 ] as const;
 
 export function InsightsPage() {
-  const { isAdmin } = useAuth();
+  const { can, canAccessPath } = useAuthorization();
+  const canAsk = can('assistant.access');
   const { setUiContext, openAssistantWithPrompt } = useAssistant();
   const [searchParams, setSearchParams] = useSearchParams();
   const periodType = searchParams.get('period') || 'MONTH';
@@ -46,7 +47,7 @@ export function InsightsPage() {
     });
   }, [personId, periodType, currentMonth, fromDate, toDate, setUiContext]);
 
-  const personsQuery = useQuery({ queryKey: ['persons'], queryFn: listPersons });
+  const personsQuery = useQuery({ queryKey: ['persons'], queryFn: listPersons, enabled: can('reference.view') });
   const overviewQuery = useQuery({
     queryKey: ['dashboard', 'overview', periodType, '', fromDate, toDate, personId],
     queryFn: () =>
@@ -67,7 +68,13 @@ export function InsightsPage() {
         personId: personId === 'ALL' ? undefined : personId,
       }),
   });
-  const briefingQuery = useQuery({ queryKey: ['briefing', currentMonth], queryFn: () => getBriefing(currentMonth), enabled: isAdmin });
+  const briefingQuery = useQuery({ queryKey: ['briefing', currentMonth], queryFn: () => getBriefing(currentMonth), enabled: canAsk });
+  // The briefing is assistant-only; every role may read the same runway figures from the dashboard API.
+  const runwayQuery = useQuery({
+    queryKey: ['runway', currentMonth],
+    queryFn: () => getRunway(currentMonth),
+    enabled: can('dashboard.view') && !canAsk,
+  });
   const forecastQuery = useQuery({ queryKey: ['forecast', currentMonth], queryFn: () => getForecast(currentMonth) });
 
   const setFilter = (next: Record<string, string>) => {
@@ -90,7 +97,8 @@ export function InsightsPage() {
 
   const ov = overviewQuery.data;
   const insights = insightsQuery.data;
-  const briefing = briefingQuery.data;
+  const briefing = canAsk ? briefingQuery.data : undefined;
+  const runway = briefing?.runway ?? (canAsk ? undefined : runwayQuery.data);
   const forecast = forecastQuery.data;
   const maxCat = Math.max(1, ...ov.breakdown.map((b) => Number(b.total) || 0));
 
@@ -153,8 +161,8 @@ export function InsightsPage() {
         />
         <FinancialSummaryCard
           eyebrow="Liquid Runway"
-          value={briefing ? `${briefing.runway.runwayMonths.toFixed(1)} mo` : '—'}
-          subtitle={briefing ? `${formatINR(briefing.runway.liquidAssets)} liquid cash reserves` : 'Unavailable'}
+          value={runway ? `${runway.runwayMonths.toFixed(1)} mo` : '—'}
+          subtitle={runway ? `${formatINR(runway.liquidAssets)} liquid cash reserves` : 'Unavailable'}
         />
       </div>
 
@@ -177,7 +185,7 @@ export function InsightsPage() {
                   </div>
                   <div className="muted" style={{ color: 'var(--ink-secondary)' }}>{ins.description}</div>
                   <div className="inline-actions">
-                    {ins.supportingTransactionIds.length > 0 ? (
+                    {ins.supportingTransactionIds.length > 0 && canAccessPath('/transactions') ? (
                       <Link
                         to={`/transactions?ids=${encodeURIComponent(ins.supportingTransactionIds.join(','))}`}
                         className="cite-pill"
@@ -185,25 +193,27 @@ export function InsightsPage() {
                         View {ins.supportingTransactionIds.length} Supporting Transaction(s) →
                       </Link>
                     ) : null}
-                    {ins.actionRoute ? (
+                    {ins.actionRoute && canAccessPath(ins.actionRoute) ? (
                       <Link to={ins.actionRoute} className="cite-pill">Open Destination →</Link>
                     ) : null}
-                    <button
-                      type="button"
-                      className="cite-pill"
-                      onClick={() =>
-                        openAssistantWithPrompt(`Analyze this insight: ${ins.title}. ${ins.description}`, {
-                          personId: personId === 'ALL' ? undefined : personId,
-                          periodType,
-                          yearMonth: periodType === 'MONTH' ? currentMonth : undefined,
-                          fromDate: periodType === 'CUSTOM' && fromDate ? fromDate : undefined,
-                          toDate: periodType === 'CUSTOM' && toDate ? toDate : undefined,
-                          categoryId: ins.categoryId || undefined,
-                        })
-                      }
-                    >
-                      Ask AI
-                    </button>
+                    {canAsk ? (
+                      <button
+                        type="button"
+                        className="cite-pill"
+                        onClick={() =>
+                          openAssistantWithPrompt(`Analyze this insight: ${ins.title}. ${ins.description}`, {
+                            personId: personId === 'ALL' ? undefined : personId,
+                            periodType,
+                            yearMonth: periodType === 'MONTH' ? currentMonth : undefined,
+                            fromDate: periodType === 'CUSTOM' && fromDate ? fromDate : undefined,
+                            toDate: periodType === 'CUSTOM' && toDate ? toDate : undefined,
+                            categoryId: ins.categoryId || undefined,
+                          })
+                        }
+                      >
+                        Ask AI
+                      </button>
+                    ) : null}
                   </div>
                 </div>
               ))}
@@ -221,17 +231,17 @@ export function InsightsPage() {
           {ov.breakdown.length ? (
             <div className="bars tabular">
               {ov.breakdown.map((row) => (
-                <Link
+                <CategoryRow
                   key={row.category_id}
                   to={`/transactions?category=${encodeURIComponent(row.category_id)}&from=${ov.period.startDate}&to=${ov.period.endDate}${personId !== 'ALL' ? `&person=${encodeURIComponent(personId)}` : ''}`}
-                  className="bar-row"
+                  allowed={canAccessPath('/transactions')}
                 >
                   <span>{row.category_name || row.category_id}</span>
                   <div className="bar-track">
                     <div className="bar-fill" style={{ width: `${((Number(row.total) || 0) / maxCat) * 100}%` }} />
                   </div>
                   <strong>{formatINR(Number(row.total))}</strong>
-                </Link>
+                </CategoryRow>
               ))}
             </div>
           ) : (
@@ -240,5 +250,13 @@ export function InsightsPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+function CategoryRow({ to, allowed, children }: { to: string; allowed: boolean; children: ReactNode }) {
+  return allowed ? (
+    <Link to={to} className="bar-row">{children}</Link>
+  ) : (
+    <div className="bar-row">{children}</div>
   );
 }

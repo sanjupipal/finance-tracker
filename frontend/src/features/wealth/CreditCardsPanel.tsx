@@ -10,7 +10,7 @@ import {
   type CardRecommendation,
   type CreditCard,
 } from '../../services/api/creditCards';
-import { loadSettings } from '../../services/api/settings';
+import { loadReferenceData } from '../../services/api/settings';
 import {
   Button,
   Card,
@@ -26,6 +26,7 @@ import {
 import { FormField, Input, Select } from '../../components/common/FormInput';
 import { useToast } from '../../hooks';
 import { formatINR } from '../../utils/format';
+import { PermissionGuard } from '../../security/PermissionGuard';
 
 interface RewardRateRow {
   category: string;
@@ -94,7 +95,7 @@ export function CreditCardsPanel() {
   const [loadingRecs, setLoadingRecs] = useState(false);
 
   const cardsQuery = useQuery({ queryKey: ['credit-cards'], queryFn: getCreditCards });
-  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: loadSettings });
+  const settingsQuery = useQuery({ queryKey: ['reference-data'], queryFn: loadReferenceData });
 
   const invalidateAll = async () => {
     await Promise.all([
@@ -231,9 +232,11 @@ export function CreditCardsPanel() {
     <div className="stack-lg">
       <div className="flex-between">
         <span className="muted">Track card statement dues (deducted in Safe-to-Spend) and optimize category rewards.</span>
-        <Button onClick={() => { if (formOpen) resetForm(); else { setHolderName(persons[0]?.id || 'Household'); setFormOpen(true); } }}>
-          {formOpen ? 'Cancel' : '+ Add Credit Card'}
-        </Button>
+        <PermissionGuard permission="creditcards.manage">
+          <Button onClick={() => { if (formOpen) resetForm(); else { setHolderName(persons[0]?.id || 'Household'); setFormOpen(true); } }}>
+            {formOpen ? 'Cancel' : '+ Add Credit Card'}
+          </Button>
+        </PermissionGuard>
       </div>
 
       <div className="stat-grid">
@@ -411,11 +414,13 @@ export function CreditCardsPanel() {
                       <td>{card.dueDay ? `Day ${card.dueDay}` : '—'}</td>
                       <td><StatusPill status={card.status} /></td>
                       <td className="inline-actions">
-                        <Button variant="success" size="sm" onClick={() => { setPayCard(card); setPayAmount(String(card.statementBalance ?? 0)); }}>
-                          Pay
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => startEdit(card)}>Edit</Button>
-                        <Button variant="danger" size="sm" onClick={() => setDeleteId(card.id)}>Delete</Button>
+                        <PermissionGuard permission="creditcards.manage">
+                          <Button variant="success" size="sm" onClick={() => { setPayCard(card); setPayAmount(String(card.statementBalance ?? 0)); }}>
+                            Pay
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => startEdit(card)}>Edit</Button>
+                          <Button variant="danger" size="sm" onClick={() => setDeleteId(card.id)}>Delete</Button>
+                        </PermissionGuard>
                       </td>
                     </tr>
                   ))}
@@ -427,11 +432,13 @@ export function CreditCardsPanel() {
                 <div key={card.id} className="mobile-card-item">
                   <div className="mobile-card-row"><strong>{card.cardName} (•••• {card.last4})</strong><StatusPill status={card.status} /></div>
                   <div className="mobile-card-row muted"><span>Due: {formatINR(card.statementBalance ?? 0)}</span><span>{card.dueDay ? `Day ${card.dueDay}` : 'No due day'}</span></div>
-                  <div className="inline-actions">
-                    <Button variant="success" size="sm" onClick={() => { setPayCard(card); setPayAmount(String(card.statementBalance ?? 0)); }}>Pay</Button>
-                    <Button variant="ghost" size="sm" onClick={() => startEdit(card)}>Edit</Button>
-                    <Button variant="danger" size="sm" onClick={() => setDeleteId(card.id)}>Delete</Button>
-                  </div>
+                  <PermissionGuard permission="creditcards.manage">
+                    <div className="inline-actions">
+                      <Button variant="success" size="sm" onClick={() => { setPayCard(card); setPayAmount(String(card.statementBalance ?? 0)); }}>Pay</Button>
+                      <Button variant="ghost" size="sm" onClick={() => startEdit(card)}>Edit</Button>
+                      <Button variant="danger" size="sm" onClick={() => setDeleteId(card.id)}>Delete</Button>
+                    </div>
+                  </PermissionGuard>
                 </div>
               ))}
             </div>

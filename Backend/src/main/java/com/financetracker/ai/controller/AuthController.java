@@ -9,6 +9,7 @@ import com.financetracker.ai.dto.RegisterRequest;
 import com.financetracker.ai.exception.ApiException;
 import com.financetracker.ai.service.AuthService;
 import com.financetracker.ai.service.LoginAttemptService;
+import com.financetracker.ai.service.me.UserSecurityEventService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -40,12 +41,15 @@ public class AuthController {
 
   private final AuthService authService;
   private final LoginAttemptService loginAttempts;
+  private final UserSecurityEventService securityEvents;
   private final HttpSessionSecurityContextRepository securityContextRepository =
       new HttpSessionSecurityContextRepository();
 
-  public AuthController(AuthService authService, LoginAttemptService loginAttempts) {
+  public AuthController(AuthService authService, LoginAttemptService loginAttempts,
+      UserSecurityEventService securityEvents) {
     this.authService = authService;
     this.loginAttempts = loginAttempts;
+    this.securityEvents = securityEvents;
   }
 
   @PostMapping("/register")
@@ -94,6 +98,8 @@ public class AuthController {
   @PostMapping("/logout")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void logout(HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+    securityEvents.record(CurrentUser.requireUserId(), UserSecurityEventService.LOGOUT,
+        UserSecurityEventService.SUCCESS);
     var session = httpRequest.getSession(false);
     if (session != null) {
       session.invalidate();

@@ -168,7 +168,7 @@ public class BackupAndDiagnosticsService {
         out.put("emailMessages", countTable("email_messages"));
         out.put("emailAttachments", countTable("email_attachments"));
         out.put("failedStatements", countQuery("SELECT COUNT(*) FROM statement_imports WHERE status='FAILED'"));
-        out.put("archivedMembers", countQuery("SELECT COUNT(*) FROM persons WHERE active=0"));
+        out.put("archivedMembers", countQuery("SELECT COUNT(*) FROM persons WHERE active = FALSE"));
         out.put("orphanDocuments", countQuery(
                 "SELECT COUNT(*) FROM financial_source_documents d WHERE NOT EXISTS "
                         + "(SELECT 1 FROM transactions t WHERE t.source_document_id = d.id)"));

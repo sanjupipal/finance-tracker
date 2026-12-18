@@ -65,3 +65,11 @@
 - ADMIN-only and not per-user scoped: mailbox/Gmail, statement import (staged imports have no owner), settings centre, chat,
   RAG, diagnostics. Google OAuth `state` is in memory. Registration reveals existing emails (409) and is not throttled.
 - Sessions have an idle timeout only (30 min); no absolute lifetime.
+
+## ISS-009: Personal Settings Follow-ups *(Open, 2026-12-18)*
+- **Email is read-only** in Profile: there is no verification flow, so it cannot be changed (by design for now).
+- **No browser/E2E coverage** of the settings UI or real `JSESSIONID` cookie flows in the automated suites (jsdom + MockMvc only); the cookie flow was verified manually through nginx with curl. `prefers-color-scheme` is not testable in jsdom.
+- **Pre-existing, not fixed:** logout clears the cookie by the hardcoded name `JSESSIONID`; the chat conversation id stays in `localStorage` after logout; `/api/v1/mailbox/callback` vs the ADMIN rule needs a decision; `users.manage` permission has no UI.
+- **Accepted trade-offs:** the password-change throttle is per user id, so someone holding a stolen session can lock that user's password changes for 15 minutes; the sessions list is unbounded; session id is not rotated after a password change.
+- **Backend tests:** `@MockBean` deprecation in `DashboardServiceTest` remains (ISS-005).
+

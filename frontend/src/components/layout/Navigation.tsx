@@ -4,21 +4,28 @@ import { useAuth } from '../../context/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 import { useAssistant } from '../../context/AssistantContext';
 import { getInboxSummary } from '../../services/api/dashboard';
+import { NAV_ITEMS, isNavItemActive, navItemLabel, type NavPlacement } from '../../security/route-permissions';
+import { useAuthorization } from '../../security/useAuthorization';
 
 export function Navigation() {
-  const { user, logout, isAdmin } = useAuth();
+  const { user, logout } = useAuth();
+  const { can, canAccessPath } = useAuthorization();
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { setQuickAddOpen, theme, toggleTheme } = useAssistant();
 
+  const canReview = can('transactions.review');
+  const canCreate = can('transactions.create');
+
   const inboxQuery = useQuery({
     queryKey: ['inbox-summary'],
     queryFn: getInboxSummary,
     staleTime: 30_000,
+    enabled: canReview,
   });
 
-  const actionBadge = inboxQuery.data?.totalActionable ?? 0;
+  const actionBadge = canReview ? (inboxQuery.data?.totalActionable ?? 0) : 0;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -28,25 +35,39 @@ export function Navigation() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [moreOpen]);
 
-  const primaryItems = [
-    { path: '/', label: 'Overview', end: true, badge: 0 },
-    { path: '/transactions', label: 'Transactions', end: false, badge: actionBadge },
-    { path: '/planning', label: 'Planning', end: false, badge: 0 },
-    { path: '/insights', label: 'Insights', end: false, badge: 0 },
-    { path: '/wealth', label: 'Wealth', end: false, badge: 0 },
-  ];
+  const itemsFor = (placement: NavPlacement) =>
+    NAV_ITEMS.filter((item) => (item.placements as readonly NavPlacement[]).includes(placement) && canAccessPath(item.to));
 
-  const isTransactionsActive = ['/transactions', '/import', '/mailbox', '/review'].includes(location.pathname);
-  const isPlanningActive = ['/planning', '/budget', '/subscriptions', '/goals'].includes(location.pathname);
-  const isWealthActive = ['/wealth', '/investments', '/credit-cards'].includes(location.pathname);
+  const badgeFor = (id: string) => (id === 'transactions' ? actionBadge : 0);
 
-  const isActivePath = (path: string) => {
-    if (path === '/') return location.pathname === '/' || location.pathname === '/dashboard';
-    if (path === '/transactions') return isTransactionsActive;
-    if (path === '/planning') return isPlanningActive;
-    if (path === '/wealth') return isWealthActive;
-    return location.pathname === path;
+  const desktopPrimary = itemsFor('desktop-primary');
+  const desktopUtility = itemsFor('desktop-utility');
+  const mobileTabs = itemsFor('mobile-tab');
+  const mobileMore = itemsFor('mobile-more');
+
+  const mobileTabButton = (item: (typeof NAV_ITEMS)[number]) => {
+    const badge = badgeFor(item.id);
+    return (
+      <button
+        key={item.id}
+        type="button"
+        className={`mobile-tab ${isNavItemActive(item, location.pathname) ? 'active' : ''}`}
+        onClick={() => navigate(item.to)}
+      >
+        <span>{navItemLabel(item, 'mobile-tab')}</span>
+        {badge > 0 ? (
+          <span className="nav-badge" style={{ position: 'absolute', top: '2px', right: '10px' }}>
+            {badge}
+          </span>
+        ) : null}
+      </button>
+    );
   };
+
+  // Mobile bar layout: two tabs, centre FAB, remaining tab(s), then "More".
+  const leadingTabs = mobileTabs.slice(0, 2);
+  const trailingTabs = mobileTabs.slice(2);
+  const moreActive = moreOpen || mobileMore.some((item) => isNavItemActive(item, location.pathname));
 
   return (
     <>
@@ -66,36 +87,34 @@ export function Navigation() {
           </div>
 
           <div className="desktop-nav" aria-label="Primary navigation">
-            {primaryItems.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.end}
-                className={() => `nav-link ${isActivePath(item.path) ? 'active' : ''}`}
-              >
-                <span>{item.label}</span>
-                {item.badge > 0 ? <span className="nav-badge">{item.badge}</span> : null}
-              </NavLink>
-            ))}
+            {desktopPrimary.map((item) => {
+              const badge = badgeFor(item.id);
+              return (
+                <NavLink
+                  key={item.id}
+                  to={item.to}
+                  end={'end' in item ? item.end : false}
+                  className={() => `nav-link ${isNavItemActive(item, location.pathname) ? 'active' : ''}`}
+                >
+                  <span>{navItemLabel(item, 'desktop-primary')}</span>
+                  {badge > 0 ? <span className="nav-badge">{badge}</span> : null}
+                </NavLink>
+              );
+            })}
           </div>
 
           <div className="nav-utilities">
-            {isAdmin ? (
-              <>
-            <NavLink
-              to="/assistant"
-              className={({ isActive }) => `icon-pill-btn ${isActive ? 'active' : ''}`}
-            >
-              Ask AI
-            </NavLink>
-            <NavLink
-              to="/settings"
-              className={({ isActive }) => `icon-pill-btn desktop-only-util ${isActive ? 'active' : ''}`}
-            >
-              Settings
-            </NavLink>
-              </>
-            ) : null}
+            {desktopUtility.map((item) => (
+              <NavLink
+                key={item.id}
+                to={item.to}
+                className={({ isActive }) =>
+                  `icon-pill-btn${item.id === 'settings' ? ' desktop-only-util' : ''} ${isActive ? 'active' : ''}`
+                }
+              >
+                {navItemLabel(item, 'desktop-utility')}
+              </NavLink>
+            ))}
             <button
               type="button"
               className="icon-pill-btn desktop-only-util"
@@ -104,56 +123,36 @@ export function Navigation() {
             >
               {theme === 'dark' ? 'Light' : 'Dark'}
             </button>
-            <button
-              type="button"
-              className="add-cta"
-              onClick={() => setQuickAddOpen(true)}
-            >
-              + Add Transaction
-            </button>
+            {canCreate ? (
+              <button
+                type="button"
+                className="add-cta"
+                onClick={() => setQuickAddOpen(true)}
+              >
+                + Add Transaction
+              </button>
+            ) : null}
           </div>
         </div>
       </nav>
 
       {/* Mobile Bottom Tab Bar */}
       <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        {leadingTabs.map(mobileTabButton)}
+        {canCreate ? (
+          <button
+            type="button"
+            className="mobile-fab"
+            aria-label="Add transaction"
+            onClick={() => setQuickAddOpen(true)}
+          >
+            +
+          </button>
+        ) : null}
+        {trailingTabs.map(mobileTabButton)}
         <button
           type="button"
-          className={`mobile-tab ${isActivePath('/') ? 'active' : ''}`}
-          onClick={() => navigate('/')}
-        >
-          <span>Overview</span>
-        </button>
-        <button
-          type="button"
-          className={`mobile-tab ${isActivePath('/transactions') ? 'active' : ''}`}
-          onClick={() => navigate('/transactions')}
-        >
-          <span>Ledger</span>
-          {actionBadge > 0 ? (
-            <span className="nav-badge" style={{ position: 'absolute', top: '2px', right: '10px' }}>
-              {actionBadge}
-            </span>
-          ) : null}
-        </button>
-        <button
-          type="button"
-          className="mobile-fab"
-          aria-label="Add transaction"
-          onClick={() => setQuickAddOpen(true)}
-        >
-          +
-        </button>
-        <button
-          type="button"
-          className={`mobile-tab ${isActivePath('/planning') ? 'active' : ''}`}
-          onClick={() => navigate('/planning')}
-        >
-          <span>Plan</span>
-        </button>
-        <button
-          type="button"
-          className={`mobile-tab ${moreOpen || isActivePath('/insights') || isActivePath('/wealth') || location.pathname === '/settings' ? 'active' : ''}`}
+          className={`mobile-tab ${moreActive ? 'active' : ''}`}
           onClick={() => setMoreOpen(true)}
         >
           <span>More</span>
@@ -168,26 +167,17 @@ export function Navigation() {
               <strong>Explore</strong>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMoreOpen(false)}>Close</button>
             </div>
-            <Link to="/insights" className={`sheet-link ${location.pathname === '/insights' ? 'active' : ''}`} onClick={() => setMoreOpen(false)}>
-              <span>Financial Insights</span>
-              <span>→</span>
-            </Link>
-            <Link to="/wealth" className={`sheet-link ${isWealthActive ? 'active' : ''}`} onClick={() => setMoreOpen(false)}>
-              <span>Investments & Assets</span>
-              <span>→</span>
-            </Link>
-            {isAdmin ? (
-            <Link to="/assistant" className={`sheet-link ${location.pathname === '/assistant' ? 'active' : ''}`} onClick={() => setMoreOpen(false)}>
-              <span>AI Financial Assistant</span>
-              <span>→</span>
-            </Link>
-            ) : null}
-            {isAdmin ? (
-            <Link to="/settings" className={`sheet-link ${location.pathname === '/settings' ? 'active' : ''}`} onClick={() => setMoreOpen(false)}>
-              <span>Settings & Rules</span>
-              <span>→</span>
-            </Link>
-            ) : null}
+            {mobileMore.map((item) => (
+              <Link
+                key={item.id}
+                to={item.to}
+                className={`sheet-link ${isNavItemActive(item, location.pathname) ? 'active' : ''}`}
+                onClick={() => setMoreOpen(false)}
+              >
+                <span>{navItemLabel(item, 'mobile-more')}</span>
+                <span>→</span>
+              </Link>
+            ))}
             <button
               type="button"
               className="sheet-link"

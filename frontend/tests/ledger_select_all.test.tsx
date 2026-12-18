@@ -10,6 +10,23 @@ import * as txApi from '../src/services/api/transactions';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+// Test harness: these tests render the panels without an AuthProvider; supply an authenticated admin session.
+vi.mock('../src/context/AuthContext', async () => {
+  const actual = await vi.importActual<typeof import('../src/context/AuthContext')>('../src/context/AuthContext');
+  return {
+    ...actual,
+    useAuth: () => ({
+      status: 'authenticated' as const,
+      user: { id: 'u-admin', name: 'Admin', email: 'admin@example.test', role: 'ADMIN' as const },
+      sessionExpired: false,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+      refreshSession: vi.fn(),
+    }),
+  };
+});
+
 vi.mock('../src/services/api/transactions', async () => {
   const actual = await vi.importActual<typeof import('../src/services/api/transactions')>(
     '../src/services/api/transactions',

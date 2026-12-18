@@ -17,6 +17,22 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Dispatched on window when an authenticated request is rejected with 401 (session expired or revoked). */
 export const UNAUTHORIZED_EVENT = 'finance-tracker:unauthorized';
 
+/**
+ * Dispatched on window when a request is rejected with 403: the session is valid but the backend
+ * denies this action. Distinct from 401 (which ends the session); the UI re-syncs the role and
+ * tells the user, rather than signing them out.
+ */
+export const FORBIDDEN_EVENT = 'finance-tracker:forbidden';
+
+export interface ForbiddenEventDetail {
+  readonly method: string;
+  /** Path only; query strings can carry financial filters and are never propagated. */
+  readonly path: string;
+}
+
+/** Fixed copy for 403 so raw backend messages never reach the user. */
+export const FORBIDDEN_MESSAGE = 'You do not have permission to perform this action.';
+
 function resolveUrl(path: string): string {
   if (/^https?:\/\//.test(path)) return path;
   return `${API_ROOT}${path}`;
@@ -84,9 +100,22 @@ async function unwrapResponse<T>(response: Response): Promise<T> {
   return payload as T;
 }
 
-async function toApiError(response: Response): Promise<ApiError> {
+function responsePath(response: Response): string {
+  try {
+    return new URL(response.url, 'http://localhost').pathname;
+  } catch {
+    return '';
+  }
+}
+
+async function toApiError(response: Response, method: string): Promise<ApiError> {
   if (response.status === 401 && !isAuthEndpoint(response.url) && typeof window !== 'undefined') {
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  }
+  if (response.status === 403 && typeof window !== 'undefined') {
+    const detail: ForbiddenEventDetail = { method: method.toUpperCase(), path: responsePath(response) };
+    window.dispatchEvent(new CustomEvent<ForbiddenEventDetail>(FORBIDDEN_EVENT, { detail }));
+    return new ApiError(FORBIDDEN_MESSAGE, 403);
   }
   let details = '';
   try {
@@ -117,7 +146,7 @@ export async function getJson<T>(path: string): Promise<T> {
     credentials: 'same-origin',
     headers: authHeaders('GET', { Accept: 'application/json' }),
   });
-  if (!response.ok) throw await toApiError(response);
+  if (!response.ok) throw await toApiError(response, 'GET');
   return unwrapResponse<T>(response);
 }
 
@@ -128,7 +157,7 @@ export async function postJson<T>(path: string, payload: unknown): Promise<T> {
     headers: authHeaders('POST', { 'Content-Type': 'application/json', Accept: 'application/json' }),
     body: JSON.stringify(payload),
   });
-  if (!response.ok) throw await toApiError(response);
+  if (!response.ok) throw await toApiError(response, 'POST');
   return unwrapResponse<T>(response);
 }
 
@@ -139,7 +168,7 @@ export async function patchJson<T>(path: string, payload: unknown): Promise<T> {
     headers: authHeaders('PATCH', { 'Content-Type': 'application/json', Accept: 'application/json' }),
     body: JSON.stringify(payload),
   });
-  if (!response.ok) throw await toApiError(response);
+  if (!response.ok) throw await toApiError(response, 'PATCH');
   return unwrapResponse<T>(response);
 }
 
@@ -150,7 +179,7 @@ export async function putJson<T>(path: string, payload: unknown): Promise<T> {
     headers: authHeaders('PUT', { 'Content-Type': 'application/json', Accept: 'application/json' }),
     body: JSON.stringify(payload),
   });
-  if (!response.ok) throw await toApiError(response);
+  if (!response.ok) throw await toApiError(response, 'PUT');
   return unwrapResponse<T>(response);
 }
 
@@ -160,7 +189,7 @@ export async function postNoBodyJson<T>(path: string): Promise<T> {
     credentials: 'same-origin',
     headers: authHeaders('POST', { Accept: 'application/json' }),
   });
-  if (!response.ok) throw await toApiError(response);
+  if (!response.ok) throw await toApiError(response, 'POST');
   return unwrapResponse<T>(response);
 }
 
@@ -170,7 +199,18 @@ export async function postVoid(path: string): Promise<void> {
     credentials: 'same-origin',
     headers: authHeaders('POST', { Accept: 'application/json' }),
   });
-  if (!response.ok) throw await toApiError(response);
+  if (!response.ok) throw await toApiError(response, 'POST');
+}
+
+/** POST a JSON body to an endpoint that answers 204 / no body (e.g. password change). */
+export async function postJsonVoid(path: string, payload: unknown): Promise<void> {
+  const response = await fetch(resolveUrl(path), {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: authHeaders('POST', { 'Content-Type': 'application/json', Accept: 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await toApiError(response, 'POST');
 }
 
 export async function deleteVoid(path: string): Promise<void> {
@@ -179,7 +219,7 @@ export async function deleteVoid(path: string): Promise<void> {
     credentials: 'same-origin',
     headers: authHeaders('DELETE'),
   });
-  if (!response.ok) throw await toApiError(response);
+  if (!response.ok) throw await toApiError(response, 'DELETE');
 }
 
 export async function postForm<T>(
@@ -196,6 +236,6 @@ export async function postForm<T>(
     headers: authHeaders('POST'),
     body: form,
   });
-  if (!response.ok) throw await toApiError(response);
+  if (!response.ok) throw await toApiError(response, 'POST');
   return unwrapResponse<T>(response);
 }

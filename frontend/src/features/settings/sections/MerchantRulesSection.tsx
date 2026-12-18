@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteRule } from '../../../services/api/settings';
+import { PermissionGuard } from '../../../security/PermissionGuard';
 import {
   createRichRule,
   fetchRichRules,
@@ -215,7 +216,9 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                       </>
                     );
                   })()}
-                  <Button size="sm" variant="danger" onClick={() => setDeleteId(iss.ruleId)}>Delete</Button>
+                  <PermissionGuard permission="merchant-rules.manage">
+                    <Button size="sm" variant="danger" onClick={() => setDeleteId(iss.ruleId)}>Delete</Button>
+                  </PermissionGuard>
                 </div>
               </div>
             ))}
@@ -404,7 +407,9 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => setHistoryRuleId(r.id)}>History</Button>
                         <Button size="sm" variant="ghost" onClick={() => setReapplyRuleId(r.id)}>Reapply</Button>
-                        <Button size="sm" variant="danger" onClick={() => setDeleteId(r.id)}>Delete</Button>
+                        <PermissionGuard permission="merchant-rules.manage">
+                          <Button size="sm" variant="danger" onClick={() => setDeleteId(r.id)}>Delete</Button>
+                        </PermissionGuard>
                       </div>
                     </td>
                   </tr>

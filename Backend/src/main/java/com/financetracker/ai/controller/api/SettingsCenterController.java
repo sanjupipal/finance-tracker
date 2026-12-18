@@ -4,8 +4,6 @@ import com.financetracker.ai.domain.entity.Account;
 import com.financetracker.ai.domain.entity.CreditCard;
 import com.financetracker.ai.domain.entity.HouseholdPreference;
 import com.financetracker.ai.domain.entity.MerchantRuleHistory;
-import com.financetracker.ai.domain.entity.NotificationPreference;
-import com.financetracker.ai.domain.entity.UserPreference;
 import com.financetracker.ai.service.settings.HouseholdMemberSettingsService;
 import com.financetracker.ai.service.settings.HouseholdMemberSettingsService.HouseholdMemberDto;
 import com.financetracker.ai.service.settings.HouseholdMemberSettingsService.UpsertMemberRequest;
@@ -20,7 +18,6 @@ import com.financetracker.ai.service.settings.SettingsOverviewService.AccountPre
 import com.financetracker.ai.service.settings.SettingsOverviewService.CardPrefRequest;
 import com.financetracker.ai.service.settings.SettingsOverviewService.SectionStatusDto;
 import com.financetracker.ai.service.settings.SettingsPreferencesService;
-import com.financetracker.ai.service.settings.SettingsPreferencesService.UpdateNotificationRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
@@ -63,21 +60,6 @@ public class SettingsCenterController {
         return ResponseEntity.ok(overviewService.overview());
     }
 
-    @GetMapping("/user-preferences")
-    public ResponseEntity<UserPreference> getUserPrefs() {
-        return ResponseEntity.ok(prefService.getUserPreferences());
-    }
-
-    @PutMapping("/user-preferences")
-    public ResponseEntity<UserPreference> updateUserPrefs(@RequestBody UserPreference req) {
-        return ResponseEntity.ok(prefService.updateUserPreferences(req));
-    }
-
-    @PostMapping("/user-preferences/reset")
-    public ResponseEntity<UserPreference> resetUserPrefs() {
-        return ResponseEntity.ok(prefService.resetUserPreferences());
-    }
-
     @GetMapping("/household-preferences")
     public ResponseEntity<HouseholdPreference> getHouseholdPrefs() {
         return ResponseEntity.ok(prefService.getHouseholdPreferences());
@@ -86,17 +68,6 @@ public class SettingsCenterController {
     @PutMapping("/household-preferences")
     public ResponseEntity<HouseholdPreference> updateHouseholdPrefs(@RequestBody HouseholdPreference req) {
         return ResponseEntity.ok(prefService.updateHouseholdPreferences(req));
-    }
-
-    @GetMapping("/notifications")
-    public ResponseEntity<List<NotificationPreference>> notifications() {
-        return ResponseEntity.ok(prefService.listNotifications());
-    }
-
-    @PatchMapping("/notifications/{alertKey}")
-    public ResponseEntity<NotificationPreference> updateNotification(
-            @PathVariable String alertKey, @RequestBody UpdateNotificationRequest req) {
-        return ResponseEntity.ok(prefService.updateNotification(alertKey, req));
     }
 
     @GetMapping("/members")

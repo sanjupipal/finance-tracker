@@ -3,6 +3,9 @@ package com.financetracker.ai.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.financetracker.ai.domain.entity.User;
@@ -11,6 +14,7 @@ import com.financetracker.ai.dto.LoginRequest;
 import com.financetracker.ai.dto.RegisterRequest;
 import com.financetracker.ai.exception.ApiException;
 import com.financetracker.ai.repository.jpa.UserRepository;
+import com.financetracker.ai.service.me.UserSecurityEventService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,13 +27,14 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 class AuthServiceTest {
 
   @Mock private UserRepository userRepository;
+  @Mock private UserSecurityEventService securityEvents;
 
   private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
   private AuthService authService;
 
   @BeforeEach
   void setUp() {
-    authService = new AuthService(userRepository, encoder);
+    authService = new AuthService(userRepository, encoder, securityEvents);
   }
 
   private static RegisterRequest register(String name, String email, String password, String confirm) {
@@ -100,6 +105,7 @@ class AuthServiceTest {
 
     assertThat(response.role()).isEqualTo("USER");
     assertThat(stored.getLastLoginAt()).isNotNull();
+    verify(securityEvents).record(stored.getId(), "LOGIN_SUCCESS", "SUCCESS");
   }
 
   @Test
@@ -110,6 +116,7 @@ class AuthServiceTest {
     assertThatThrownBy(() -> authService.login(new LoginRequest("john@example.com", "WrongPass9")))
         .isInstanceOf(ApiException.class)
         .hasMessage("Invalid email or password");
+    verify(securityEvents).record(stored.getId(), "LOGIN_FAILED", "FAILURE");
   }
 
   @Test
@@ -119,5 +126,7 @@ class AuthServiceTest {
     assertThatThrownBy(() -> authService.login(new LoginRequest("ghost@example.com", "Secret123")))
         .isInstanceOf(ApiException.class)
         .hasMessage("Invalid email or password");
+    // Unknown emails are never recorded, so the history cannot be used to probe which emails exist.
+    verify(securityEvents, never()).record(anyString(), anyString(), anyString());
   }
 }

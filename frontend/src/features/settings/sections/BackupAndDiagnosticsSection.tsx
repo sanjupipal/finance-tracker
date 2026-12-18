@@ -12,6 +12,7 @@ import {
 import { Button, ConfirmDialog, StatusPill } from '../../../components/common/ui';
 import { FormField, Input } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
+import { PermissionGuard } from '../../../security/PermissionGuard';
 
 interface Props {
   mode: 'backup' | 'diagnostics';
@@ -186,11 +187,13 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
                 Errors: {preview.errors.join(' | ')}
               </div>
             ) : null}
-            <div className="inline-actions" style={{ marginTop: 12 }}>
-              <Button disabled={!preview.valid || restoreMut.isPending} onClick={() => setConfirmRestore(true)}>
-                Execute Transactional Merge Restore
-              </Button>
-            </div>
+            <PermissionGuard permission="backup.manage">
+              <div className="inline-actions" style={{ marginTop: 12 }}>
+                <Button disabled={!preview.valid || restoreMut.isPending} onClick={() => setConfirmRestore(true)}>
+                  Execute Transactional Merge Restore
+                </Button>
+              </div>
+            </PermissionGuard>
           </div>
         ) : null}
       </SectionCard>
@@ -215,15 +218,17 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
               onChange={(e) => setPurgeDays(Number(e.target.value) || 365)}
             />
           </FormField>
-          <div style={{ alignSelf: 'end' }}>
-            <Button
-              variant="danger"
-              disabled={purgeMut.isPending || purgeDays < 30}
-              onClick={() => purgeMut.mutate()}
-            >
-              {purgeMut.isPending ? 'Purging...' : 'Purge Aged Attachments'}
-            </Button>
-          </div>
+          <PermissionGuard permission="backup.manage">
+            <div style={{ alignSelf: 'end' }}>
+              <Button
+                variant="danger"
+                disabled={purgeMut.isPending || purgeDays < 30}
+                onClick={() => purgeMut.mutate()}
+              >
+                {purgeMut.isPending ? 'Purging...' : 'Purge Aged Attachments'}
+              </Button>
+            </div>
+          </PermissionGuard>
         </div>
       </SectionCard>
 

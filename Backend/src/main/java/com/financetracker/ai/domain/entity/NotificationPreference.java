@@ -19,7 +19,11 @@ public class NotificationPreference {
     @Column(name = "id", length = 36, nullable = false)
     private String id;
 
-    @Column(name = "alert_key", length = 60, nullable = false, unique = true)
+    /** Owning user; NULL rows form the template catalogue and are never exposed. */
+    @Column(name = "user_id", length = 36)
+    private String userId;
+
+    @Column(name = "alert_key", length = 60, nullable = false)
     private String alertKey;
 
     @Column(name = "category", length = 30, nullable = false)

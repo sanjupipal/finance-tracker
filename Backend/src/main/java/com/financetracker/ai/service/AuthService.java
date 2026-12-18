@@ -7,6 +7,7 @@ import com.financetracker.ai.dto.MeResponse;
 import com.financetracker.ai.dto.RegisterRequest;
 import com.financetracker.ai.exception.ApiException;
 import com.financetracker.ai.repository.jpa.UserRepository;
+import com.financetracker.ai.service.me.UserSecurityEventService;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,12 +25,15 @@ public class AuthService {
   private static final Pattern HAS_DIGIT = Pattern.compile("\\d");
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
+  private final UserSecurityEventService securityEvents;
   /** Real hash of a random value, checked for unknown emails so response timing does not leak existence. */
   private final String dummyHash;
 
-  public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+  public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+      UserSecurityEventService securityEvents) {
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
+    this.securityEvents = securityEvents;
     this.dummyHash = passwordEncoder.encode(java.util.UUID.randomUUID().toString());
   }
 
@@ -74,10 +78,16 @@ public class AuthService {
     boolean matches = passwordEncoder.matches(request.password(), hash);
     if (user == null || !matches) {
       log.warn("Failed login attempt");
+      if (user != null) {
+        // Only for emails that resolve to an account, so the history never reveals which emails exist.
+        securityEvents.record(user.getId(), UserSecurityEventService.LOGIN_FAILED,
+            UserSecurityEventService.FAILURE);
+      }
       throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
     }
     user.setLastLoginAt(java.time.LocalDateTime.now());
     userRepository.save(user);
+    securityEvents.record(user.getId(), UserSecurityEventService.LOGIN_SUCCESS, UserSecurityEventService.SUCCESS);
     log.info("User logged in: id={}", user.getId());
     return AuthResponse.of(user, "Login successful");
   }

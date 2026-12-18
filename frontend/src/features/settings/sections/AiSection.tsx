@@ -3,49 +3,30 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   clearRagChunks,
   fetchHouseholdPreferences,
-  fetchNotifications,
   reindexRagDocuments,
   saveHouseholdPreferences,
-  updateNotification,
   type HouseholdPreferences,
-  type NotificationPreference,
 } from '../../../services/api/settingsCenter';
-import { Badge, Button, EmptyState, StatusPill } from '../../../components/common/ui';
+import { Button, StatusPill } from '../../../components/common/ui';
 import { FormField, Input, Select } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
+import { PermissionGuard } from '../../../security/PermissionGuard';
 
 interface Props {
-  mode: 'notifications' | 'ai';
   onNotify: (msg: string, type?: 'success' | 'error') => void;
 }
 
-export function NotificationsAndAiSection({ mode, onNotify }: Props) {
+export function AiSection({ onNotify }: Props) {
   const client = useQueryClient();
-  const notifQuery = useQuery({
-    queryKey: ['settings-notifications'],
-    queryFn: fetchNotifications,
-    enabled: mode === 'notifications',
-  });
   const prefsQuery = useQuery({
     queryKey: ['settings-household-prefs'],
     queryFn: fetchHouseholdPreferences,
-    enabled: mode === 'ai',
   });
   const [draft, setDraft] = useState<HouseholdPreferences | null>(null);
 
   useEffect(() => {
     if (prefsQuery.data) setDraft(prefsQuery.data);
   }, [prefsQuery.data]);
-
-  const notifMut = useMutation({
-    mutationFn: ({ key, payload }: { key: string; payload: Partial<NotificationPreference> }) =>
-      updateNotification(key, payload),
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: ['settings-notifications'] });
-      onNotify('Notification preference saved.');
-    },
-    onError: (e: Error) => onNotify(e.message, 'error'),
-  });
 
   const aiSaveMut = useMutation({
     mutationFn: (payload: HouseholdPreferences) => saveHouseholdPreferences(payload),
@@ -71,110 +52,6 @@ export function NotificationsAndAiSection({ mode, onNotify }: Props) {
     onSuccess: () => onNotify('Cleared all document RAG chunks.'),
     onError: (e: Error) => onNotify(e.message, 'error'),
   });
-
-  if (mode === 'notifications') {
-    const rules = notifQuery.data || [];
-    return (
-      <SectionCard
-        title="Notifications & Financial Alert Rules"
-        subtitle="Configure budget, recurring bill, credit card utilization, and ingestion alerts."
-      >
-        {rules.length === 0 ? (
-          <EmptyState message="No notification rules seeded. Run database migrations to initialize default alerts." />
-        ) : (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Alert</th>
-                  <th>Category</th>
-                  <th>Threshold</th>
-                  <th>Frequency</th>
-                  <th>Channels</th>
-                  <th>Quiet Hours</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rules.map((n) => (
-                  <tr key={n.alertKey}>
-                    <td>
-                      <div className="strong">{n.label}</div>
-                      {n.description ? <div className="muted">{n.description}</div> : null}
-                    </td>
-                    <td><Badge>{n.category}</Badge></td>
-                    <td>
-                      {n.thresholdValue !== null ? (
-                        <input
-                          className="field"
-                          type="number"
-                          style={{ width: 90 }}
-                          defaultValue={n.thresholdValue}
-                          onBlur={(e) => notifMut.mutate({
-                            key: n.alertKey,
-                            payload: { thresholdValue: Number(e.target.value) },
-                          })}
-                        />
-                      ) : <span className="muted">—</span>}
-                    </td>
-                    <td>
-                      <select
-                        className="field"
-                        value={n.frequency}
-                        onChange={(e) => notifMut.mutate({ key: n.alertKey, payload: { frequency: e.target.value } })}
-                      >
-                        <option value="IMMEDIATE">Immediate</option>
-                        <option value="DAILY">Daily Digest</option>
-                        <option value="WEEKLY">Weekly Digest</option>
-                      </select>
-                    </td>
-                    <td>
-                      <div className="inline-actions">
-                        <label className="chip-check">
-                          <input
-                            type="checkbox"
-                            checked={n.enabled}
-                            onChange={(e) => notifMut.mutate({ key: n.alertKey, payload: { enabled: e.target.checked } })}
-                          />
-                          <span>Active</span>
-                        </label>
-                        <label className="chip-check">
-                          <input
-                            type="checkbox"
-                            checked={n.inAppEnabled}
-                            onChange={(e) => notifMut.mutate({ key: n.alertKey, payload: { inAppEnabled: e.target.checked } })}
-                          />
-                          <span>In-App</span>
-                        </label>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="inline-actions">
-                        <input
-                          className="field"
-                          style={{ width: 78 }}
-                          placeholder="22:00"
-                          defaultValue={n.quietHoursStart || ''}
-                          onBlur={(e) => notifMut.mutate({ key: n.alertKey, payload: { quietHoursStart: e.target.value } })}
-                        />
-                        <span>–</span>
-                        <input
-                          className="field"
-                          style={{ width: 78 }}
-                          placeholder="07:00"
-                          defaultValue={n.quietHoursEnd || ''}
-                          onBlur={(e) => notifMut.mutate({ key: n.alertKey, payload: { quietHoursEnd: e.target.value } })}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </SectionCard>
-    );
-  }
 
   if (!draft) return <SectionCard title="AI & RAG"><p className="muted">Loading AI configuration...</p></SectionCard>;
   const dirty = prefsQuery.data ? JSON.stringify(draft) !== JSON.stringify(prefsQuery.data) : false;
@@ -259,12 +136,14 @@ export function NotificationsAndAiSection({ mode, onNotify }: Props) {
             {aiSaveMut.isPending ? 'Saving...' : 'Save AI Settings'}
           </Button>
           {dirty ? <Button variant="ghost" onClick={() => setDraft(prefsQuery.data!)}>Cancel</Button> : null}
-          <Button variant="ghost" onClick={() => reindexMut.mutate()} disabled={reindexMut.isPending}>
-            {reindexMut.isPending ? 'Reindexing...' : 'Reindex All RAG Documents'}
-          </Button>
-          <Button variant="danger" onClick={() => clearMut.mutate()} disabled={clearMut.isPending}>
-            Clear Vector Chunks
-          </Button>
+          <PermissionGuard permission="rag.manage">
+            <Button variant="ghost" onClick={() => reindexMut.mutate()} disabled={reindexMut.isPending}>
+              {reindexMut.isPending ? 'Reindexing...' : 'Reindex All RAG Documents'}
+            </Button>
+            <Button variant="danger" onClick={() => clearMut.mutate()} disabled={clearMut.isPending}>
+              Clear Vector Chunks
+            </Button>
+          </PermissionGuard>
         </div>
       </SectionCard>
     </div>

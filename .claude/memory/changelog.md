@@ -1,3 +1,27 @@
+## Centralized UI Access Guards + User-Owned Personal Settings (2026-12-18)
+
+Status: implemented in the working tree, **not committed or pushed** (no authorization given). Design contract: `docs/security/PERSONAL_SETTINGS_DESIGN.md`; matrix: `docs/security/FRONTEND_ACCESS_MATRIX.md`.
+
+#### Verified results (my own post-edit runs)
+- Backend `./gradlew clean test checkstyleMain checkstyleTest --offline --no-daemon`: **PASS**, 53 result files, 239 tests, 0 failures/errors/skipped.
+- Frontend `npx tsc -b` PASS, `npm run lint` PASS, `npm test` PASS (23 files, 437 tests), `npm run build` PASS.
+- `docker compose config --quiet` PASS; `docker compose build` PASS; `docker compose up -d` PASS; backend and frontend containers healthy; `/api/v1/health` 200 direct (:8080) and via nginx (:3000).
+- Flyway V26 applied on the real local DB (V25 -> V26, 85 ms). Counts before/after: users 2/2, admins 1/1, user_preferences 1 -> 2 (admin copy), notification_preferences 18 -> 36 (18 NULL-owner templates kept + 18 admin copies), transactions 0/0. Non-destructive.
+- API check through nginx as throwaway USERs (deleted afterwards by exact email; DB back to users=2): anon `/me/*` 401, mutating without CSRF 403, USER `/me/profile|preferences|notification-preferences|security-activity|sessions` 200, USER 403 on settings-center (overview, user-preferences, notifications, diagnostics, security-events), bank-passwords, admin/users, mailbox, assistant/briefing; mass-assigned `role`/`email` ignored; wrong current password 400 (session kept); real two-device cookie flow: revoke other session 204 then 401 on that device, password change revokes other devices and keeps current, old password rejected, new one accepted.
+- NOT TESTED: browser/screenshot evidence (no browser tooling used); ADMIN login through nginx (no known admin credentials were used); mutating admin operations (restore/purge) beyond USER-403 checks.
+
+#### What changed
+- Frontend `src/security/` is the single RBAC source (roles, permissions, route/tab/nav policies, settings-section policies, `useAuthorization`, `PermissionGuard`). Router generated from `ROUTE_POLICIES`. 401 = logout, 403 = access-denied (never logout). Static test forbids role literals outside `src/security`/AuthContext.
+- Settings split: Personal (profile, security, preferences, notifications) for USER+ADMIN via `/api/v1/me/**`; Administration (household, accounts, rules, automation, budgets, statement, integrations, ai, security-events, backup, diagnostics) stays ADMIN-only. Global user-preferences/notifications endpoints under `/settings-center` were removed (replaced by per-user ones).
+- Backend: `controller/api/Me*Controller`, `service/me/*`, `dto/me/*`; `SecurityConfig` rule `/api/v1/me/**` hasAnyRole(USER,ADMIN) placed before the ADMIN catch-all. Identity only from the principal.
+- DB `V26__personal_settings_ownership.sql`: `user_id` on `user_preferences`/`notification_preferences`, new `user_security_events`; template rows reset to V20 seed after being copied to admins so new users never inherit admin customisations.
+- Security audit fixes applied: password change uses targeted `UPDATE users SET password_hash` (no stale-entity overwrite of role); attempt counted atomically *before* BCrypt (`LoginAttemptService.registerAttempt`); PASSWORD_CHANGED recorded before best-effort session revocation; 90-day per-user retention prune in `UserSecurityEventService.record`.
+- Bugs fixed on the way: post-login redirect ignored the remembered `from` (GuestRoute); pre-existing PostgreSQL error `persons WHERE active=0` made ADMIN `GET /settings-center/storage` return 500 (now `active = FALSE`); password-policy message mapped to the wrong field; session list not refreshed after a failed revoke; raw "Failed to fetch" shown on password change.
+
+#### Process notes
+- Never edit V26 once it is applied anywhere real (it now is on the local compose DB).
+- All Docker containers had disappeared mid-session (volume `fnc-app_finance-postgres-data` intact); Postgres was started alone first and counts recorded before the backend migrated it.
+
 ## Authentication Feature Implementation (2026-12-17)
 
 ### Implementation Complete

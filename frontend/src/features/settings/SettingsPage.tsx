@@ -1,122 +1,96 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { loadSettings } from '../../services/api/settings';
 import { fetchOverview } from '../../services/api/settingsCenter';
-import { ErrorState, LoadingState, PageTitle, Toast } from '../../components/common/ui';
+import { LoadingState, PageTitle, Toast } from '../../components/common/ui';
 import { Input } from '../../components/common/FormInput';
 import { useToast } from '../../hooks';
-import { SETTINGS_CATALOG, SettingsOverviewSection } from './sections/SettingsOverviewSection';
-import { ProfilePreferencesSection } from './sections/ProfilePreferencesSection';
-import { HouseholdMembersSection } from './sections/HouseholdMembersSection';
-import { AccountsCardsSection } from './sections/AccountsCardsSection';
-import { MerchantRulesSection } from './sections/MerchantRulesSection';
-import { AutomationAndPlanningSection } from './sections/AutomationAndPlanningSection';
-import { IntegrationsAndSecuritySection } from './sections/IntegrationsAndSecuritySection';
-import { NotificationsAndAiSection } from './sections/NotificationsAndAiSection';
-import { BackupAndDiagnosticsSection } from './sections/BackupAndDiagnosticsSection';
+import { useAuth } from '../../context/AuthContext';
+import { useUserPreferences } from '../../context/UserPreferencesContext';
+import { useAuthorization } from '../../security/useAuthorization';
+import { SETTINGS_OVERVIEW_KEY } from '../../security/settings-sections';
+import { ForbiddenPage } from '../auth/ForbiddenPage';
+import {
+  GROUP_LABELS,
+  GROUP_ORDER,
+  matchesSearch,
+  resolveSectionAlias,
+  SETTINGS_CATALOG,
+} from './catalog';
+import { SettingsOverviewSection } from './sections/SettingsOverviewSection';
+import { PersonalSettingsHost } from './PersonalSettingsHost';
+import { AdminSettingsHost } from './AdminSettingsHost';
 
 export function SettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeSection = searchParams.get('section') || 'overview';
+  const { isReady, canOpenSettingsSection } = useAuthorization();
+  const { user } = useAuth();
+  const { preferences } = useUserPreferences();
   const [searchQuery, setSearchQuery] = useState('');
   const { toast, show, clear } = useToast();
 
-  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: loadSettings });
-  const overviewQuery = useQuery({ queryKey: ['settings-overview'], queryFn: fetchOverview });
+  const requestedKey = resolveSectionAlias(searchParams.get('section') || SETTINGS_OVERVIEW_KEY);
+  const requested = SETTINGS_CATALOG.find((item) => item.key === requestedKey);
+  // A known section the user may not open is denied in place (nothing mounted, nothing fetched);
+  // an unknown key falls back to the overview.
+  const denied = requested !== undefined && !canOpenSettingsSection(requested.key);
+  const active = requested !== undefined && !denied ? requested : undefined;
 
-  const selectSection = (key: string) => {
-    setSearchParams(key === 'overview' ? {} : { section: key });
-  };
+  const permitted = SETTINGS_CATALOG.filter((item) => canOpenSettingsSection(item.key));
+  const hasAdministration = permitted.some((item) => item.group === 'administration');
 
-  if (settingsQuery.isLoading) {
+  // Administrative status badges are requested only when an administration area is on screen
+  // (the overview or an administration section) and the user holds the administration capability.
+  const adminOverviewEnabled = hasAdministration && (active === undefined || active.group === 'administration');
+  const overviewQuery = useQuery({
+    queryKey: ['settings-overview'],
+    queryFn: fetchOverview,
+    enabled: adminOverviewEnabled,
+  });
+  const statuses = adminOverviewEnabled ? (overviewQuery.data ?? []) : [];
+
+  if (!isReady) {
     return (
       <div className="stack-lg">
-        <PageTitle title="Settings & Configuration Center" />
+        <PageTitle title="Settings" />
         <LoadingState label="Loading settings..." />
       </div>
     );
   }
 
-  if (settingsQuery.isError || !settingsQuery.data) {
-    return (
-      <ErrorState
-        message={(settingsQuery.error as Error)?.message || 'Failed to load settings'}
-        onRetry={() => {
-          void settingsQuery.refetch();
-          void overviewQuery.refetch();
-        }}
-      />
-    );
+  if (denied) return <ForbiddenPage />;
+
+  const selectSection = (key: string) => {
+    setSearchParams(key === SETTINGS_OVERVIEW_KEY ? {} : { section: key });
+  };
+
+  const summaries: Record<string, string> = {};
+  if (user) summaries.profile = `${user.name} · ${user.email}`;
+  if (preferences) {
+    summaries.preferences = `${preferences.defaultCurrency} · ${preferences.dateFormat} · ${preferences.theme} theme`;
   }
 
-  const { categories, persons } = settingsQuery.data;
-  const statuses = overviewQuery.data || [];
   const q = searchQuery.trim().toLowerCase();
-
-  const filteredNav = SETTINGS_CATALOG.filter((item) =>
-    !q
-    || item.key === 'overview'
-    || item.title.toLowerCase().includes(q)
-    || item.keywords.some((k) => k.includes(q)),
-  );
-
-  const renderSection = () => {
-    switch (activeSection) {
-      case 'profile':
-        return <ProfilePreferencesSection mode="profile" onNotify={show} />;
-      case 'appearance':
-        return <ProfilePreferencesSection mode="appearance" onNotify={show} />;
-      case 'household':
-        return <HouseholdMembersSection onNotify={show} />;
-      case 'accounts':
-        return <AccountsCardsSection categories={categories} onNotify={show} />;
-      case 'rules':
-        return <MerchantRulesSection categories={categories} onNotify={show} />;
-      case 'automation':
-        return <AutomationAndPlanningSection mode="automation" categories={categories} onNotify={show} />;
-      case 'budgets':
-        return <AutomationAndPlanningSection mode="budgets" categories={categories} onNotify={show} />;
-      case 'statement':
-        return <AutomationAndPlanningSection mode="statement" categories={categories} onNotify={show} />;
-      case 'integrations':
-        return <IntegrationsAndSecuritySection mode="integrations" persons={persons} onNotify={show} />;
-      case 'security':
-        return <IntegrationsAndSecuritySection mode="security" persons={persons} onNotify={show} />;
-      case 'notifications':
-        return <NotificationsAndAiSection mode="notifications" onNotify={show} />;
-      case 'ai':
-        return <NotificationsAndAiSection mode="ai" onNotify={show} />;
-      case 'backup':
-        return <BackupAndDiagnosticsSection mode="backup" onNotify={show} />;
-      case 'diagnostics':
-        return <BackupAndDiagnosticsSection mode="diagnostics" onNotify={show} />;
-      default:
-        return (
-          <SettingsOverviewSection
-            statuses={statuses}
-            searchQuery={searchQuery}
-            onSelectSection={selectSection}
-          />
-        );
-    }
-  };
 
   return (
     <div className="stack-lg">
       <PageTitle
-        title="Settings & Configuration Center"
-        description="Manage household profile, categorization engine, integrations, AI privacy, notifications, and validated backups."
+        title={hasAdministration ? 'Settings & Configuration Center' : 'Settings'}
+        description={
+          hasAdministration
+            ? 'Manage your account and preferences, plus household profile, categorization engine, integrations, AI privacy and validated backups.'
+            : 'Manage your profile, password and sessions, display preferences and notifications.'
+        }
         actions={
           <div style={{ minWidth: 260 }}>
             <Input
               aria-label="Search settings"
-              placeholder="Search settings (e.g., regex, dark, gmail, tax)..."
+              placeholder="Search settings (e.g., password, dark, currency)..."
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
-                if (e.target.value.trim() && activeSection !== 'overview') {
-                  selectSection('overview');
+                if (e.target.value.trim() && active !== undefined) {
+                  selectSection(SETTINGS_OVERVIEW_KEY);
                 }
               }}
             />
@@ -126,25 +100,60 @@ export function SettingsPage() {
 
       <div className="settings-shell">
         <aside className="settings-sidebar" aria-label="Settings sections">
-          {filteredNav.map((item) => {
-            const live = statuses.find((s) => s.key === item.key);
+          <button
+            type="button"
+            className={`settings-nav-item ${active === undefined ? 'active' : ''}`}
+            onClick={() => selectSection(SETTINGS_OVERVIEW_KEY)}
+          >
+            <span>Overview</span>
+          </button>
+          {GROUP_ORDER.map((group) => {
+            const entries = permitted.filter((item) => item.group === group && matchesSearch(item, q));
+            if (entries.length === 0) return null;
             return (
-              <button
-                key={item.key}
-                type="button"
-                className={`settings-nav-item ${activeSection === item.key ? 'active' : ''}`}
-                onClick={() => selectSection(item.key)}
-              >
-                <span>{item.title}</span>
-                {live?.status === 'ATTENTION' ? (
-                  <span style={{ color: 'var(--warning)', fontSize: 11, fontWeight: 700 }}>!</span>
-                ) : null}
-              </button>
+              <div key={group} role="group" aria-label={GROUP_LABELS[group]} style={{ display: 'contents' }}>
+                <span
+                  className="muted"
+                  style={{ padding: '8px 11px 2px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.4 }}
+                >
+                  {GROUP_LABELS[group]}
+                </span>
+                {entries.map((item) => {
+                  const live = statuses.find((s) => s.key === item.key);
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      className={`settings-nav-item ${active?.key === item.key ? 'active' : ''}`}
+                      onClick={() => selectSection(item.key)}
+                    >
+                      <span>{item.title}</span>
+                      {live?.status === 'ATTENTION' ? (
+                        <span style={{ color: 'var(--warning)', fontSize: 11, fontWeight: 700 }}>!</span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
         </aside>
 
-        <main>{renderSection()}</main>
+        <main>
+          {active === undefined ? (
+            <SettingsOverviewSection
+              items={permitted}
+              statuses={statuses}
+              summaries={summaries}
+              searchQuery={searchQuery}
+              onSelectSection={selectSection}
+            />
+          ) : active.group === 'personal' ? (
+            <PersonalSettingsHost section={active.key} onNotify={show} />
+          ) : (
+            <AdminSettingsHost section={active.key} onNotify={show} />
+          )}
+        </main>
       </div>
 
       {toast ? <Toast message={toast.message} type={toast.type} onClose={clear} /> : null}

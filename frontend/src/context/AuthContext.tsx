@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { getJson, postJson, postVoid, UNAUTHORIZED_EVENT } from '../services/http/client';
+import { FORBIDDEN_EVENT, getJson, postJson, postVoid, UNAUTHORIZED_EVENT } from '../services/http/client';
+import type { Role } from '../security/roles';
 
-export type UserRole = 'USER' | 'ADMIN';
+export type UserRole = Role;
 
 export interface AuthUser {
   id: string;
@@ -23,13 +24,17 @@ export type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
 interface AuthContextValue {
   status: AuthStatus;
   user: AuthUser | null;
-  isAdmin: boolean;
   /** True when a previously valid session was rejected by the server (expired or revoked). */
   sessionExpired: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
+  /** Re-reads the identity and role from the backend session (e.g. after an unexpected 403). */
+  refreshSession: () => Promise<void>;
 }
+
+/** Minimum gap between role re-syncs triggered by 403 responses, so a burst of denials is one request. */
+const FORBIDDEN_RESYNC_INTERVAL_MS = 5_000;
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
@@ -39,8 +44,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const loginInFlight = useRef<Promise<AuthUser> | null>(null);
+  const refreshInFlight = useRef<Promise<void> | null>(null);
+  const lastForbiddenResync = useRef(0);
+  const currentRole = useRef<UserRole | null>(null);
 
   const clearSession = useCallback(() => {
+    currentRole.current = null;
     setUser(null);
     setStatus('anonymous');
     queryClient.clear();
@@ -53,6 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getJson<AuthUser>('/api/v1/auth/me')
       .then((me) => {
         if (cancelled) return;
+        currentRole.current = me.role;
         setUser(me);
         setStatus('authenticated');
       })
@@ -74,6 +84,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, [clearSession]);
 
+  const refreshSession = useCallback((): Promise<void> => {
+    if (refreshInFlight.current) return refreshInFlight.current;
+    const request = getJson<AuthUser>('/api/v1/auth/me')
+      .then((me) => {
+        // Cached data was fetched under the previous role; do not let it outlive a role change.
+        if (currentRole.current !== null && currentRole.current !== me.role) queryClient.clear();
+        currentRole.current = me.role;
+        setUser(me);
+        setStatus('authenticated');
+      })
+      .catch(() => {
+        // /me failing means the session is gone; permissions must not outlive it.
+        setSessionExpired(true);
+        clearSession();
+      })
+      .finally(() => {
+        refreshInFlight.current = null;
+      });
+    refreshInFlight.current = request;
+    return request;
+  }, [clearSession, queryClient]);
+
+  // A 403 on a request the UI believed was allowed means the role drifted (changed or revoked
+  // server-side). Re-sync the role from the backend instead of trusting stale client state.
+  useEffect(() => {
+    const onForbidden = () => {
+      const now = Date.now();
+      if (now - lastForbiddenResync.current < FORBIDDEN_RESYNC_INTERVAL_MS) return;
+      lastForbiddenResync.current = now;
+      void refreshSession();
+    };
+    window.addEventListener(FORBIDDEN_EVENT, onForbidden);
+    return () => window.removeEventListener(FORBIDDEN_EVENT, onForbidden);
+  }, [refreshSession]);
+
   const login = useCallback((email: string, password: string) => {
     // Duplicate submissions share one request instead of racing two session rotations.
     if (loginInFlight.current) return loginInFlight.current;
@@ -81,6 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((me) => {
         queryClient.clear();
         setSessionExpired(false);
+        currentRole.current = me.role;
         setUser(me);
         setStatus('authenticated');
         return me;
@@ -110,12 +156,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => ({
     status,
     user,
-    isAdmin: user?.role === 'ADMIN',
     sessionExpired,
     login,
     register,
     logout,
-  }), [status, user, sessionExpired, login, register, logout]);
+    refreshSession,
+  }), [status, user, sessionExpired, login, register, logout, refreshSession]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

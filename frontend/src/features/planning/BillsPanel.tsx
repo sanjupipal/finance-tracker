@@ -8,7 +8,7 @@ import {
   markBillPaid,
   skipBill,
 } from '../../services/api/bills';
-import { loadSettings } from '../../services/api/settings';
+import { loadReferenceData } from '../../services/api/settings';
 import {
   Button,
   Card,
@@ -23,6 +23,7 @@ import {
 import { FormField, Input, Select } from '../../components/common/FormInput';
 import { useToast } from '../../hooks';
 import { formatINR } from '../../utils/format';
+import { PermissionGuard } from '../../security/PermissionGuard';
 import type { BillView, RecurringPattern } from '../../types/domain';
 
 function dueLabel(bill: BillView): string {
@@ -49,7 +50,7 @@ export function BillsPanel() {
 
   const billsQuery = useQuery({ queryKey: ['bills'], queryFn: listBills });
   const recurringQuery = useQuery({ queryKey: ['recurring-patterns'], queryFn: listRecurringPatterns });
-  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: loadSettings });
+  const settingsQuery = useQuery({ queryKey: ['reference-data'], queryFn: loadReferenceData });
 
   const refreshAll = async () => {
     await Promise.all([
@@ -161,6 +162,7 @@ export function BillsPanel() {
         />
       </div>
 
+      <PermissionGuard permission="bills.manage">
       <Card className="stack-md">
         <h2 className="card-title">Add Tracked Bill or Subscription</h2>
         <form className="form-grid" onSubmit={handleCreate}>
@@ -208,6 +210,7 @@ export function BillsPanel() {
           </div>
         </form>
       </Card>
+      </PermissionGuard>
 
       <Card className="stack-md">
         <h2 className="card-title">Scheduled & Upcoming Bills</h2>
@@ -241,39 +244,41 @@ export function BillsPanel() {
                           {bill.autoPay ? <span className="muted"> · Auto-pay</span> : null}
                         </td>
                         <td>
-                          <div className="inline-actions">
-                            {hasCandidates ? (
-                              <Select
-                                aria-label={`Candidate transaction for ${bill.name}`}
-                                value={chosenTxId || ''}
-                                onChange={(e) => setSelectedTxByBill((prev) => ({ ...prev, [bill.id]: e.target.value }))}
+                          <PermissionGuard permission="bills.manage">
+                            <div className="inline-actions">
+                              {hasCandidates ? (
+                                <Select
+                                  aria-label={`Candidate transaction for ${bill.name}`}
+                                  value={chosenTxId || ''}
+                                  onChange={(e) => setSelectedTxByBill((prev) => ({ ...prev, [bill.id]: e.target.value }))}
+                                >
+                                  {cands.length > 0
+                                    ? cands.map((c) => (
+                                      <option key={c.id} value={c.id}>
+                                        {c.txDate} · {c.merchant} · {formatINR(c.amount)}
+                                      </option>
+                                    ))
+                                    : bill.candidatePaymentTxIds.map((txId) => (
+                                      <option key={txId} value={txId}>Link Tx {txId.slice(0, 8)}…</option>
+                                    ))}
+                                </Select>
+                              ) : null}
+                              <Button
+                                variant="success"
+                                size="sm"
+                                onClick={() => payMutation.mutate({ id: bill.id, txId: hasCandidates ? chosenTxId : undefined })}
+                                disabled={payMutation.isPending}
                               >
-                                {cands.length > 0
-                                  ? cands.map((c) => (
-                                    <option key={c.id} value={c.id}>
-                                      {c.txDate} · {c.merchant} · {formatINR(c.amount)}
-                                    </option>
-                                  ))
-                                  : bill.candidatePaymentTxIds.map((txId) => (
-                                    <option key={txId} value={txId}>Link Tx {txId.slice(0, 8)}…</option>
-                                  ))}
-                              </Select>
-                            ) : null}
-                            <Button
-                              variant="success"
-                              size="sm"
-                              onClick={() => payMutation.mutate({ id: bill.id, txId: hasCandidates ? chosenTxId : undefined })}
-                              disabled={payMutation.isPending}
-                            >
-                              {hasCandidates ? 'Confirm Paid' : 'Mark Paid'}
-                            </Button>
-                            <Button variant="ghost" size="sm" onClick={() => skipMutation.mutate(bill.id)} disabled={skipMutation.isPending}>
-                              Skip
-                            </Button>
-                            <Button variant="danger" size="sm" onClick={() => setDeleteId(bill.id)} disabled={deleteMutation.isPending}>
-                              Delete
-                            </Button>
-                          </div>
+                                {hasCandidates ? 'Confirm Paid' : 'Mark Paid'}
+                              </Button>
+                              <Button variant="ghost" size="sm" onClick={() => skipMutation.mutate(bill.id)} disabled={skipMutation.isPending}>
+                                Skip
+                              </Button>
+                              <Button variant="danger" size="sm" onClick={() => setDeleteId(bill.id)} disabled={deleteMutation.isPending}>
+                                Delete
+                              </Button>
+                            </div>
+                          </PermissionGuard>
                         </td>
                       </tr>
                     );
@@ -296,13 +301,15 @@ export function BillsPanel() {
                       <span>{bill.cadence} · Due {bill.nextDueDate}</span>
                       <StatusPill status={bill.status} label={dueLabel(bill)} />
                     </div>
-                    <div className="inline-actions">
-                      <Button variant="success" size="sm" onClick={() => payMutation.mutate({ id: bill.id, txId: chosenTxId })}>
-                        {chosenTxId ? 'Confirm Paid' : 'Mark Paid'}
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => skipMutation.mutate(bill.id)}>Skip</Button>
-                      <Button variant="danger" size="sm" onClick={() => setDeleteId(bill.id)}>Delete</Button>
-                    </div>
+                    <PermissionGuard permission="bills.manage">
+                      <div className="inline-actions">
+                        <Button variant="success" size="sm" onClick={() => payMutation.mutate({ id: bill.id, txId: chosenTxId })}>
+                          {chosenTxId ? 'Confirm Paid' : 'Mark Paid'}
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => skipMutation.mutate(bill.id)}>Skip</Button>
+                        <Button variant="danger" size="sm" onClick={() => setDeleteId(bill.id)}>Delete</Button>
+                      </div>
+                    </PermissionGuard>
                   </div>
                 );
               })}
@@ -335,9 +342,11 @@ export function BillsPanel() {
                         {p.trackedAsBill ? (
                           <StatusPill status="confirmed" label="Tracked" />
                         ) : (
-                          <Button size="sm" variant="ghost" onClick={() => trackPatternAsBill(p)} disabled={createMutation.isPending}>
-                            + Track as Bill
-                          </Button>
+                          <PermissionGuard permission="bills.manage">
+                            <Button size="sm" variant="ghost" onClick={() => trackPatternAsBill(p)} disabled={createMutation.isPending}>
+                              + Track as Bill
+                            </Button>
+                          </PermissionGuard>
                         )}
                       </td>
                     </tr>
@@ -354,7 +363,9 @@ export function BillsPanel() {
                     {p.trackedAsBill ? (
                       <StatusPill status="confirmed" label="Tracked" />
                     ) : (
-                      <Button size="sm" variant="ghost" onClick={() => trackPatternAsBill(p)}>+ Track as Bill</Button>
+                      <PermissionGuard permission="bills.manage">
+                        <Button size="sm" variant="ghost" onClick={() => trackPatternAsBill(p)}>+ Track as Bill</Button>
+                      </PermissionGuard>
                     )}
                   </div>
                 </div>

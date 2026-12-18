@@ -72,3 +72,5 @@
 
 ## Memory Update Policy
 After completing meaningful work: (1) verify facts from source/command output, (2) distinguish **Verified** facts, **Approved** decisions, **Proposed** changes, and **Limitations**, (3) update affected `memory/*.md` + this index + `memory/changelog.md`, and (4) **never** store secrets, API keys, passwords, or private financial data.
+
+> **Update 2026-12-18:** backend is PostgreSQL 16 + Flyway V26 + Spring Session JDBC (not SQLite); lines above that say SQLite / V19-V20 are stale. See `memory/architecture.md` section 8, `memory/changelog.md` (2026-12-18) and `ISS-009`.

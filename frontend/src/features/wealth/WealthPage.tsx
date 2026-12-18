@@ -1,25 +1,30 @@
-import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageTitle, TabStrip } from '../../components/common/ui';
+import { useTabAccess, type TabDescriptor } from '../../security/useAuthorization';
+import { ForbiddenPage } from '../auth/ForbiddenPage';
 import { AccountsPanel } from './AccountsPanel';
 import { InvestmentsPanel } from './InvestmentsPanel';
 import { CreditCardsPanel } from './CreditCardsPanel';
 
 type WealthTab = 'accounts' | 'investments' | 'cards';
 
+const ALL_TABS: TabDescriptor<WealthTab>[] = [
+  { id: 'accounts', label: 'Net Worth & Accounts' },
+  { id: 'investments', label: 'Investments' },
+  { id: 'cards', label: 'Credit Cards & Rewards' },
+];
+
 export function WealthPage({ defaultTab = 'accounts' }: { defaultTab?: WealthTab }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab');
-  const activeTab: WealthTab =
+  const requestedTab: WealthTab =
     rawTab === 'accounts' || rawTab === 'investments' || rawTab === 'cards' ? rawTab : defaultTab;
-  const [tab, setTab] = useState<WealthTab>(activeTab);
+  const { visibleTabs, activeTab } = useTabAccess('/wealth', ALL_TABS, requestedTab);
 
-  useEffect(() => {
-    setTab(activeTab);
-  }, [activeTab]);
+  if (activeTab === null) return <ForbiddenPage />;
 
   const handleTabChange = (next: WealthTab) => {
-    setTab(next);
+    if (!visibleTabs.some((t) => t.id === next)) return;
     const p = new URLSearchParams(searchParams);
     p.set('tab', next);
     setSearchParams(p, { replace: true });
@@ -31,18 +36,10 @@ export function WealthPage({ defaultTab = 'accounts' }: { defaultTab?: WealthTab
         title="Investments, Assets & Liabilities"
         description="Unified household net worth, bank/cash balances, investment contributions (cost basis), and credit card liabilities."
       />
-      <TabStrip
-        tabs={[
-          { id: 'accounts', label: 'Net Worth & Accounts' },
-          { id: 'investments', label: 'Investments' },
-          { id: 'cards', label: 'Credit Cards & Rewards' },
-        ]}
-        active={tab}
-        onChange={handleTabChange}
-      />
-      {tab === 'accounts' ? <AccountsPanel /> : null}
-      {tab === 'investments' ? <InvestmentsPanel /> : null}
-      {tab === 'cards' ? <CreditCardsPanel /> : null}
+      <TabStrip tabs={visibleTabs} active={activeTab} onChange={handleTabChange} />
+      {activeTab === 'accounts' ? <AccountsPanel /> : null}
+      {activeTab === 'investments' ? <InvestmentsPanel /> : null}
+      {activeTab === 'cards' ? <CreditCardsPanel /> : null}
     </div>
   );
 }

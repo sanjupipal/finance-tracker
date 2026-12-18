@@ -27,11 +27,14 @@ import { FormField, Input, Select } from '../../components/common/FormInput';
 import { useToast } from '../../hooks';
 import type { TransactionResponse } from '../../types/domain';
 import { formatINR } from '../../utils/format';
+import { PermissionGuard } from '../../security/PermissionGuard';
+import { useAuthorization } from '../../security/useAuthorization';
 
 export function LedgerPanel() {
   const client = useQueryClient();
   const { toast, show, clear } = useToast();
   const { setQuickAddOpen, openAssistantWithPrompt } = useAssistant();
+  const { can } = useAuthorization();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const fIds = searchParams.get('ids') || '';
@@ -102,10 +105,15 @@ export function LedgerPanel() {
     ),
   });
 
+  const drawerTabs = (['edit', 'split', 'source'] as const).filter((t) =>
+    t === 'source' ? can('transactions.view') : can('transactions.update'),
+  );
+  const activeDrawerTab = drawerTabs.includes(drawerTab) ? drawerTab : drawerTabs[0];
+
   const sourceQuery = useQuery({
     queryKey: ['tx-source', activeTx?.id],
     queryFn: () => getTransactionSource(activeTx!.id),
-    enabled: Boolean(activeTx && drawerTab === 'source'),
+    enabled: Boolean(activeTx && activeDrawerTab === 'source'),
   });
 
   const setFilter = (next: Record<string, string>) => {
@@ -283,7 +291,9 @@ export function LedgerPanel() {
             {idsList.length > 0 ? (
               <Badge>Linked Evidence ({idsList.length} IDs)</Badge>
             ) : null}
-            <Button size="sm" onClick={() => setQuickAddOpen(true)}>+ Add Transaction</Button>
+            <PermissionGuard permission="transactions.create">
+              <Button size="sm" onClick={() => setQuickAddOpen(true)}>+ Add Transaction</Button>
+            </PermissionGuard>
           </div>
         </div>
         <div className="form-grid">
@@ -398,7 +408,9 @@ export function LedgerPanel() {
                   <td><StatusPill status={t.status} /></td>
                   <td className="inline-actions">
                     <Button variant="ghost" size="sm" onClick={() => openDrawer(t)}>Inspect</Button>
-                    <Button variant="danger" size="sm" onClick={() => setDeleteId(t.id)} disabled={remove.isPending}>Delete</Button>
+                    <PermissionGuard permission="transactions.delete">
+                      <Button variant="danger" size="sm" onClick={() => setDeleteId(t.id)} disabled={remove.isPending}>Delete</Button>
+                    </PermissionGuard>
                   </td>
                 </tr>
               ))}
@@ -435,7 +447,9 @@ export function LedgerPanel() {
                 <span>{t.categoryName || t.categoryId || 'Uncategorized'}</span>
                 <div className="inline-actions">
                   <Button variant="ghost" size="sm" onClick={() => openDrawer(t)}>Edit</Button>
-                  <Button variant="danger" size="sm" onClick={() => setDeleteId(t.id)}>Delete</Button>
+                  <PermissionGuard permission="transactions.delete">
+                    <Button variant="danger" size="sm" onClick={() => setDeleteId(t.id)}>Delete</Button>
+                  </PermissionGuard>
                 </div>
               </div>
             </div>
@@ -452,22 +466,26 @@ export function LedgerPanel() {
         <div className="bulk-bar">
           <span><strong>{selectedIds.length}</strong> selected</span>
           <div className="inline-actions">
-            <Select value={bulkCat} onChange={(e) => setBulkCat(e.target.value)} aria-label="Bulk category">
-              <option value="">Category...</option>
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </Select>
-            <Button size="sm" onClick={() => bulkCat && bulkMut.mutate({ action: 'CATEGORIZE', categoryId: bulkCat })} disabled={!bulkCat || bulkMut.isPending}>
-              Categorize
-            </Button>
-            <Select value={bulkType} onChange={(e) => setBulkType(e.target.value)} aria-label="Bulk type">
-              <option value="">Type...</option>
-              <option>EXPENSE</option><option>INCOME</option><option>TRANSFER</option><option>INVESTMENT</option>
-            </Select>
-            <Button size="sm" variant="ghost" onClick={() => bulkType && bulkMut.mutate({ action: 'SET_TYPE', type: bulkType })} disabled={!bulkType || bulkMut.isPending}>
-              Set Type
-            </Button>
-            <Button size="sm" variant="success" onClick={() => bulkMut.mutate({ action: 'CONFIRM' })} disabled={bulkMut.isPending}>Confirm</Button>
-            <Button size="sm" variant="danger" onClick={() => setBulkDeleteConfirm(true)} disabled={bulkMut.isPending}>Delete</Button>
+            <PermissionGuard permission="transactions.update">
+              <Select value={bulkCat} onChange={(e) => setBulkCat(e.target.value)} aria-label="Bulk category">
+                <option value="">Category...</option>
+                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </Select>
+              <Button size="sm" onClick={() => bulkCat && bulkMut.mutate({ action: 'CATEGORIZE', categoryId: bulkCat })} disabled={!bulkCat || bulkMut.isPending}>
+                Categorize
+              </Button>
+              <Select value={bulkType} onChange={(e) => setBulkType(e.target.value)} aria-label="Bulk type">
+                <option value="">Type...</option>
+                <option>EXPENSE</option><option>INCOME</option><option>TRANSFER</option><option>INVESTMENT</option>
+              </Select>
+              <Button size="sm" variant="ghost" onClick={() => bulkType && bulkMut.mutate({ action: 'SET_TYPE', type: bulkType })} disabled={!bulkType || bulkMut.isPending}>
+                Set Type
+              </Button>
+              <Button size="sm" variant="success" onClick={() => bulkMut.mutate({ action: 'CONFIRM' })} disabled={bulkMut.isPending}>Confirm</Button>
+            </PermissionGuard>
+            <PermissionGuard permission="transactions.delete">
+              <Button size="sm" variant="danger" onClick={() => setBulkDeleteConfirm(true)} disabled={bulkMut.isPending}>Delete</Button>
+            </PermissionGuard>
             {!allVisibleSelected && transactions.length > 0 ? (
               <Button size="sm" variant="ghost" onClick={toggleSelectAll} disabled={bulkMut.isPending}>
                 Select All ({transactions.length})
@@ -486,14 +504,14 @@ export function LedgerPanel() {
         {activeTx && editState ? (
           <>
             <div className="pill-tabs">
-              {(['edit', 'split', 'source'] as const).map((t) => (
-                <button key={t} type="button" className={`pill-btn ${drawerTab === t ? 'active' : ''}`} onClick={() => setDrawerTab(t)}>
+              {drawerTabs.map((t) => (
+                <button key={t} type="button" className={`pill-btn ${activeDrawerTab === t ? 'active' : ''}`} onClick={() => setDrawerTab(t)}>
                   {t === 'edit' ? 'Edit & Rule' : t === 'split' ? 'Split Categories' : 'Source Evidence'}
                 </button>
               ))}
             </div>
 
-            {drawerTab === 'edit' ? (
+            {activeDrawerTab === 'edit' ? (
               <div className="stack-md">
                 <FormField label="Date & Time">
                   <Input type="datetime-local" value={editState.txDate} onChange={(e) => setEditState({ ...editState, txDate: e.target.value })} />
@@ -554,7 +572,7 @@ export function LedgerPanel() {
               </div>
             ) : null}
 
-            {drawerTab === 'split' ? (
+            {activeDrawerTab === 'split' ? (
               <div className="stack-md">
                 <p className="muted">
                   Parent Total: {formatINR(activeTx.amount)} · Remaining to allocate: <strong>{formatINR(splitRemaining)}</strong>
@@ -586,7 +604,7 @@ export function LedgerPanel() {
               </div>
             ) : null}
 
-            {drawerTab === 'source' ? (
+            {activeDrawerTab === 'source' ? (
               <div className="stack-md">
                 <div className="card-sub">
                   <strong>Source:</strong> {activeTx.source} {activeTx.paymentMethod ? `· ${activeTx.paymentMethod}` : ''}
@@ -596,12 +614,14 @@ export function LedgerPanel() {
                   {sourceQuery.isLoading ? 'Loading source evidence...' : JSON.stringify(sourceQuery.data, null, 2)}
                 </pre>
                 {activeTx.merchant ? (
-                  <Button
-                    variant="ghost"
-                    onClick={() => openAssistantWithPrompt(`Find receipts or transactions for ${activeTx.merchant}`)}
-                  >
-                    Ask AI for related receipts
-                  </Button>
+                  <PermissionGuard permission="assistant.access">
+                    <Button
+                      variant="ghost"
+                      onClick={() => openAssistantWithPrompt(`Find receipts or transactions for ${activeTx.merchant}`)}
+                    >
+                      Ask AI for related receipts
+                    </Button>
+                  </PermissionGuard>
                 ) : null}
               </div>
             ) : null}

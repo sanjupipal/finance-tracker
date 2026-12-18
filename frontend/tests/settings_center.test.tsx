@@ -9,12 +9,25 @@ import { SettingsPage } from '../src/features/settings/SettingsPage';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const { mockPrefs, saveUserPreferencesMock } = vi.hoisted(() => ({
+// Test harness: these tests render the panels without an AuthProvider; supply an authenticated admin session.
+vi.mock('../src/context/AuthContext', async () => {
+  const actual = await vi.importActual<typeof import('../src/context/AuthContext')>('../src/context/AuthContext');
+  return {
+    ...actual,
+    useAuth: () => ({
+      status: 'authenticated' as const,
+      user: { id: 'u-admin', name: 'Admin', email: 'admin@example.test', role: 'ADMIN' as const },
+      sessionExpired: false,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+      refreshSession: vi.fn(),
+    }),
+  };
+});
+
+const { mockPrefs, patchPreferencesMock } = vi.hoisted(() => ({
   mockPrefs: {
-    id: 'DEFAULT',
-    displayName: 'Sanju',
-    email: 'sanju@household.local',
-    avatarUrl: null,
     language: 'en-IN',
     country: 'IN',
     state: 'KA',
@@ -39,7 +52,22 @@ const { mockPrefs, saveUserPreferencesMock } = vi.hoisted(() => ({
     reducedMotion: false,
     highContrast: false,
   },
-  saveUserPreferencesMock: vi.fn().mockImplementation(async (next) => next),
+  patchPreferencesMock: vi.fn().mockImplementation(async (patch: Record<string, unknown>) => ({ ...mockPrefs, ...patch })),
+}));
+
+// Personal settings API (`/api/v1/me/**`): preferences drive the context; the rest is never reached in this flow.
+vi.mock('../src/services/api/me', () => ({
+  getPreferences: vi.fn().mockResolvedValue(mockPrefs),
+  patchPreferences: (...args: unknown[]) => patchPreferencesMock(...args),
+  resetPreferences: vi.fn().mockResolvedValue(mockPrefs),
+  getProfile: vi.fn(),
+  updateProfile: vi.fn(),
+  listNotificationPreferences: vi.fn().mockResolvedValue([]),
+  updateNotificationPreference: vi.fn(),
+  changePassword: vi.fn(),
+  getSecurityActivity: vi.fn().mockResolvedValue([]),
+  listSessions: vi.fn().mockResolvedValue([]),
+  revokeSession: vi.fn(),
 }));
 
 vi.mock('../src/services/api/settings', () => ({
@@ -58,9 +86,6 @@ vi.mock('../src/services/api/settingsCenter', () => ({
     { key: 'household', title: 'Household & Members', description: 'Members & income', status: 'ATTENTION', summary: '1 quality warning' },
     { key: 'rules', title: 'Transactions & Categorization', description: 'Rules & regex', status: 'ATTENTION', summary: '2 audit issues' },
   ]),
-  fetchUserPreferences: vi.fn().mockResolvedValue(mockPrefs),
-  saveUserPreferences: (...args: unknown[]) => saveUserPreferencesMock(...args),
-  resetUserPreferences: vi.fn().mockResolvedValue(mockPrefs),
   fetchMembers: vi.fn().mockResolvedValue([
     {
       id: 'P03',
@@ -101,7 +126,6 @@ vi.mock('../src/services/api/settingsCenter', () => ({
     stmtMaxUploadMb: 15,
     aiLocalOnlyMode: true,
   }),
-  fetchNotifications: vi.fn().mockResolvedValue([]),
   fetchAccountPrefs: vi.fn().mockResolvedValue([]),
   fetchStorageOverview: vi.fn().mockResolvedValue({ transactions: 120 }),
   fetchDiagnostics: vi.fn().mockResolvedValue({ oauthKeyConfigured: true, pdfVaultKeyConfigured: true }),
@@ -112,6 +136,12 @@ async function flush(ms = 40) {
   await act(async () => {
     await new Promise((r) => setTimeout(r, ms));
   });
+}
+
+/** Polls until `check` passes: administration sections load their reference data before mounting. */
+async function until(check: () => boolean, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!check() && Date.now() < deadline) await flush(20);
 }
 
 describe('Settings & Configuration Center', () => {
@@ -150,6 +180,9 @@ describe('Settings & Configuration Center', () => {
 
     expect(container.textContent).toContain('Settings & Configuration Center');
     expect(container.textContent).toContain('Settings Overview');
+    // Two labelled groups: the admin sees both Personal Settings and Administration.
+    expect(container.querySelector('[role="group"][aria-label="Personal Settings"]')).not.toBeNull();
+    expect(container.querySelector('[role="group"][aria-label="Administration"]')).not.toBeNull();
     expect(container.textContent).toContain('1 quality warning');
 
     // Switch to Household section and confirm non-destructive warning for Sa ₹12 is visible
@@ -159,7 +192,7 @@ describe('Settings & Configuration Center', () => {
     await act(async () => {
       householdBtn?.click();
     });
-    await flush();
+    await until(() => container.textContent?.includes('Configured monthly income') ?? false);
     expect(container.textContent).toContain('Configured monthly income ₹12 looks suspicious');
 
     // Switch to Categorization & Rules section and verify Quality Audit renders suspicious rule
@@ -169,12 +202,12 @@ describe('Settings & Configuration Center', () => {
     await act(async () => {
       rulesBtn?.click();
     });
-    await flush();
+    await until(() => container.textContent?.includes('MEMBERS LIKE YOU') ?? false);
     expect(container.textContent).toContain('MEMBERS LIKE YOU IN THE LAST M');
 
-    // Switch to Appearance section, change theme to dark and save
+    // Switch to Personal Preferences (appearance + regional formats), change theme to dark and save
     const appBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Appearance & Accessibility'),
+      b.textContent?.trim() === 'Preferences',
     );
     await act(async () => {
       appBtn?.click();
@@ -187,13 +220,14 @@ describe('Settings & Configuration Center', () => {
     });
     await flush();
     const saveAppBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent === 'Save Appearance',
+      b.textContent === 'Save Preferences',
     );
     await act(async () => {
       saveAppBtn?.click();
     });
     await flush();
-    expect(saveUserPreferencesMock).toHaveBeenCalled();
+    // Only the changed field is sent (PATCH), and the theme is applied without a reload.
+    expect(patchPreferencesMock).toHaveBeenCalledWith({ theme: 'dark' });
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
 });

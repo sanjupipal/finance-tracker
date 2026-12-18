@@ -8,6 +8,18 @@ import type {
   SettingsData,
 } from '../../types/domain';
 
+/** Persons, accounts and categories: readable by every signed-in role (no ADMIN-only rules request). */
+export type ReferenceData = Omit<SettingsData, 'rules'>;
+
+export function loadReferenceData(): Promise<ReferenceData> {
+  return Promise.all([
+    getJson<Person[]>('/api/v1/settings/persons'),
+    getJson<Account[]>('/api/v1/settings/accounts'),
+    getJson<Category[]>('/api/v1/settings/categories'),
+  ]).then(([persons, accounts, categories]) => ({ persons, accounts, categories }));
+}
+
+/** Full settings incl. merchant rules (ADMIN-only). Use only from the admin settings center. */
 export function loadSettings(): Promise<SettingsData> {
   return Promise.all([
     getJson<Person[]>('/api/v1/settings/persons'),

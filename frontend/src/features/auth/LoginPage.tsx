@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../services/http/client';
+import { canAccessPath } from '../../security/route-permissions';
 import { Button, Card } from '../../components/common/ui';
 import { FormField, Input } from '../../components/common/FormInput';
 
@@ -37,8 +38,11 @@ export function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await login(email.trim(), password);
-      navigate(from.startsWith('/') ? from : '/', { replace: true });
+      const user = await login(email.trim(), password);
+      // The auth state has only just changed, so evaluate against the role the server returned.
+      // A remembered destination this role cannot open falls back to the overview.
+      const target = from.startsWith('/') && !from.startsWith('//') && canAccessPath(user.role, from) ? from : '/';
+      navigate(target, { replace: true });
     } catch (caught) {
       setError(errorMessage(caught));
       setPassword('');

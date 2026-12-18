@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { GuestRoute, ProtectedRoute } from '../components/auth/ProtectedRoute';
 import { AppShell } from '../components/layout/AppShell';
@@ -10,37 +11,60 @@ import { PlanningPage } from '../features/planning/PlanningPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { TransactionsPage } from '../features/transactions/TransactionsPage';
 import { WealthPage } from '../features/wealth/WealthPage';
+import { ROUTE_POLICIES, type AppPath } from '../security/route-permissions';
 
 function DashboardRedirect() {
   const { search } = useLocation();
   return <Navigate to={`/${search}`} replace />;
 }
 
+/**
+ * Page for every policy in `ROUTE_POLICIES`. The `Record<AppPath, …>` type makes the compiler
+ * reject a route that has no policy, and a policy that has no page.
+ */
+const PAGES: Record<AppPath, ReactNode> = {
+  '/login': <LoginPage />,
+  '/register': <RegisterPage />,
+
+  // Primary 6-pillar information architecture + settings
+  '/': <DashboardPage />,
+  '/transactions': <TransactionsPage />,
+  '/planning': <PlanningPage />,
+  '/insights': <InsightsPage />,
+  '/wealth': <WealthPage />,
+  '/assistant': <AssistantPage />,
+  '/settings': <SettingsPage />,
+
+  // Backwards-compatible aliases preserving query params & tabs
+  '/dashboard': <DashboardRedirect />,
+  '/review': <TransactionsPage defaultTab="review" />,
+  '/import': <TransactionsPage defaultTab="sources" />,
+  '/mailbox': <TransactionsPage defaultTab="sources" />,
+  '/budget': <PlanningPage defaultTab="budgets" />,
+  '/subscriptions': <PlanningPage defaultTab="bills" />,
+  '/goals': <PlanningPage defaultTab="goals" />,
+  '/investments': <WealthPage defaultTab="investments" />,
+  '/credit-cards': <WealthPage defaultTab="cards" />,
+};
+
 export function AppRouter() {
   return (
     <Routes>
-      <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
-      <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
+      {ROUTE_POLICIES.filter((policy) => policy.access === 'guest').map((policy) => (
+        <Route key={policy.path} path={policy.path} element={<GuestRoute>{PAGES[policy.path]}</GuestRoute>} />
+      ))}
       <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
-        {/* Primary 6-Pillar Goal-Oriented IA + Settings */}
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/transactions" element={<TransactionsPage />} />
-        <Route path="/planning" element={<PlanningPage />} />
-        <Route path="/insights" element={<InsightsPage />} />
-        <Route path="/wealth" element={<WealthPage />} />
-        <Route path="/assistant" element={<ProtectedRoute role="ADMIN"><AssistantPage /></ProtectedRoute>} />
-        <Route path="/settings" element={<ProtectedRoute role="ADMIN"><SettingsPage /></ProtectedRoute>} />
-
-        {/* Backwards-compatible legacy aliases preserving query params & tabs */}
-        <Route path="/dashboard" element={<DashboardRedirect />} />
-        <Route path="/review" element={<TransactionsPage defaultTab="review" />} />
-        <Route path="/import" element={<ProtectedRoute role="ADMIN"><TransactionsPage defaultTab="sources" /></ProtectedRoute>} />
-        <Route path="/mailbox" element={<ProtectedRoute role="ADMIN"><TransactionsPage defaultTab="sources" /></ProtectedRoute>} />
-        <Route path="/budget" element={<PlanningPage defaultTab="budgets" />} />
-        <Route path="/subscriptions" element={<PlanningPage defaultTab="bills" />} />
-        <Route path="/goals" element={<PlanningPage defaultTab="goals" />} />
-        <Route path="/investments" element={<WealthPage defaultTab="investments" />} />
-        <Route path="/credit-cards" element={<WealthPage defaultTab="cards" />} />
+        {ROUTE_POLICIES.filter((policy) => policy.access === 'protected').map((policy) => (
+          <Route
+            key={policy.path}
+            path={policy.path}
+            element={
+              <ProtectedRoute requirement={'requirement' in policy ? policy.requirement : undefined}>
+                {PAGES[policy.path]}
+              </ProtectedRoute>
+            }
+          />
+        ))}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

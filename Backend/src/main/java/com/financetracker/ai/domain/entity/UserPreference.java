@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -18,14 +19,9 @@ public class UserPreference {
     @Column(name = "id", length = 36, nullable = false)
     private String id = "DEFAULT";
 
-    @Column(name = "display_name", length = 100, nullable = false)
-    private String displayName = "Household Owner";
-
-    @Column(name = "email", length = 255)
-    private String email;
-
-    @Column(name = "avatar_url", length = 500)
-    private String avatarUrl;
+    /** Owning user; NULL only for the legacy global DEFAULT row, which the application never reads. */
+    @Column(name = "user_id", length = 36)
+    private String userId;
 
     @Column(name = "language", length = 20, nullable = false)
     private String language = "en-IN";
@@ -98,4 +94,12 @@ public class UserPreference {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt = LocalDateTime.now();
+
+    /** Creates a fresh per-user row with a generated id and entity defaults. */
+    public static UserPreference forUser(String userId) {
+        UserPreference preference = new UserPreference();
+        preference.id = UUID.randomUUID().toString();
+        preference.userId = userId;
+        return preference;
+    }
 }

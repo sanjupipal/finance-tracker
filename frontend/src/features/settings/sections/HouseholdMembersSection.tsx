@@ -48,6 +48,7 @@ export function HouseholdMembersSection({ onNotify }: Props) {
       client.invalidateQueries({ queryKey: ['settings-members'] }),
       client.invalidateQueries({ queryKey: ['settings-overview'] }),
       client.invalidateQueries({ queryKey: ['settings'] }),
+      client.invalidateQueries({ queryKey: ['reference-data'] }),
       client.invalidateQueries({ queryKey: ['persons'] }),
     ]);
   };

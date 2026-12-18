@@ -66,3 +66,11 @@ Networking: Docker bridge network with extra_hosts for host.docker.internal
 - `Dockerfile*` (Backend & Frontend): `backend-engineer` and `frontend-engineer` (build configuration)
 - `nginx.conf`: `frontend-technical-lead` (frontend configuration)
 - `application*.yml`: `backend-technical-lead` (Spring Boot configuration)
+
+## 8. Access Control & Personal Settings (Verified 2026-12-18)
+- **Database is PostgreSQL 16 + Flyway (latest V26) + Spring Session JDBC**; sections 3/4 above and `MEMORY.md` still describe SQLite/V1-V15 and are stale.
+- **Backend authorization is URL-based in `SecurityConfig`** (first match wins, no `@PreAuthorize`): USER+ADMIN for dashboard, transactions, budgets, goals, investments, bills, subscriptions, credit-cards, accounts, net-worth, insights, reference reads, and `/api/v1/me/**`; everything else under `/api/v1/**` is ADMIN-only. Role is re-read from the DB on every request.
+- **`/api/v1/me/**`**: profile (name only), preferences, notification-preferences (SYSTEM-category alerts only for ADMIN), `password/change`, `security-activity`, `sessions`. Services in `service/me/`; DTO records in `dto/me/`.
+- **Per-user tables:** `user_preferences` (UNIQUE user_id), `notification_preferences` (UNIQUE user_id+alert_key; NULL-owner rows are seed templates), `user_security_events` (90-day retention). USER rows are created lazily from entity defaults.
+- **Frontend:** `frontend/src/security/` is the only place that knows role names; pages ask for permissions (`usePermission`, `PermissionGuard`, `canAccessPath`). Settings page = Personal group + Administration group, section visibility from `settings-sections.ts`.
+

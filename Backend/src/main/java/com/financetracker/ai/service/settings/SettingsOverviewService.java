@@ -20,7 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Provides Settings Center overview status badges, search catalog, Account/Card preference
+ * Provides the administrative Settings Center overview status badges (personal profile, preferences and
+ * notifications live under /api/v1/me and are not part of this household-wide overview), search catalog, Account/Card preference
  * configuration, and AI/RAG index management actions.
  */
 @Service
@@ -87,7 +88,6 @@ public class SettingsOverviewService {
 
     @Transactional(readOnly = true)
     public List<SectionStatusDto> overview() {
-        var user = prefService.getUserPreferences();
         var hh = prefService.getHouseholdPreferences();
         var members = memberService.listAll(false);
         long memberWarnings = members.stream().mapToLong(m -> m.qualityWarnings().size()).sum();
@@ -95,13 +95,8 @@ public class SettingsOverviewService {
         var vault = pdfVaultService.status();
         var mailbox = mailboxService.getStatus("GMAIL");
         var diag = backupDiagService.sanitizedDiagnostics();
-        var notifs = prefService.listNotifications();
-        long enabledNotifs = notifs.stream().filter(n -> n.isEnabled()).count();
 
         List<SectionStatusDto> sections = new ArrayList<>();
-        sections.add(new SectionStatusDto("profile", "Profile & Preferences",
-                "Display name, country, FY calendar, currency & date formatting",
-                "CONFIGURED", user.getDefaultCurrency() + " · " + user.getDateFormat()));
         sections.add(new SectionStatusDto("household", "Household & Members",
                 "Household members, income structures & ownership",
                 memberWarnings > 0 ? "ATTENTION" : "CONFIGURED",
@@ -126,9 +121,6 @@ public class SettingsOverviewService {
         sections.add(new SectionStatusDto("statement", "Statement Import Preferences",
                 "Auto-detection, OCR fallback & reconciliation enforcement",
                 "CONFIGURED", "OCR " + (hh.isStmtOcrFallbackEnabled() ? "ON" : "OFF") + " · Max " + hh.getStmtMaxUploadMb() + " MB"));
-        sections.add(new SectionStatusDto("notifications", "Notifications & Alerts",
-                "Spending thresholds, card dues, budget & system alerts",
-                "CONFIGURED", enabledNotifs + "/" + notifs.size() + " alerts active"));
         sections.add(new SectionStatusDto("ai", "AI & Automation",
                 "Provider privacy, local-only mode & RAG document index",
                 Boolean.TRUE.equals(diag.get("aiProviderConfigured")) ? "ACTIVE" : "DETERMINISTIC",
@@ -140,9 +132,6 @@ public class SettingsOverviewService {
         sections.add(new SectionStatusDto("backup", "Backup & Data Management",
                 "Manifested JSON export, dry-run restore & storage cleanup",
                 "READY", "Last backup: " + diag.get("lastBackupAt")));
-        sections.add(new SectionStatusDto("appearance", "Appearance & Accessibility",
-                "Dark/Light/System theme, density, motion & contrast",
-                "CONFIGURED", "Theme: " + user.getTheme() + " · " + user.getLayoutDensity()));
         sections.add(new SectionStatusDto("diagnostics", "Advanced & Diagnostics",
                 "Health, Flyway schema, OCR check & sanitized report",
                 Boolean.TRUE.equals(diag.get("databaseHealthy")) ? "HEALTHY" : "ERROR",

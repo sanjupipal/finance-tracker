@@ -7,10 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.financetracker.ai.domain.entity.HouseholdPreference;
-import com.financetracker.ai.domain.entity.NotificationPreference;
-import com.financetracker.ai.domain.entity.UserPreference;
-import com.financetracker.ai.service.settings.SettingsPreferencesService.UpdateNotificationRequest;
-import java.math.BigDecimal;
+import com.financetracker.ai.dto.me.NotificationPreferenceDto;
+import com.financetracker.ai.dto.me.NotificationPreferencePatch;
+import com.financetracker.ai.dto.me.PreferencesDto;
+import com.financetracker.ai.dto.me.PreferencesPatch;
+import com.financetracker.ai.exception.ApiException;
+import com.financetracker.ai.service.me.MeNotificationService;
+import com.financetracker.ai.service.me.MePreferencesService;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -27,24 +30,22 @@ class SettingsPreferencesAndSecurityTest extends OwnedDataTestSupport {
     @Autowired private SettingsPreferencesService prefService;
     @Autowired private BackupAndDiagnosticsService backupDiag;
     @Autowired private SettingsOverviewService overviewService;
+    @Autowired private MePreferencesService mePreferences;
+    @Autowired private MeNotificationService meNotifications;
 
     @Test
-    void updatesAndResetsUserPreferencesAndValidatesBudgetAndUploadBounds() {
-        UserPreference req = new UserPreference();
-        req.setDisplayName("Sanju Dev");
-        req.setTheme("dark");
-        req.setLayoutDensity("compact");
-        req.setDefaultCurrency("USD");
-        req.setReducedMotion(true);
-        UserPreference saved = prefService.updateUserPreferences(req);
-        assertEquals("Sanju Dev", saved.getDisplayName());
-        assertEquals("dark", saved.getTheme());
-        assertEquals("compact", saved.getLayoutDensity());
-        assertTrue(saved.isReducedMotion());
+    void updatesAndResetsPersonalPreferencesAndValidatesBudgetAndUploadBounds() {
+        PreferencesDto saved = mePreferences.patch(testUserId, new PreferencesPatch(
+                null, null, null, null, null, null, null, "USD", null, null, null, null, null, null, null,
+                "dark", "compact", null, null, null, null, true, null));
+        assertEquals("USD", saved.defaultCurrency());
+        assertEquals("dark", saved.theme());
+        assertEquals("compact", saved.layoutDensity());
+        assertTrue(saved.reducedMotion());
 
-        UserPreference reset = prefService.resetUserPreferences();
-        assertEquals("system", reset.getTheme());
-        assertEquals("INR", reset.getDefaultCurrency());
+        PreferencesDto reset = mePreferences.reset(testUserId);
+        assertEquals("system", reset.theme());
+        assertEquals("INR", reset.defaultCurrency());
 
         HouseholdPreference badBudget = prefService.getHouseholdPreferences();
         badBudget.setNeedsPct(60);
@@ -59,20 +60,18 @@ class SettingsPreferencesAndSecurityTest extends OwnedDataTestSupport {
     }
 
     @Test
-    void listsAndUpdatesNotificationRulesSafely() {
-        List<NotificationPreference> list = prefService.listNotifications();
+    void listsAndUpdatesPersonalNotificationRulesSafely() {
+        List<NotificationPreferenceDto> list = meNotifications.list(testUserId);
         assertTrue(list.size() >= 10, "Flyway V20 must seed default notification rules");
-        NotificationPreference first = list.get(0);
-        NotificationPreference updated = prefService.updateNotification(
-                first.getAlertKey(),
-                new UpdateNotificationRequest(false, BigDecimal.valueOf(85), "DAILY", true, false, "22:00", "07:00"));
-        assertFalse(updated.isEnabled());
-        assertEquals("DAILY", updated.getFrequency());
-        assertEquals("22:00", updated.getQuietHoursStart());
+        NotificationPreferenceDto first = list.get(0);
+        NotificationPreferenceDto updated = meNotifications.update(testUserId, first.alertKey(),
+                new NotificationPreferencePatch(false, null, "DAILY", true, false, "22:00", "07:00"));
+        assertFalse(updated.enabled());
+        assertEquals("DAILY", updated.frequency());
+        assertEquals("22:00", updated.quietHoursStart());
 
-        assertThrows(IllegalArgumentException.class, () -> prefService.updateNotification(
-                first.getAlertKey(),
-                new UpdateNotificationRequest(null, BigDecimal.valueOf(-5), null, null, null, null, null)));
+        assertThrows(ApiException.class, () -> meNotifications.update(testUserId, "NO_SUCH_ALERT",
+                new NotificationPreferencePatch(true, null, null, null, null, null, null)));
     }
 
     @Test

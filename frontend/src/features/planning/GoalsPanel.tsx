@@ -16,6 +16,7 @@ import {
 import { FormField, Input } from '../../components/common/FormInput';
 import { useToast } from '../../hooks';
 import { formatINR } from '../../utils/format';
+import { PermissionGuard } from '../../security/PermissionGuard';
 import type { GoalSummary } from '../../types/domain';
 
 const createSchema = z.object({
@@ -113,6 +114,7 @@ export function GoalsPanel() {
 
   return (
     <div className="stack-lg">
+      <PermissionGuard permission="goals.manage">
       <Card>
         <div className="section-heading">
           <h2>{editingGoal ? `Edit Goal: ${editingGoal.name}` : 'Create Savings Goal'}</h2>
@@ -149,6 +151,7 @@ export function GoalsPanel() {
           </div>
         </form>
       </Card>
+      </PermissionGuard>
 
       {query.data.length === 0 ? (
         <Card>
@@ -169,8 +172,10 @@ export function GoalsPanel() {
                   <strong style={{ fontSize: '16px' }}>{goal.name}</strong>
                   <div className="inline-actions">
                     <StatusPill status={goal.status} />
-                    <Button variant="ghost" size="sm" onClick={() => startEdit(goal)}>Edit</Button>
-                    <Button variant="danger" size="sm" onClick={() => setDeleteId(goal.id)}>Delete</Button>
+                    <PermissionGuard permission="goals.manage">
+                      <Button variant="ghost" size="sm" onClick={() => startEdit(goal)}>Edit</Button>
+                      <Button variant="danger" size="sm" onClick={() => setDeleteId(goal.id)}>Delete</Button>
+                    </PermissionGuard>
                   </div>
                 </div>
                 <div className="muted" style={{ marginTop: '6px' }}>
@@ -191,30 +196,32 @@ export function GoalsPanel() {
                         : `${formatINR(remaining)} remaining`}
                   </span>
                 </div>
-                <div className="inline-form">
-                  <Input
-                    type="number"
-                    step="0.01"
-                    placeholder="Add contribution (₹)"
-                    aria-label={`Contribution for ${goal.name}`}
-                    value={contribution[goal.id] || ''}
-                    onChange={(e) => setContribution((c) => ({ ...c, [goal.id]: e.target.value }))}
-                  />
-                  <Button
-                    onClick={() => {
-                      const amount = contribution[goal.id] || '';
-                      if (Number(amount) <= 0) {
-                        show('Enter a contribution greater than 0.', 'error');
-                        return;
-                      }
-                      addMut.mutate({ id: goal.id, amount });
-                      setContribution((c) => ({ ...c, [goal.id]: '' }));
-                    }}
-                    disabled={addMut.isPending}
-                  >
-                    Contribute
-                  </Button>
-                </div>
+                <PermissionGuard permission="goals.manage">
+                  <div className="inline-form">
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="Add contribution (₹)"
+                      aria-label={`Contribution for ${goal.name}`}
+                      value={contribution[goal.id] || ''}
+                      onChange={(e) => setContribution((c) => ({ ...c, [goal.id]: e.target.value }))}
+                    />
+                    <Button
+                      onClick={() => {
+                        const amount = contribution[goal.id] || '';
+                        if (Number(amount) <= 0) {
+                          show('Enter a contribution greater than 0.', 'error');
+                          return;
+                        }
+                        addMut.mutate({ id: goal.id, amount });
+                        setContribution((c) => ({ ...c, [goal.id]: '' }));
+                      }}
+                      disabled={addMut.isPending}
+                    >
+                      Contribute
+                    </Button>
+                  </div>
+                </PermissionGuard>
               </Card>
             );
           })}

@@ -2,6 +2,7 @@ package com.financetracker.ai.service;
 
 import java.time.Duration;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.stereotype.Service;
 
 /**
@@ -32,6 +33,29 @@ public class LoginAttemptService {
         rs -> rs.next() ? rs.getInt(1) : null,
         key, WINDOW.toSeconds());
     return failures != null && failures >= MAX_FAILURES;
+  }
+
+  /**
+   * Atomically counts one attempt against {@code key} and reports whether it is still within the allowed
+   * budget. The increment happens before any slow credential check, so parallel requests cannot all pass
+   * a stale "not blocked" read. Callers {@link #reset} the key when the credential turns out to be right.
+   */
+  public boolean registerAttempt(String key) {
+    // The WHERE clause makes the upsert a no-op (no row returned) once the budget is spent, so blocked
+    // requests neither extend the lockout nor inflate the counter. The row lock serialises racers.
+    Boolean allowed = jdbc.query(
+        "INSERT INTO login_attempts (throttle_key, failure_count, window_start) VALUES (?, 1, now())"
+            + " ON CONFLICT (throttle_key) DO UPDATE SET"
+            + " failure_count = CASE WHEN login_attempts.window_start > now() - (? * interval '1 second')"
+            + "   THEN login_attempts.failure_count + 1 ELSE 1 END,"
+            + " window_start = CASE WHEN login_attempts.window_start > now() - (? * interval '1 second')"
+            + "   THEN login_attempts.window_start ELSE now() END"
+            + " WHERE login_attempts.failure_count < ?"
+            + "   OR login_attempts.window_start <= now() - (? * interval '1 second')"
+            + " RETURNING failure_count",
+        (ResultSetExtractor<Boolean>) rs -> rs.next(),
+        key, WINDOW.toSeconds(), WINDOW.toSeconds(), MAX_FAILURES, WINDOW.toSeconds());
+    return Boolean.TRUE.equals(allowed);
   }
 
   public void recordFailure(String key) {

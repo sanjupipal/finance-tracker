@@ -23,6 +23,7 @@ import {
 import { FormField, Input, Select } from '../../components/common/FormInput';
 import { useToast } from '../../hooks';
 import { formatINR } from '../../utils/format';
+import { PermissionGuard } from '../../security/PermissionGuard';
 import type { InvestmentView } from '../../types/domain';
 
 const schema = z.object({
@@ -156,6 +157,7 @@ export function InvestmentsPanel() {
         )}
       </Card>
 
+      <PermissionGuard permission="investments.manage">
       <Card>
         <div className="section-heading">
           <h2>{editing ? `Edit Investment: ${editing.name}` : 'Record Investment Contribution'}</h2>
@@ -207,6 +209,7 @@ export function InvestmentsPanel() {
           </div>
         </form>
       </Card>
+      </PermissionGuard>
 
       <Card>
         <h2 className="card-title">Investment Ledger ({rows.length})</h2>
@@ -229,8 +232,10 @@ export function InvestmentsPanel() {
                       <td>{persons.find((p) => p.id === r.personId)?.name || 'Household'}</td>
                       <td className="strong">{formatINR(r.contributionAmount)}</td>
                       <td className="inline-actions">
-                        {r.id ? <Button variant="ghost" size="sm" onClick={() => startEdit(r)}>Edit</Button> : null}
-                        {r.id ? <Button variant="danger" size="sm" onClick={() => setDeleteId(r.id!)}>Delete</Button> : null}
+                        <PermissionGuard permission="investments.manage">
+                          {r.id ? <Button variant="ghost" size="sm" onClick={() => startEdit(r)}>Edit</Button> : null}
+                          {r.id ? <Button variant="danger" size="sm" onClick={() => setDeleteId(r.id!)}>Delete</Button> : null}
+                        </PermissionGuard>
                       </td>
                     </tr>
                   ))}
@@ -243,10 +248,12 @@ export function InvestmentsPanel() {
                   <div className="mobile-card-row"><strong>{r.name}</strong><span className="strong">{formatINR(r.contributionAmount)}</span></div>
                   <div className="mobile-card-row muted"><span>{r.investmentDate} · {r.type}</span><span>{persons.find((p) => p.id === r.personId)?.name || 'Household'}</span></div>
                   {r.id ? (
-                    <div className="inline-actions">
-                      <Button variant="ghost" size="sm" onClick={() => startEdit(r)}>Edit</Button>
-                      <Button variant="danger" size="sm" onClick={() => setDeleteId(r.id!)}>Delete</Button>
-                    </div>
+                    <PermissionGuard permission="investments.manage">
+                      <div className="inline-actions">
+                        <Button variant="ghost" size="sm" onClick={() => startEdit(r)}>Edit</Button>
+                        <Button variant="danger" size="sm" onClick={() => setDeleteId(r.id!)}>Delete</Button>
+                      </div>
+                    </PermissionGuard>
                   ) : null}
                 </div>
               ))}

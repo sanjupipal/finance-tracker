@@ -7,8 +7,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -22,12 +22,11 @@ import org.springframework.transaction.support.TransactionTemplate;
  * assigns legacy (pre-ownership) finance rows to that account. Idempotent: safe on every
  * start. The password is read only from APP_BOOTSTRAP_ADMIN_PASSWORD and never logged.
  */
+@Slf4j
 @Component
 public class BootstrapAdminService implements ApplicationRunner {
 
-  private static final Logger log = LoggerFactory.getLogger(BootstrapAdminService.class);
-
-  /** Finance tables that gained owner_user_id in V22. */
+    /** Finance tables that gained owner_user_id in V22. */
   public static final List<String> OWNED_TABLES = List.of(
       "accounts", "persons", "transactions", "budgets", "goals", "investments", "bills", "credit_cards");
 

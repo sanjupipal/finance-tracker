@@ -91,6 +91,7 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
       client.invalidateQueries({ queryKey: ['transactions'] }),
       client.invalidateQueries({ queryKey: ['dashboard'] }),
       client.invalidateQueries({ queryKey: ['settings'] }),
+      client.invalidateQueries({ queryKey: ['reference-data'] }),
       client.invalidateQueries({ queryKey: ['syncStats'] }),
       client.invalidateQueries({ queryKey: ['inbox-summary'] }),
       client.invalidateQueries({ queryKey: ['mailbox-status'] }),

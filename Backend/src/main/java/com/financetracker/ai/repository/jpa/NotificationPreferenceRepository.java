@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface NotificationPreferenceRepository extends JpaRepository<NotificationPreference, String> {
-    List<NotificationPreference> findAllByOrderByCategoryAscAlertKeyAsc();
-    Optional<NotificationPreference> findByAlertKey(String alertKey);
+    List<NotificationPreference> findByUserIdOrderByCategoryAscAlertKeyAsc(String userId);
+    Optional<NotificationPreference> findByUserIdAndAlertKey(String userId, String alertKey);
+    List<NotificationPreference> findByUserIdIsNullOrderByCategoryAscAlertKeyAsc();
 }

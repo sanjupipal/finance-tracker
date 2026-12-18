@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getNetWorth, updateAccountBalance } from '../../services/api/dashboard';
-import { archiveAccount, createAccount, loadSettings, updateAccount } from '../../services/api/settings';
+import { archiveAccount, createAccount, loadReferenceData, updateAccount } from '../../services/api/settings';
 import {
   Badge,
   Button,
@@ -16,6 +16,7 @@ import {
 import { FormField, Input, Select } from '../../components/common/FormInput';
 import { useToast } from '../../hooks';
 import { formatINR } from '../../utils/format';
+import { PermissionGuard } from '../../security/PermissionGuard';
 import type { Account } from '../../types/domain';
 
 const ACCOUNT_TYPES = [
@@ -48,7 +49,7 @@ export function AccountsPanel() {
   const [creditLimit, setCreditLimit] = useState('');
   const [includeSafe, setIncludeSafe] = useState(true);
 
-  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: loadSettings });
+  const settingsQuery = useQuery({ queryKey: ['reference-data'], queryFn: loadReferenceData });
   const nwQuery = useQuery({
     queryKey: ['net-worth', personFilter],
     queryFn: () => getNetWorth(personFilter),
@@ -57,6 +58,7 @@ export function AccountsPanel() {
   const invalidateAll = async () => {
     await Promise.all([
       client.invalidateQueries({ queryKey: ['settings'] }),
+      client.invalidateQueries({ queryKey: ['reference-data'] }),
       client.invalidateQueries({ queryKey: ['net-worth'] }),
       client.invalidateQueries({ queryKey: ['dashboard'] }),
       client.invalidateQueries({ queryKey: ['transactions'] }),
@@ -187,6 +189,7 @@ export function AccountsPanel() {
         </div>
       ) : null}
 
+      <PermissionGuard permission="accounts.manage">
       <Card>
         <div className="section-heading">
           <h2>{editing ? `Edit Account: ${editing.name}` : 'Add Bank, Wallet, Investment or Loan Account'}</h2>
@@ -239,6 +242,7 @@ export function AccountsPanel() {
           </div>
         </form>
       </Card>
+      </PermissionGuard>
 
       <Card>
         <h2 className="card-title">Household Accounts ({visibleAccounts.length})</h2>
@@ -279,18 +283,20 @@ export function AccountsPanel() {
                           </>
                         ) : (
                           <>
-                            <Button variant="ghost" size="sm" onClick={() => startEdit(a)}>Edit</Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                setQuickBalId(a.id);
-                                setQuickBalVal(a.currentBalance != null ? String(a.currentBalance) : '0');
-                              }}
-                            >
-                              Quick Balance
-                            </Button>
-                            <Button variant="danger" size="sm" onClick={() => setArchiveId(a.id)}>Archive</Button>
+                            <PermissionGuard permission="accounts.configure"><Button variant="ghost" size="sm" onClick={() => startEdit(a)}>Edit</Button></PermissionGuard>
+                            <PermissionGuard permission="accounts.manage">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setQuickBalId(a.id);
+                                  setQuickBalVal(a.currentBalance != null ? String(a.currentBalance) : '0');
+                                }}
+                              >
+                                Quick Balance
+                              </Button>
+                            </PermissionGuard>
+                            <PermissionGuard permission="accounts.configure"><Button variant="danger" size="sm" onClick={() => setArchiveId(a.id)}>Archive</Button></PermissionGuard>
                           </>
                         )}
                       </td>
@@ -331,18 +337,20 @@ export function AccountsPanel() {
                       </>
                     ) : (
                       <>
-                        <Button variant="ghost" size="sm" onClick={() => startEdit(a)}>Edit</Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setQuickBalId(a.id);
-                            setQuickBalVal(a.currentBalance != null ? String(a.currentBalance) : '0');
-                          }}
-                        >
-                          Quick Balance
-                        </Button>
-                        <Button variant="danger" size="sm" onClick={() => setArchiveId(a.id)}>Archive</Button>
+                        <PermissionGuard permission="accounts.configure"><Button variant="ghost" size="sm" onClick={() => startEdit(a)}>Edit</Button></PermissionGuard>
+                        <PermissionGuard permission="accounts.manage">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setQuickBalId(a.id);
+                              setQuickBalVal(a.currentBalance != null ? String(a.currentBalance) : '0');
+                            }}
+                          >
+                            Quick Balance
+                          </Button>
+                        </PermissionGuard>
+                        <PermissionGuard permission="accounts.configure"><Button variant="danger" size="sm" onClick={() => setArchiveId(a.id)}>Archive</Button></PermissionGuard>
                       </>
                     )}
                   </div>

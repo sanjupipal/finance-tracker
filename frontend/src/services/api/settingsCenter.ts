@@ -9,37 +9,6 @@ export interface SectionStatus {
   summary: string;
 }
 
-export interface UserPreferences {
-  id: string;
-  displayName: string;
-  email: string | null;
-  avatarUrl: string | null;
-  language: string;
-  country: string;
-  state: string | null;
-  timezone: string;
-  dateFormat: string;
-  timeFormat: string;
-  firstDayOfWeek: string;
-  defaultCurrency: string;
-  currencyDisplayStyle: string;
-  decimalPrecision: number;
-  indianNumberGrouping: boolean;
-  financialYearStartMonth: number;
-  monthlyReportingStartDay: number;
-  defaultTxDateRange: string;
-  defaultDashboardPeriod: string;
-  theme: string;
-  layoutDensity: string;
-  sidebarCollapsed: boolean;
-  defaultLandingPage: string;
-  chartStyle: string;
-  tableDensity: string;
-  reducedMotion: boolean;
-  highContrast: boolean;
-  updatedAt?: string;
-}
-
 export interface HouseholdPreferences {
   id: string;
   enableMerchantRules: boolean;
@@ -102,21 +71,6 @@ export interface HouseholdPreferences {
   requireConfirmDestructive: boolean;
   lastBackupAt?: string | null;
   lastBackupChecksum?: string | null;
-}
-
-export interface NotificationPreference {
-  id: string;
-  alertKey: string;
-  category: string;
-  label: string;
-  description: string | null;
-  enabled: boolean;
-  thresholdValue: number | null;
-  frequency: string;
-  inAppEnabled: boolean;
-  emailEnabled: boolean;
-  quietHoursStart: string | null;
-  quietHoursEnd: string | null;
 }
 
 export interface HouseholdMemberView {
@@ -267,24 +221,10 @@ export interface SecurityEvent {
 
 export const fetchOverview = () => getJson<SectionStatus[]>('/api/v1/settings-center/overview');
 
-export const fetchUserPreferences = () =>
-  getJson<UserPreferences>('/api/v1/settings-center/user-preferences');
-export const saveUserPreferences = (payload: UserPreferences) =>
-  putJson<UserPreferences>('/api/v1/settings-center/user-preferences', payload);
-export const resetUserPreferences = () =>
-  postNoBodyJson<UserPreferences>('/api/v1/settings-center/user-preferences/reset');
-
 export const fetchHouseholdPreferences = () =>
   getJson<HouseholdPreferences>('/api/v1/settings-center/household-preferences');
 export const saveHouseholdPreferences = (payload: HouseholdPreferences) =>
   putJson<HouseholdPreferences>('/api/v1/settings-center/household-preferences', payload);
-
-export const fetchNotifications = () =>
-  getJson<NotificationPreference[]>('/api/v1/settings-center/notifications');
-export const updateNotification = (
-  alertKey: string,
-  payload: Partial<NotificationPreference>,
-) => patchJson<NotificationPreference>(`/api/v1/settings-center/notifications/${encodeURIComponent(alertKey)}`, payload);
 
 export const fetchMembers = (includeArchived = true) =>
   getJson<HouseholdMemberView[]>(`/api/v1/settings-center/members?includeArchived=${includeArchived}`);

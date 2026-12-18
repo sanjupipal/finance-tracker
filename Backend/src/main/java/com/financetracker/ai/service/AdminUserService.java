@@ -4,6 +4,7 @@ import com.financetracker.ai.domain.entity.User;
 import com.financetracker.ai.dto.AdminUserResponse;
 import com.financetracker.ai.exception.ApiException;
 import com.financetracker.ai.repository.jpa.UserRepository;
+import com.financetracker.ai.service.me.UserSecurityEventService;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,9 +18,11 @@ public class AdminUserService {
   private static final Logger log = LoggerFactory.getLogger(AdminUserService.class);
 
   private final UserRepository userRepository;
+  private final UserSecurityEventService securityEvents;
 
-  public AdminUserService(UserRepository userRepository) {
+  public AdminUserService(UserRepository userRepository, UserSecurityEventService securityEvents) {
     this.userRepository = userRepository;
+    this.securityEvents = securityEvents;
   }
 
   @Transactional(readOnly = true)
@@ -43,6 +46,8 @@ public class AdminUserService {
     }
     target.setRole(newRole);
     User saved = userRepository.save(target);
+    // Written to the affected user's own history (not the acting admin's).
+    securityEvents.record(targetId, UserSecurityEventService.ROLE_CHANGED, UserSecurityEventService.SUCCESS);
     log.info("Role changed: target={} newRole={} by={}", targetId, newRole, actorId);
     return AdminUserResponse.of(saved);
   }

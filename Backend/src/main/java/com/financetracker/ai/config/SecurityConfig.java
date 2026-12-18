@@ -69,6 +69,8 @@ public class SecurityConfig {
         .requestMatchers(HttpMethod.POST, "/api/v1/settings/person", "/api/v1/settings/account")
           .hasAnyRole("USER", "ADMIN")
         .requestMatchers(USER_SCOPED_PATHS).hasAnyRole("USER", "ADMIN")
+        // Personal settings: every query is keyed by the session's own user id, never by a client value.
+        .requestMatchers("/api/v1/me/**").hasAnyRole("USER", "ADMIN")
         .requestMatchers("/api/v1/**", "/assistant/**").hasRole("ADMIN")
         .anyRequest().permitAll()
       )

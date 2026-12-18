@@ -15,13 +15,14 @@ import {
   syncMailbox,
 } from '../../../services/api/mailbox';
 import { BankPasswordsCard } from '../BankPasswordsCard';
+import { PermissionGuard } from '../../../security/PermissionGuard';
 import { Button, ConfirmDialog, StatusPill } from '../../../components/common/ui';
 import { FormField, Input, Select } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
 import type { Person } from '../../../types/domain';
 
 interface Props {
-  mode: 'integrations' | 'security';
+  mode: 'integrations' | 'security-events';
   persons: Person[];
   onNotify: (msg: string, type?: 'success' | 'error') => void;
 }
@@ -37,7 +38,7 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
   const secEventsQuery = useQuery({
     queryKey: ['settings-security-events'],
     queryFn: fetchSecurityEvents,
-    enabled: mode === 'security',
+    enabled: mode === 'security-events',
   });
 
   const [draft, setDraft] = useState<HouseholdPreferences | null>(null);
@@ -192,7 +193,9 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
           ) : null}
         </SectionCard>
 
-        <BankPasswordsCard persons={persons} onNotify={onNotify} />
+        <PermissionGuard permission="bank-passwords.manage">
+          <BankPasswordsCard persons={persons} onNotify={onNotify} />
+        </PermissionGuard>
 
         <SectionCard title="Connector Registry" subtitle="Honest connector availability — unimplemented integrations cannot be toggled as connected">
           <div className="grid-3">
@@ -289,7 +292,9 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
             {saveMut.isPending ? 'Saving...' : 'Save Security Policy'}
           </Button>
           {dirty ? <Button variant="ghost" onClick={() => setDraft(prefsQuery.data!)}>Cancel</Button> : null}
-          <Button variant="danger" onClick={() => setConfirmClearRag(true)}>Clear Indexed AI Chunks</Button>
+          <PermissionGuard permission="rag.manage">
+            <Button variant="danger" onClick={() => setConfirmClearRag(true)}>Clear Indexed AI Chunks</Button>
+          </PermissionGuard>
         </div>
       </SectionCard>
 

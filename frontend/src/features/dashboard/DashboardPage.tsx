@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useSearchParams, type LinkProps } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAssistant } from '../../context/AssistantContext';
 import { getInboxSummary, loadDashboardOverview, updateAccountBalance } from '../../services/api/dashboard';
@@ -19,6 +19,13 @@ import {
 import { Input, Select } from '../../components/common/FormInput';
 import { useToast } from '../../hooks';
 import { currentIndianFY, formatINR } from '../../utils/format';
+import { useAuthorization } from '../../security/useAuthorization';
+
+/** An in-app link that renders only when the signed-in role may open its destination. */
+function GatedLink({ to, ...props }: Omit<LinkProps, 'to'> & { to: string }) {
+  const { canAccessPath } = useAuthorization();
+  return canAccessPath(to) ? <Link to={to} {...props} /> : null;
+}
 
 const PERIODS = [
   ['DAY', 'Day'],
@@ -37,6 +44,13 @@ export function DashboardPage() {
   const { toast, show, clear } = useToast();
   const { setUiContext, openAssistantWithPrompt, setQuickAddOpen } = useAssistant();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { can, canAccessPath } = useAuthorization();
+  const canAsk = can('assistant.access');
+  const canAdd = can('transactions.create');
+  const canOpenLedger = canAccessPath('/transactions');
+  const canManageAccounts = can('accounts.manage');
+  const canManageBills = can('bills.manage');
+  const canOpenMailbox = canAccessPath('/transactions?tab=sources');
 
   const periodType = searchParams.get('period') || 'MONTH';
   const periodValue = searchParams.get('value') || '';
@@ -58,8 +72,8 @@ export function DashboardPage() {
     });
   }, [personId, periodType, periodValue, fromDate, toDate, setUiContext]);
 
-  const personsQuery = useQuery({ queryKey: ['persons'], queryFn: listPersons });
-  const inboxQuery = useQuery({ queryKey: ['inbox-summary'], queryFn: getInboxSummary });
+  const personsQuery = useQuery({ queryKey: ['persons'], queryFn: listPersons, enabled: can('reference.view') });
+  const inboxQuery = useQuery({ queryKey: ['inbox-summary'], queryFn: getInboxSummary, enabled: can('transactions.review') });
   const overviewQuery = useQuery({
     queryKey: ['dashboard', 'overview', periodType, periodValue, fromDate, toDate, personId],
     queryFn: () =>
@@ -112,7 +126,8 @@ export function DashboardPage() {
   }
 
   const d = overviewQuery.data;
-  const inbox = inboxQuery.data;
+  const inbox = can('transactions.review') ? inboxQuery.data : undefined;
+  const mailboxAttention = canOpenMailbox && inbox ? inbox.mailboxAttentionCount : 0;
   const totalCat = d.breakdown.reduce((s, r) => s + (Number(r.total) || 0), 0);
   const maxTrend = Math.max(1, ...d.trend.flatMap((t) => [t.income, t.expense]));
   const budgetYm = periodType === 'MONTH' && periodValue ? periodValue : new Date().toISOString().slice(0, 7);
@@ -131,25 +146,27 @@ export function DashboardPage() {
           <span className="live-chip">
             {d.safeToSpend.mode === 'BALANCE_BACKED' ? 'Cash Verified' : d.safeToSpend.mode === 'CASHFLOW_ESTIMATE' ? 'Estimate Mode' : 'Setup Needed'}
           </span>
-          <Button
-            variant="ghost"
-            onClick={() =>
-              openAssistantWithPrompt('Give me a financial summary for this period.', {
-                personId: personId === 'ALL' ? undefined : personId,
-                periodType,
-                yearMonth: periodType === 'MONTH' && periodValue ? periodValue : undefined,
-                fromDate: periodType === 'CUSTOM' && fromDate ? fromDate : undefined,
-                toDate: periodType === 'CUSTOM' && toDate ? toDate : undefined,
-              })
-            }
-          >
-            Ask AI
-          </Button>
-          <Button onClick={() => setQuickAddOpen(true)}>+ Add Transaction</Button>
+          {canAsk ? (
+            <Button
+              variant="ghost"
+              onClick={() =>
+                openAssistantWithPrompt('Give me a financial summary for this period.', {
+                  personId: personId === 'ALL' ? undefined : personId,
+                  periodType,
+                  yearMonth: periodType === 'MONTH' && periodValue ? periodValue : undefined,
+                  fromDate: periodType === 'CUSTOM' && fromDate ? fromDate : undefined,
+                  toDate: periodType === 'CUSTOM' && toDate ? toDate : undefined,
+                })
+              }
+            >
+              Ask AI
+            </Button>
+          ) : null}
+          {canAdd ? <Button onClick={() => setQuickAddOpen(true)}>+ Add Transaction</Button> : null}
         </div>
       </section>
 
-      {inbox && (inbox.totalActionable > 0 || inbox.mailboxAttentionCount > 0 || d.safeToSpend.mode === 'UNCONFIGURED') ? (
+      {inbox && (inbox.totalActionable > 0 || mailboxAttention > 0 || d.safeToSpend.mode === 'UNCONFIGURED') ? (
         <div className="action-banner" role="region" aria-label="Attention required">
           <div>
             <strong>Action Needed</strong>
@@ -157,7 +174,7 @@ export function DashboardPage() {
               {[
                 inbox.needsReviewCount > 0 ? `${inbox.needsReviewCount} transaction(s) awaiting review` : '',
                 inbox.pendingDuplicatesCount > 0 ? `${inbox.pendingDuplicatesCount} duplicate candidate(s)` : '',
-                inbox.mailboxAttentionCount > 0 ? `${inbox.mailboxAttentionCount} mailbox sync issue(s)` : '',
+                mailboxAttention > 0 ? `${mailboxAttention} mailbox sync issue(s)` : '',
                 d.safeToSpend.mode === 'UNCONFIGURED' ? 'Add liquid account balances for accurate Safe-to-Spend' : '',
               ]
                 .filter(Boolean)
@@ -166,15 +183,15 @@ export function DashboardPage() {
           </div>
           <div className="inline-actions">
             {inbox.totalActionable > 0 ? (
-              <Link to="/transactions?tab=review" className="btn btn-primary btn-sm">
+              <GatedLink to="/transactions?tab=review" className="btn btn-primary btn-sm">
                 Open Review Queue ({inbox.totalActionable})
-              </Link>
+              </GatedLink>
             ) : null}
-            {inbox.mailboxAttentionCount > 0 ? (
-              <Link to="/transactions?tab=sources" className="btn btn-ghost btn-sm">Check Mailbox</Link>
+            {mailboxAttention > 0 ? (
+              <GatedLink to="/transactions?tab=sources" className="btn btn-ghost btn-sm">Check Mailbox</GatedLink>
             ) : null}
             {d.safeToSpend.mode === 'UNCONFIGURED' ? (
-              <Link to="/wealth?tab=accounts" className="btn btn-ghost btn-sm">Set Account Balances</Link>
+              <GatedLink to="/wealth?tab=accounts" className="btn btn-ghost btn-sm">Set Account Balances</GatedLink>
             ) : null}
           </div>
         </div>
@@ -253,7 +270,7 @@ export function DashboardPage() {
           tone={d.safeToSpend.deficit ? 'danger' : d.safeToSpend.safeToSpend !== null ? 'positive' : 'warning'}
           subtitle={d.safeToSpend.explanation}
           action={
-            d.safeToSpend.safeToSpend === null ? (
+            d.safeToSpend.safeToSpend === null && canAccessPath('/wealth?tab=accounts') ? (
               <Link to="/wealth?tab=accounts" className="btn btn-ghost btn-sm">Configure Balances →</Link>
             ) : undefined
           }
@@ -264,7 +281,7 @@ export function DashboardPage() {
         <Card>
           <div className="section-heading">
             <h2>Household Net Worth Snapshot</h2>
-            <Link to="/wealth">Open Investments & Assets →</Link>
+            <GatedLink to="/wealth">Open Investments & Assets →</GatedLink>
           </div>
           <div className="grid-4 tabular">
             <div className="card-sub">
@@ -324,7 +341,7 @@ export function DashboardPage() {
         <Card>
           <div className="section-heading">
             <h2>Where Money Went</h2>
-            <Link to={`/transactions?from=${d.period.startDate}&to=${d.period.endDate}`}>Filter Ledger →</Link>
+            <GatedLink to={`/transactions?from=${d.period.startDate}&to=${d.period.endDate}`}>Filter Ledger →</GatedLink>
           </div>
           {d.breakdown.length ? (
             <div className="donut-panel tabular">
@@ -341,6 +358,7 @@ export function DashboardPage() {
                     key={row.category_id}
                     type="button"
                     className="legend-item"
+                    disabled={!canOpenLedger}
                     onClick={() =>
                       navigate(
                         `/transactions?category=${encodeURIComponent(row.category_id)}&from=${d.period.startDate}&to=${d.period.endDate}${personId !== 'ALL' ? `&person=${encodeURIComponent(personId)}` : ''}`,
@@ -364,7 +382,7 @@ export function DashboardPage() {
         <Card>
           <div className="section-heading">
             <h2>Top Insights & Alerts</h2>
-            <Link to="/insights">View All Insights →</Link>
+            <GatedLink to="/insights">View All Insights →</GatedLink>
           </div>
           {d.insights.length ? (
             <div className="stack-sm">
@@ -380,27 +398,29 @@ export function DashboardPage() {
                   <div className="muted" style={{ color: 'var(--ink-secondary)' }}>{ins.description}</div>
                   <div className="inline-actions">
                     {ins.supportingTransactionIds.length ? (
-                      <Link
+                      <GatedLink
                         to={`/transactions?ids=${encodeURIComponent(ins.supportingTransactionIds.join(','))}`}
                         className="cite-pill"
                       >
                         Inspect {ins.supportingTransactionIds.length} transaction(s) →
-                      </Link>
+                      </GatedLink>
                     ) : ins.actionRoute ? (
-                      <Link to={ins.actionRoute} className="cite-pill">View Details →</Link>
+                      <GatedLink to={ins.actionRoute} className="cite-pill">View Details →</GatedLink>
                     ) : null}
-                    <button
-                      type="button"
-                      className="cite-pill"
-                      onClick={() =>
-                        openAssistantWithPrompt(`Explain: ${ins.title}. ${ins.description}`, {
-                          personId: personId === 'ALL' ? undefined : personId,
-                          categoryId: ins.categoryId || undefined,
-                        })
-                      }
-                    >
-                      Ask AI why
-                    </button>
+                    {canAsk ? (
+                      <button
+                        type="button"
+                        className="cite-pill"
+                        onClick={() =>
+                          openAssistantWithPrompt(`Explain: ${ins.title}. ${ins.description}`, {
+                            personId: personId === 'ALL' ? undefined : personId,
+                            categoryId: ins.categoryId || undefined,
+                          })
+                        }
+                      >
+                        Ask AI why
+                      </button>
+                    ) : null}
                   </div>
                 </div>
               ))}
@@ -413,15 +433,15 @@ export function DashboardPage() {
         <Card>
           <div className="section-heading">
             <h2>Budgets & Goals</h2>
-            <Link to="/planning">Manage Planning →</Link>
+            <GatedLink to="/planning">Manage Planning →</GatedLink>
           </div>
           {d.budgets.length ? (
             <div className="bars tabular">
               {d.budgets.slice(0, 5).map((b) => (
-                <Link
+                <BudgetRow
                   key={b.id}
                   to={`/transactions?category=${encodeURIComponent(b.categoryId)}&from=${budgetFrom}&to=${budgetTo}`}
-                  className="bar-row"
+                  allowed={canOpenLedger}
                 >
                   <span>{b.categoryName}</span>
                   <div className="bar-track">
@@ -434,13 +454,17 @@ export function DashboardPage() {
                     />
                   </div>
                   <strong>{b.percentage.toFixed(0)}%</strong>
-                </Link>
+                </BudgetRow>
               ))}
             </div>
           ) : (
             <EmptyState
               message="No monthly budgets configured yet."
-              action={<Link to="/planning?tab=budgets" className="btn btn-ghost btn-sm">Set Monthly Budgets</Link>}
+              action={
+                canAccessPath('/planning?tab=budgets') ? (
+                  <Link to="/planning?tab=budgets" className="btn btn-ghost btn-sm">Set Monthly Budgets</Link>
+                ) : undefined
+              }
             />
           )}
 
@@ -468,7 +492,7 @@ export function DashboardPage() {
         <Card>
           <div className="section-heading">
             <h2>Accounts & Quick Balance</h2>
-            <Link to="/wealth?tab=accounts">Manage All →</Link>
+            <GatedLink to="/wealth?tab=accounts">Manage All →</GatedLink>
           </div>
           {d.accounts.length ? (
             <div className="stack-sm tabular">
@@ -498,7 +522,7 @@ export function DashboardPage() {
                         </Button>
                         <Button variant="ghost" size="sm" onClick={() => setEditAccId(null)}>Cancel</Button>
                       </>
-                    ) : (
+                    ) : canManageAccounts ? (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -509,6 +533,8 @@ export function DashboardPage() {
                       >
                         {acc.currentBalance != null ? formatINR(acc.currentBalance) : 'Set Balance'}
                       </Button>
+                    ) : (
+                      <strong>{acc.currentBalance != null ? formatINR(acc.currentBalance) : '—'}</strong>
                     )}
                   </div>
                 </div>
@@ -517,7 +543,11 @@ export function DashboardPage() {
           ) : (
             <EmptyState
               message="No active accounts configured."
-              action={<Link to="/wealth?tab=accounts" className="btn btn-primary btn-sm">Add Account</Link>}
+              action={
+                canAccessPath('/wealth?tab=accounts') ? (
+                  <Link to="/wealth?tab=accounts" className="btn btn-primary btn-sm">Add Account</Link>
+                ) : undefined
+              }
             />
           )}
         </Card>
@@ -525,7 +555,7 @@ export function DashboardPage() {
         <Card>
           <div className="section-heading">
             <h2>Upcoming Bills (15d)</h2>
-            <Link to="/planning?tab=bills">Manage Bills →</Link>
+            <GatedLink to="/planning?tab=bills">Manage Bills →</GatedLink>
           </div>
           {d.upcomingBills.length ? (
             <div className="stack-sm tabular">
@@ -542,14 +572,16 @@ export function DashboardPage() {
                     </div>
                     <div className="inline-actions">
                       <strong>{formatINR(b.amount)}</strong>
-                      <Button
-                        variant="success"
-                        size="sm"
-                        onClick={() => payBillMut.mutate({ id: b.id, txId: firstCandidate?.id })}
-                        disabled={payBillMut.isPending}
-                      >
-                        {firstCandidate ? 'Confirm Match' : 'Mark Paid'}
-                      </Button>
+                      {canManageBills ? (
+                        <Button
+                          variant="success"
+                          size="sm"
+                          onClick={() => payBillMut.mutate({ id: b.id, txId: firstCandidate?.id })}
+                          disabled={payBillMut.isPending}
+                        >
+                          {firstCandidate ? 'Confirm Match' : 'Mark Paid'}
+                        </Button>
+                      ) : null}
                     </div>
                   </div>
                 );
@@ -564,7 +596,7 @@ export function DashboardPage() {
       <Card>
         <div className="section-heading">
           <h2>Recent Transactions</h2>
-          <Link to="/transactions">View & Filter All →</Link>
+          <GatedLink to="/transactions">View & Filter All →</GatedLink>
         </div>
         {d.recent.length ? (
           <>
@@ -578,13 +610,17 @@ export function DashboardPage() {
                     <tr key={row.id}>
                       <td>{row.txDate}</td>
                       <td>
-                        <button
-                          type="button"
-                          className="link-btn"
-                          onClick={() => navigate(`/transactions?txId=${encodeURIComponent(row.id)}`)}
-                        >
-                          {row.merchant || 'Unknown'}
-                        </button>
+                        {canOpenLedger ? (
+                          <button
+                            type="button"
+                            className="link-btn"
+                            onClick={() => navigate(`/transactions?txId=${encodeURIComponent(row.id)}`)}
+                          >
+                            {row.merchant || 'Unknown'}
+                          </button>
+                        ) : (
+                          <span>{row.merchant || 'Unknown'}</span>
+                        )}
                       </td>
                       <td>{row.type}</td>
                       <td>{row.categoryName || row.categoryId || 'Uncategorized'}</td>
@@ -599,13 +635,17 @@ export function DashboardPage() {
               {d.recent.map((row) => (
                 <div key={row.id} className="mobile-card-item">
                   <div className="mobile-card-row">
-                    <button
-                      type="button"
-                      className="link-btn"
-                      onClick={() => navigate(`/transactions?txId=${encodeURIComponent(row.id)}`)}
-                    >
-                      {row.merchant || 'Unknown'}
-                    </button>
+                    {canOpenLedger ? (
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => navigate(`/transactions?txId=${encodeURIComponent(row.id)}`)}
+                      >
+                        {row.merchant || 'Unknown'}
+                      </button>
+                    ) : (
+                      <span>{row.merchant || 'Unknown'}</span>
+                    )}
                     <strong className="strong">{formatINR(row.amount)}</strong>
                   </div>
                   <div className="mobile-card-row muted">
@@ -619,13 +659,21 @@ export function DashboardPage() {
         ) : (
           <EmptyState
             message="No recent transactions recorded yet."
-            action={<Button size="sm" onClick={() => setQuickAddOpen(true)}>+ Add Transaction</Button>}
+            action={canAdd ? <Button size="sm" onClick={() => setQuickAddOpen(true)}>+ Add Transaction</Button> : undefined}
           />
         )}
       </Card>
 
       {toast ? <Toast message={toast.message} type={toast.type} onClose={clear} /> : null}
     </div>
+  );
+}
+
+function BudgetRow({ to, allowed, children }: { to: string; allowed: boolean; children: ReactNode }) {
+  return allowed ? (
+    <Link to={to} className="bar-row">{children}</Link>
+  ) : (
+    <div className="bar-row">{children}</div>
   );
 }
 
