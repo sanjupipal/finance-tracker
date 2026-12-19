@@ -1,3 +1,10 @@
+## 2026-12-19 — Continuous deployment from `deploy` branch
+- Added `.github/workflows/deploy.yml`: test gates → image build/push → Cloud Run (backend, worker) and Firebase Hosting (frontend). Keyless WIF auth. Details: `development-workflow.md` §4a.
+- Fixed `worker.Dockerfile` (duplicate user creation broke the image build); set `Backend/gradlew` executable in git.
+- Worker deploy now carries the backend's service account, Cloud SQL connection, and DB secret, with Flyway disabled.
+- Verified: run `50460713358` all jobs PASS (commit `6ea118f`); backend health `UP`/`db: UP`. Local: frontend lint/test/build PASS; backend `test checkstyleMain checkstyleTest` PASS; both Docker images build.
+- Open: branch protection on `deploy` not confirmed; `deploy.sh` manual phases still broken.
+
 ## UI/UX redesign implemented, phases 4-10 (2026-12-19)
 
 Status: implemented; committed and pushed by the owner except the last polish pass and source-map setting. **Not

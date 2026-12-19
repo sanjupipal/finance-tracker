@@ -57,6 +57,23 @@ cd frontend && npm run lint && npm test && npm run build
 - **Select AI provider via environment:** `AI_PROVIDER=openrouter` (default), `AI_PROVIDER=opencode` (connects to host `opencode serve` at `http://host.docker.internal:4096`), or `AI_PROVIDER=none`.
 - **Inspect logs:** `docker compose logs -f backend`
 
+## 4a. Continuous Deployment (`deploy` branch) — verified 2026-12-19
+
+- **Workflow:** `.github/workflows/deploy.yml`. Triggers on push to `deploy` and on `workflow_dispatch`. Concurrency group `deploy-prod` (no cancel).
+- **Jobs:** `test` (backend `./gradlew clean test checkstyleMain checkstyleTest --no-daemon` + frontend `npm ci && lint && test && build`, Node 22, JDK 17) → `build-push` (backend and worker images, tagged `${GITHUB_SHA}`, to Artifact Registry repo `finance-tracker-docker`) → `deploy-backend`, `deploy-worker` (Cloud Run), and `deploy-frontend` (Firebase Hosting, runs in parallel with the others after `test`).
+- **Branch flow:** develop on `main`; to deploy, fast-forward `deploy` to `main` and push. Pushing `deploy` ships to production (Cloud SQL, Cloud Run, Firebase).
+- **Auth:** keyless Workload Identity Federation via `google-github-actions/auth@v2`. Provider attribute condition limits it to repo `sanjupipal/finance-tracker` and ref `refs/heads/deploy`. Config comes from GitHub repo **variables** (`vars.*`), not secrets: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_SERVICE_ACCOUNT`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_ARTIFACT_REPOSITORY`, `FIREBASE_PROJECT_ID`, `BACKEND_HEALTH_URL`, optional `GCP_DATABASE_INSTANCE`.
+- **Worker runtime config is set in the workflow, not in Cloud Run by hand.** The deploy step passes the same service account, Cloud SQL connection, datasource URL/user, and `SPRING_DATASOURCE_PASSWORD` from Secret Manager (`latest`) as the backend. It sets `SPRING_FLYWAY_ENABLED=false`: the backend owns migrations. Changing these settings means editing the workflow, because `gcloud run deploy` replaces the env/secret list on each deploy.
+- **Verified run 50460713358 (commit `6ea118f`):** all jobs PASS; backend `/api/v1/health` returns 200 with `db: UP`; both Cloud Run revisions Ready on the commit SHA.
+- **Known pitfalls:**
+  - `Backend/gradlew` must be mode `100755` in git (`git update-index --chmod=+x`). A `100644` mode fails on the runner with "Permission denied" (exit 126).
+  - `gradle dependencies` in the Docker build can hit Maven Central HTTP 429. Transient; re-run failed jobs with `gh run rerun <id> --failed`.
+  - `worker.Dockerfile` must create the app user only once (a duplicate `groupadd` breaks the build). Worker build context is `Backend/`, not `deployment/docker/`.
+  - `firebase.json` paths are relative to its own folder, so the workflow copies it to the repo root for the run. Do not commit that copy.
+  - A new Cloud Run service with no env/SA/Cloud SQL config fails startup on `localhost:5432` (Flyway).
+- **Verify a run:** `gh run list --branch deploy`, `gh run view <id> --log-failed`. Local equivalents: `docker build -f Backend/Dockerfile Backend` and `docker build -f Backend/deployment/docker/worker.Dockerfile Backend`.
+- **Not yet done:** `deploy.sh` still contains the broken manual phases (see Backend/deployment/gcp/deploy.sh); branch protection on `deploy` is recommended but was not confirmed.
+
 ## 5. Standard Feature Delivery & Debugging Workflow
 
 1. Clarify scope & DoR (`product-owner`) → architectural/schema review if needed (`solution-architect`).
