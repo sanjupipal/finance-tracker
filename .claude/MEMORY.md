@@ -74,3 +74,5 @@
 After completing meaningful work: (1) verify facts from source/command output, (2) distinguish **Verified** facts, **Approved** decisions, **Proposed** changes, and **Limitations**, (3) update affected `memory/*.md` + this index + `memory/changelog.md`, and (4) **never** store secrets, API keys, passwords, or private financial data.
 
 > **Update 2026-12-18:** the database is PostgreSQL 16 + Flyway V26 (verified in `Backend/`). Sections 2 and 7 are dated snapshots; their SQLite and V20 wording is historical. See `memory/architecture.md` section 8.
+
+> **Update 2026-12-19:** datasource is provider-independent with a zero-idle pool of 3 (not yet deployed). See `memory/architecture.md` section 9 and ISS-013.

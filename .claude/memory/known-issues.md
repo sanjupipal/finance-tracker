@@ -92,3 +92,9 @@
 - Cause: test properties picked up the default bootstrap admin, which claimed the fixtures.
 - Original report: 239 tests, 6 failures (`DashboardServiceTest`, `ExportServiceTest`, `InvestmentGoalServiceTest`, `PageReadServicesTest` x2, `TransactionServiceTest`). Same six on two consecutive runs.
 - The five classes run on their own: 20/20 pass. Likely (not proven) cause: state shared through the single Testcontainers database in `PostgreSQLTestSupport`.
+
+## ISS-013: Small-Pool and Serverless Database Limits *(Open, 2026-12-19)*
+- `StatementImportService.stageBytes` holds a connection across PDF parsing, OCR and AI fallback (pool max 3).
+- `/api/v1/health` queries the database and the Sources screen polls every 30 s: both keep Neon awake.
+- Expired `spring_session` rows are no longer bulk-deleted.
+- Real Cloud SQL and Cloud Run-to-Neon runs of the new configuration are NOT TESTED.

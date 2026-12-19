@@ -74,3 +74,8 @@ Networking: Docker bridge network with extra_hosts for host.docker.internal
 - **Per-user tables:** `user_preferences` (UNIQUE user_id), `notification_preferences` (UNIQUE user_id+alert_key; NULL-owner rows are seed templates), `user_security_events` (90-day retention). USER rows are created lazily from entity defaults.
 - **Frontend:** `frontend/src/security/` is the only place that knows role names; pages ask for permissions (`usePermission`, `PermissionGuard`, `canAccessPath`). Settings page = Personal group + Administration group, section visibility from `settings-sections.ts`.
 
+## 9. Datasource & Connection Pool (Verified 2026-12-19, not yet deployed)
+- One jar for Cloud SQL, Neon and local; `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` override `SPRING_DATASOURCE_*` in all profiles.
+- Hikari: max 3, min-idle 0, idle-timeout 180 s; Spring Session cleanup cron off.
+- A request must never need two connections (no `REQUIRES_NEW` inside a transaction); covered by `SmallPoolConcurrencyTest`.
+- Details: `docs/database-migration/DATASOURCE-CONFIGURATION.md`.

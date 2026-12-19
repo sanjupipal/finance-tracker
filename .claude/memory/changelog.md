@@ -127,3 +127,8 @@ against docker compose (nginx same-origin proxy), `docker compose config --quiet
   769-1040px; `V2` seeds sample accounts and a goal. Details: `docs/ui-ux/PRODUCT_UX_AUDIT.md`.
 - `frontend/.env` points at production: override `VITE_API_BASE_URL=` and `VITE_BACKEND_ORIGIN` for local runs.
 - Frontend baseline: lint, build and Vitest (437/437) PASS. Backend and Compose NOT TESTED.
+
+## 2026-12-19 — Zero-idle datasource configuration (not yet deployed)
+- Fixed: `prod`/`docker` profiles ignored `DB_*`; login, profile update and role change needed two pool connections.
+- Verified: backend 267/267 + checkstyle PASS; same jar on PostgreSQL 15 and the Neon trial; Neon suspends and the app reconnects.
+- Cloud SQL live test NOT TESTED. Results: `docs/database-migration/PHASE3-4-COMPATIBILITY-RESULTS.md`.
