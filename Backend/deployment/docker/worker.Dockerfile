@@ -28,9 +28,6 @@ WORKDIR /app
 # Copy JAR from builder
 COPY --from=builder /build/build/libs/*.jar app.jar
 
-# Set up non-root user
-RUN groupadd -g 10001 appgroup && useradd -u 10001 -g appgroup -m -s /bin/sh appuser
-
 USER appuser
 
 # Expose port for health checks (optional)
