@@ -99,12 +99,13 @@ class AuthServiceTest {
   void loginSucceedsWithCorrectPassword() {
     User stored = storedUser("john@example.com", "Secret123", "USER");
     when(userRepository.findByEmailNormalized("john@example.com")).thenReturn(java.util.Optional.of(stored));
-    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     AuthResponse response = authService.login(new LoginRequest("John@Example.com", "Secret123"));
 
     assertThat(response.role()).isEqualTo("USER");
     assertThat(stored.getLastLoginAt()).isNotNull();
+    verify(userRepository).updateLastLoginAt(stored.getId(), stored.getLastLoginAt());
+    verify(userRepository, org.mockito.Mockito.never()).save(any(User.class));
     verify(securityEvents).record(stored.getId(), "LOGIN_SUCCESS", "SUCCESS");
   }
 

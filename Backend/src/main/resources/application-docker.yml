@@ -1,9 +1,9 @@
 # Docker profile overrides (inherits shared defaults from application.yml)
 spring:
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/finance_tracker}
-    username: ${SPRING_DATASOURCE_USERNAME:finance_app}
-    password: ${SPRING_DATASOURCE_PASSWORD:}
+    url: ${DB_URL:${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/finance_tracker}}
+    username: ${DB_USERNAME:${SPRING_DATASOURCE_USERNAME:finance_app}}
+    password: ${DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD:}}
 
 app:
   ai:

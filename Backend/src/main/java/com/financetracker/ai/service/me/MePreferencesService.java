@@ -8,7 +8,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -21,30 +20,38 @@ public class MePreferencesService {
 
   private final UserPreferenceRepository repository;
   private final TransactionTemplate requiresNew;
+  private final TransactionTemplate writeTx;
 
   public MePreferencesService(UserPreferenceRepository repository, PlatformTransactionManager txManager) {
     this.repository = repository;
     this.requiresNew = new TransactionTemplate(txManager);
     this.requiresNew.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    this.writeTx = new TransactionTemplate(txManager);
   }
 
-  @Transactional
+  // No method-level @Transactional: the lazy row insert runs in its own REQUIRES_NEW transaction.
+  // Nesting it inside an outer transaction holds one pool connection while waiting for a second,
+  // which deadlocks a small pool under concurrent first access.
   public PreferencesDto get(String userId) {
     return PreferencesDto.of(loadOrCreate(userId));
   }
 
-  @Transactional
   public PreferencesDto patch(String userId, PreferencesPatch patch) {
-    UserPreference row = loadOrCreate(userId);
-    PreferencesMapper.apply(patch, row);
-    return PreferencesDto.of(repository.save(row));
+    UserPreference ensured = loadOrCreate(userId);
+    return writeTx.execute(status -> {
+      UserPreference row = repository.findById(ensured.getId()).orElseThrow();
+      PreferencesMapper.apply(patch, row);
+      return PreferencesDto.of(repository.save(row));
+    });
   }
 
-  @Transactional
   public PreferencesDto reset(String userId) {
-    UserPreference row = loadOrCreate(userId);
-    PreferencesMapper.resetToDefaults(row);
-    return PreferencesDto.of(repository.save(row));
+    UserPreference ensured = loadOrCreate(userId);
+    return writeTx.execute(status -> {
+      UserPreference row = repository.findById(ensured.getId()).orElseThrow();
+      PreferencesMapper.resetToDefaults(row);
+      return PreferencesDto.of(repository.save(row));
+    });
   }
 
   UserPreference loadOrCreate(String userId) {

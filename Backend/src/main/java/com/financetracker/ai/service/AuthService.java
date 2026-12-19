@@ -70,7 +70,8 @@ public class AuthService {
     return AuthResponse.of(savedUser, "Registration successful");
   }
 
-  @Transactional
+  // Not @Transactional: the security event opens its own transaction, so an outer one here would hold a
+  // second pool connection (and a password hash check would hold it for no reason).
   public AuthResponse login(LoginRequest request) {
     String normalizedEmail = request.email().trim().toLowerCase();
     User user = userRepository.findByEmailNormalized(normalizedEmail).orElse(null);
@@ -85,8 +86,9 @@ public class AuthService {
       }
       throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
     }
-    user.setLastLoginAt(java.time.LocalDateTime.now());
-    userRepository.save(user);
+    java.time.LocalDateTime now = java.time.LocalDateTime.now();
+    userRepository.updateLastLoginAt(user.getId(), now);
+    user.setLastLoginAt(now);
     securityEvents.record(user.getId(), UserSecurityEventService.LOGIN_SUCCESS, UserSecurityEventService.SUCCESS);
     log.info("User logged in: id={}", user.getId());
     return AuthResponse.of(user, "Login successful");

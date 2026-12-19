@@ -19,7 +19,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -39,6 +38,7 @@ public class MeNotificationService {
   private final NotificationPreferenceRepository repository;
   private final UserRepository userRepository;
   private final TransactionTemplate requiresNew;
+  private final TransactionTemplate updateTx;
 
   public MeNotificationService(NotificationPreferenceRepository repository, UserRepository userRepository,
       PlatformTransactionManager txManager) {
@@ -46,30 +46,37 @@ public class MeNotificationService {
     this.userRepository = userRepository;
     this.requiresNew = new TransactionTemplate(txManager);
     this.requiresNew.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    this.updateTx = new TransactionTemplate(txManager);
   }
 
-  @Transactional
+  // No method-level @Transactional here on purpose: visibleRows() inserts missing rules in a
+  // REQUIRES_NEW transaction. Running that inside an outer transaction holds one pool connection
+  // while waiting for a second, which deadlocks a small pool under concurrent first reads.
   public List<NotificationPreferenceDto> list(String userId) {
     return visibleRows(userId).stream().map(NotificationPreferenceDto::of).toList();
   }
 
-  @Transactional
   public NotificationPreferenceDto update(String userId, String alertKey, NotificationPreferencePatch patch) {
-    NotificationPreference row = visibleRows(userId).stream()
+    // Rows are ensured first (own transactions), then the update runs in its own short transaction.
+    NotificationPreference found = visibleRows(userId).stream()
         .filter(n -> n.getAlertKey().equals(alertKey)).findFirst()
         .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Notification rule not found"));
-    if (patch.thresholdValue() != null && row.getThresholdValue() == null) {
-      throw new ApiException(HttpStatus.BAD_REQUEST, "This alert does not use a threshold");
-    }
-    if (patch.enabled() != null) row.setEnabled(patch.enabled());
-    if (patch.thresholdValue() != null) row.setThresholdValue(patch.thresholdValue());
-    if (patch.frequency() != null) row.setFrequency(patch.frequency());
-    if (patch.inAppEnabled() != null) row.setInAppEnabled(patch.inAppEnabled());
-    if (patch.emailEnabled() != null) row.setEmailEnabled(patch.emailEnabled());
-    if (patch.quietHoursStart() != null) row.setQuietHoursStart(blankToNull(patch.quietHoursStart()));
-    if (patch.quietHoursEnd() != null) row.setQuietHoursEnd(blankToNull(patch.quietHoursEnd()));
-    row.setUpdatedAt(LocalDateTime.now().truncatedTo(ChronoUnit.MICROS));
-    return NotificationPreferenceDto.of(repository.save(row));
+    return updateTx.execute(status -> {
+      NotificationPreference row = repository.findById(found.getId()).orElseThrow(
+          () -> new ApiException(HttpStatus.NOT_FOUND, "Notification rule not found"));
+      if (patch.thresholdValue() != null && row.getThresholdValue() == null) {
+        throw new ApiException(HttpStatus.BAD_REQUEST, "This alert does not use a threshold");
+      }
+      if (patch.enabled() != null) row.setEnabled(patch.enabled());
+      if (patch.thresholdValue() != null) row.setThresholdValue(patch.thresholdValue());
+      if (patch.frequency() != null) row.setFrequency(patch.frequency());
+      if (patch.inAppEnabled() != null) row.setInAppEnabled(patch.inAppEnabled());
+      if (patch.emailEnabled() != null) row.setEmailEnabled(patch.emailEnabled());
+      if (patch.quietHoursStart() != null) row.setQuietHoursStart(blankToNull(patch.quietHoursStart()));
+      if (patch.quietHoursEnd() != null) row.setQuietHoursEnd(blankToNull(patch.quietHoursEnd()));
+      row.setUpdatedAt(LocalDateTime.now().truncatedTo(ChronoUnit.MICROS));
+      return NotificationPreferenceDto.of(repository.save(row));
+    });
   }
 
   /** Creates any missing rows for the caller, then returns only the rows the caller's role may see. */

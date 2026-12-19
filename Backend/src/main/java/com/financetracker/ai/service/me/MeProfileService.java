@@ -6,7 +6,9 @@ import com.financetracker.ai.exception.ApiException;
 import com.financetracker.ai.repository.jpa.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** The caller's own profile. Email and role are read-only here by design. */
 @Service
@@ -16,10 +18,13 @@ public class MeProfileService {
 
   private final UserRepository userRepository;
   private final UserSecurityEventService events;
+  private final TransactionTemplate writeTx;
 
-  public MeProfileService(UserRepository userRepository, UserSecurityEventService events) {
+  public MeProfileService(UserRepository userRepository, UserSecurityEventService events,
+      PlatformTransactionManager txManager) {
     this.userRepository = userRepository;
     this.events = events;
+    this.writeTx = new TransactionTemplate(txManager);
   }
 
   @Transactional(readOnly = true)
@@ -27,17 +32,19 @@ public class MeProfileService {
     return ProfileDto.of(load(userId));
   }
 
-  @Transactional
+  // The name is committed before the event is recorded, so one request never needs two connections.
   public ProfileDto updateName(String userId, String rawName) {
     String name = rawName == null ? "" : rawName.trim();
     if (name.isEmpty() || name.length() > MAX_NAME_LENGTH) {
       throw new ApiException(HttpStatus.BAD_REQUEST, "Name must be 1-100 characters");
     }
-    User user = load(userId);
-    user.setName(name);
-    User saved = userRepository.save(user);
+    ProfileDto saved = writeTx.execute(status -> {
+      User user = load(userId);
+      user.setName(name);
+      return ProfileDto.of(userRepository.save(user));
+    });
     events.record(userId, UserSecurityEventService.PROFILE_UPDATED, UserSecurityEventService.SUCCESS);
-    return ProfileDto.of(saved);
+    return saved;
   }
 
   private User load(String userId) {

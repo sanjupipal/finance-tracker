@@ -27,4 +27,10 @@ public interface UserRepository extends JpaRepository<User, String> {
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query("UPDATE User u SET u.passwordHash = :hash, u.updatedAt = :now WHERE u.id = :id")
   int updatePasswordHash(@Param("id") String id, @Param("hash") String hash, @Param("now") LocalDateTime now);
+
+  /** Targeted write for the same reason: a sign-in must not revert a concurrent account change. */
+  @Transactional
+  @Modifying
+  @Query("UPDATE User u SET u.lastLoginAt = :now, u.updatedAt = :now WHERE u.id = :id")
+  int updateLastLoginAt(@Param("id") String id, @Param("now") LocalDateTime now);
 }

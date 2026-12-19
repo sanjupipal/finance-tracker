@@ -10,7 +10,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class AdminUserService {
@@ -19,10 +21,13 @@ public class AdminUserService {
 
   private final UserRepository userRepository;
   private final UserSecurityEventService securityEvents;
+  private final TransactionTemplate writeTx;
 
-  public AdminUserService(UserRepository userRepository, UserSecurityEventService securityEvents) {
+  public AdminUserService(UserRepository userRepository, UserSecurityEventService securityEvents,
+      PlatformTransactionManager txManager) {
     this.userRepository = userRepository;
     this.securityEvents = securityEvents;
+    this.writeTx = new TransactionTemplate(txManager);
   }
 
   @Transactional(readOnly = true)
@@ -30,12 +35,24 @@ public class AdminUserService {
     return userRepository.findAll().stream().map(AdminUserResponse::of).toList();
   }
 
-  @Transactional
+  // The role change commits before the event is recorded, so one request never needs two connections.
   public AdminUserResponse changeRole(String actorId, String targetId, String newRole) {
+    RoleChange change = writeTx.execute(status -> applyRole(actorId, targetId, newRole));
+    if (change.changed()) {
+      // Written to the affected user's own history (not the acting admin's).
+      securityEvents.record(targetId, UserSecurityEventService.ROLE_CHANGED, UserSecurityEventService.SUCCESS);
+      log.info("Role changed: target={} newRole={} by={}", targetId, newRole, actorId);
+    }
+    return change.user();
+  }
+
+  private record RoleChange(AdminUserResponse user, boolean changed) {}
+
+  private RoleChange applyRole(String actorId, String targetId, String newRole) {
     User target = userRepository.findById(targetId)
         .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found"));
     if (newRole.equals(target.getRole())) {
-      return AdminUserResponse.of(target);
+      return new RoleChange(AdminUserResponse.of(target), false);
     }
     if ("USER".equals(newRole) && "ADMIN".equals(target.getRole())
         && userRepository.countByRole("ADMIN") <= 1) {
@@ -45,10 +62,6 @@ public class AdminUserService {
       throw new ApiException(HttpStatus.CONFLICT, "Administrators cannot remove their own admin role");
     }
     target.setRole(newRole);
-    User saved = userRepository.save(target);
-    // Written to the affected user's own history (not the acting admin's).
-    securityEvents.record(targetId, UserSecurityEventService.ROLE_CHANGED, UserSecurityEventService.SUCCESS);
-    log.info("Role changed: target={} newRole={} by={}", targetId, newRole, actorId);
-    return AdminUserResponse.of(saved);
+    return new RoleChange(AdminUserResponse.of(userRepository.save(target)), true);
   }
 }
