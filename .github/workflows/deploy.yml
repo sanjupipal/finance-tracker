@@ -1,5 +1,8 @@
 # Continuous deployment: every push to the `deploy` branch runs the full
 # test gates, then ships backend and frontend (both Cloud Run).
+# Manual runs (Actions > deploy > Run workflow) have two flags:
+#   run_tests=false  skips the test gates
+#   deploy=false     runs the tests only, builds and ships nothing
 # Auth is keyless (Workload Identity Federation). No JSON keys are stored in GitHub.
 
 name: deploy
@@ -8,6 +11,15 @@ on:
   push:
     branches: [deploy]
   workflow_dispatch:
+    inputs:
+      run_tests:
+        description: Run the test gates
+        type: boolean
+        default: true
+      deploy:
+        description: Build and deploy to Cloud Run
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -27,6 +39,7 @@ env:
 jobs:
   test:
     name: Test gates
+    if: github.event_name == 'push' || inputs.run_tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +67,9 @@ jobs:
   build-push:
     name: Build and push images
     needs: test
+    if: >-
+      !cancelled() && (github.event_name == 'push' || inputs.deploy) &&
+      (needs.test.result == 'success' || (needs.test.result == 'skipped' && !inputs.run_tests))
     runs-on: ubuntu-latest
     outputs:
       image_tag: ${{ github.sha }}
@@ -79,6 +95,7 @@ jobs:
   deploy-backend:
     name: Deploy backend (Cloud Run)
     needs: build-push
+    if: ${{ !cancelled() && needs.build-push.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -115,6 +132,9 @@ jobs:
   deploy-frontend:
     name: Deploy frontend (Cloud Run)
     needs: test
+    if: >-
+      !cancelled() && (github.event_name == 'push' || inputs.deploy) &&
+      (needs.test.result == 'success' || (needs.test.result == 'skipped' && !inputs.run_tests))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
