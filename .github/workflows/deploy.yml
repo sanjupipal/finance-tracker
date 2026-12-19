@@ -1,5 +1,5 @@
 # Continuous deployment: every push to the `deploy` branch runs the full
-# test gates, then ships backend (Cloud Run) and frontend (Firebase Hosting).
+# test gates, then ships backend and frontend (both Cloud Run).
 # Auth is keyless (Workload Identity Federation). No JSON keys are stored in GitHub.
 
 name: deploy
@@ -22,6 +22,7 @@ env:
   GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
   GCP_ARTIFACT_REPOSITORY: ${{ vars.GCP_ARTIFACT_REPOSITORY || 'finance-tracker-docker' }}
   BACKEND_SERVICE: finance-tracker-backend
+  FRONTEND_SERVICE: finance-frontend
 
 jobs:
   test:
@@ -108,36 +109,41 @@ jobs:
           done
           echo "Backend health check failed"; exit 1
 
+  # Frontend is served by Cloud Run (nginx). It proxies /api and /assistant/ask to the
+  # backend, so the browser sees one origin and session cookies stay first-party.
+  # VITE_API_BASE_URL is intentionally empty: the app calls same-origin /api paths.
   deploy-frontend:
-    name: Deploy frontend (Firebase Hosting)
+    name: Deploy frontend (Cloud Run)
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Build frontend
-        working-directory: frontend
-        run: npm ci && npm run build
-
-      # firebase.json keeps its paths relative to its own folder. Copy it to the
-      # repo root for this run only (not committed) so "frontend/dist" resolves.
-      - name: Stage firebase.json
-        run: cp Backend/deployment/gcp/firebase.json firebase.json
-
-      # Keyless: the Firebase CLI uses the WIF credential exported by google-github-actions/auth.
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
 
-      - name: Deploy hosting
-        env:
-          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
-          FIREBASE_TOOLS_VERSION: ${{ vars.FIREBASE_TOOLS_VERSION || '13.35.1' }}
-        run: npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" deploy --only hosting --project "$FIREBASE_PROJECT_ID" --non-interactive
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push frontend image
+        run: |
+          IMAGE="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GCP_ARTIFACT_REPOSITORY}/frontend:${GITHUB_SHA}"
+          docker build -t "$IMAGE" -f frontend/Dockerfile \
+            --build-arg VITE_API_BASE_URL= \
+            --build-arg NGINX_CONF=nginx.cloudrun.conf \
+            frontend
+          docker push "$IMAGE"
+
+      - name: Deploy revision
+        run: |
+          gcloud run deploy "$FRONTEND_SERVICE" \
+            --image "${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GCP_ARTIFACT_REPOSITORY}/frontend:${GITHUB_SHA}" \
+            --region "$GCP_REGION" \
+            --project "$GCP_PROJECT_ID" \
+            --service-account "finance-frontend-runner@${GCP_PROJECT_ID}.iam.gserviceaccount.com" \
+            --allow-unauthenticated \
+            --quiet
