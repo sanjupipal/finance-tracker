@@ -1,8 +1,9 @@
 # Continuous deployment: every push to the `deploy` branch runs the full
 # test gates, then ships backend and frontend (both Cloud Run).
-# Manual runs (Actions > deploy > Run workflow) have two flags:
+# Manual runs (Actions > deploy > Run workflow) have these flags:
 #   run_tests=false  skips the test gates
 #   deploy=false     runs the tests only, builds and ships nothing
+#   deploy_frontend=false  ships the backend only (frontend job is skipped)
 # Auth is keyless (Workload Identity Federation). No JSON keys are stored in GitHub.
 
 name: deploy
@@ -18,6 +19,10 @@ on:
         default: true
       deploy:
         description: Build and deploy to Cloud Run
+        type: boolean
+        default: true
+      deploy_frontend:
+        description: Also build and deploy the frontend (manual runs only)
         type: boolean
         default: true
 
@@ -133,7 +138,7 @@ jobs:
     name: Deploy frontend (Cloud Run)
     needs: test
     if: >-
-      !cancelled() && (github.event_name == 'push' || inputs.deploy) &&
+      !cancelled() && (github.event_name == 'push' || (inputs.deploy && inputs.deploy_frontend)) &&
       (needs.test.result == 'success' || (needs.test.result == 'skipped' && !inputs.run_tests))
     runs-on: ubuntu-latest
     steps:
