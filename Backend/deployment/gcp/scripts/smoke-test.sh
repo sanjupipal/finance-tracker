@@ -1,8 +1,9 @@
 #!/bin/bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/load-env.sh"
 
-PROJECT_ID=$(gcloud config get-value project 2>/dev/null || echo "")
-REGION=asia-south1
+PROJECT_ID=${GCP_PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo "")}
+REGION=${GCP_REGION:-asia-south1}
 
 if [ -z "$PROJECT_ID" ]; then
   echo "❌ No GCP project configured"

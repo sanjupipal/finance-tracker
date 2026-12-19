@@ -1,9 +1,10 @@
 #!/bin/bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/scripts/load-env.sh"
 
-PROJECT_ID=$(gcloud config get-value project 2>/dev/null || echo "")
-REGION=asia-south1
-INSTANCE=finance-tracker-db
+PROJECT_ID=${GCP_PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo "")}
+REGION=${GCP_REGION:-asia-south1}
+INSTANCE=${GCP_DATABASE_INSTANCE:-finance-tracker-db}
 BACKUP_ID=$1
 
 if [ -z "$PROJECT_ID" ]; then

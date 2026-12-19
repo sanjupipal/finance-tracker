@@ -1,8 +1,9 @@
 #!/bin/bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/scripts/load-env.sh"
 
-PROJECT_ID=$(gcloud config get-value project 2>/dev/null || echo "")
-REGION=asia-south1
+PROJECT_ID=${GCP_PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo "")}
+REGION=${GCP_REGION:-asia-south1}
 GIT_SHA=$(git rev-parse --short HEAD)
 
 if [ -z "$PROJECT_ID" ]; then
@@ -70,12 +71,12 @@ echo ""
 echo "--- Phase 9: Cloud Run Deployment ---"
 echo "Deploying backend service..."
 # Note: This will prompt; in automated mode use flags
-echo "  gcloud run deploy finance-tracker-backend --image asia-south1-docker.pkg.dev/${PROJECT_ID}/finance-tracker-docker/backend:$GIT_SHA --region $REGION"
+echo "  gcloud run deploy finance-tracker-backend --image asia-south1-docker.pkg.dev/${PROJECT_ID}/${GCP_ARTIFACT_REPOSITORY:-finance-tracker-docker}/backend:$GIT_SHA --region $REGION"
 echo ""
 
 # Phase 10: Worker Deployment
 echo "--- Phase 10: Worker Deployment ---"
-echo "  gcloud run deploy finance-tracker-worker --image asia-south1-docker.pkg.dev/${PROJECT_ID}/finance-tracker-docker/worker:$GIT_SHA --region $REGION"
+echo "  gcloud run deploy finance-tracker-worker --image asia-south1-docker.pkg.dev/${PROJECT_ID}/${GCP_ARTIFACT_REPOSITORY:-finance-tracker-docker}/worker:$GIT_SHA --region $REGION"
 echo ""
 
 # Phase 11: Firebase Build + Deployment

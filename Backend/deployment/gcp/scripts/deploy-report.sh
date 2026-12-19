@@ -1,8 +1,9 @@
 #!/bin/bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/load-env.sh"
 
-PROJECT_ID=$(gcloud config get-value project 2>/dev/null || echo "")
-REGION=asia-south1
+PROJECT_ID=${GCP_PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo "")}
+REGION=${GCP_REGION:-asia-south1}
 
 if [ -z "$PROJECT_ID" ]; then
   echo "❌ No GCP project configured"
@@ -34,11 +35,11 @@ cat > "$REPORT_PATH" <<EOF
 
 ## Container Images
 - **Tag:** $IMAGE_TAG
-- **Backend Image:** asia-south1-docker.pkg.dev/${PROJECT_ID}/finance-tracker-docker/backend:$IMAGE_TAG
-- **Worker Image:** asia-south1-docker.pkg.dev/${PROJECT_ID}/finance-tracker-docker/worker:$IMAGE_TAG
+- **Backend Image:** asia-south1-docker.pkg.dev/${PROJECT_ID}/${GCP_ARTIFACT_REPOSITORY:-finance-tracker-docker}/backend:$IMAGE_TAG
+- **Worker Image:** asia-south1-docker.pkg.dev/${PROJECT_ID}/${GCP_ARTIFACT_REPOSITORY:-finance-tracker-docker}/worker:$IMAGE_TAG
 
 ## Database
-- **Cloud SQL Instance:** finance-tracker-db
+- **Cloud SQL Instance:** ${GCP_DATABASE_INSTANCE:-finance-tracker-db}
 
 ## Storage
 - **GCS Bucket:** finance-documents-${PROJECT_ID}

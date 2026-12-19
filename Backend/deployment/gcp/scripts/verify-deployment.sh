@@ -1,8 +1,9 @@
 #!/bin/bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/load-env.sh"
 
-PROJECT_ID=$(gcloud config get-value project 2>/dev/null || echo "")
-REGION=asia-south1
+PROJECT_ID=${GCP_PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo "")}
+REGION=${GCP_REGION:-asia-south1}
 
 if [ -z "$PROJECT_ID" ]; then
   echo "❌ No GCP project configured"
@@ -39,7 +40,7 @@ else
 fi
 
 # 3. Cloud SQL check
-if gcloud sql instances describe finance-tracker-db --location=asia-south1 --format='value(state)' 2>/dev/null | grep -q "RUNNABLE"; then
+if gcloud sql instances describe ${GCP_DATABASE_INSTANCE:-finance-tracker-db} --format='value(state)' 2>/dev/null | grep -q "RUNNABLE"; then
   echo "✅ Cloud SQL instance is running"
 else
   echo "❌ Cloud SQL instance not available"

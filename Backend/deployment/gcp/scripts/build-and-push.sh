@@ -1,9 +1,10 @@
 #!/bin/bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/load-env.sh"
 
 SERVICE=$1
 TAG=$2
-PROJECT_ID=$(gcloud config get-value project 2>/dev/null || echo "")
+PROJECT_ID=${GCP_PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo "")}
 
 if [ -z "$PROJECT_ID" ]; then
     echo "❌ No GCP project configured"
@@ -21,12 +22,12 @@ case "$SERVICE" in
     backend)
         DOCKERFILE="Dockerfile"
         BUILD_CONTEXT="."
-        IMAGE_REPO="asia-south1-docker.pkg.dev/${PROJECT_ID}/finance-tracker-docker/backend"
+        IMAGE_REPO="asia-south1-docker.pkg.dev/${PROJECT_ID}/${GCP_ARTIFACT_REPOSITORY:-finance-tracker-docker}/backend"
         ;;
     worker)
         DOCKERFILE="deployment/docker/worker.Dockerfile"
         BUILD_CONTEXT="deployment/docker"
-        IMAGE_REPO="asia-south1-docker.pkg.dev/${PROJECT_ID}/finance-tracker-docker/worker"
+        IMAGE_REPO="asia-south1-docker.pkg.dev/${PROJECT_ID}/${GCP_ARTIFACT_REPOSITORY:-finance-tracker-docker}/worker"
         ;;
     *)
         echo "❌ Unknown service: $SERVICE"

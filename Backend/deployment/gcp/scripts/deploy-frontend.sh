@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/load-env.sh"
 
 echo "=== Deploying Frontend to Firebase Hosting ==="
 

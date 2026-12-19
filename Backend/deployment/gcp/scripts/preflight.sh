@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/load-env.sh"
 
 echo "=== GCP Preflight Validation ==="
 
@@ -12,7 +13,7 @@ fi
 echo "✅ GCP authenticated"
 
 # 2. Active project
-PROJECT_ID=$(gcloud config get-value project 2>/dev/null || echo "")
+PROJECT_ID=${GCP_PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo "")}
 if [ -z "$PROJECT_ID" ]; then
     echo "❌ No GCP project configured"
     echo "Run: gcloud config set project <PROJECT_ID>"
@@ -39,26 +40,26 @@ if [ "$BILLING" != "True" ]; then
 fi
 
 # 5. Artifact Registry repository exists
-if ! gcloud artifacts repositories list --location=asia-south1 --filter="repository:finance-tracker-docker" --format='value(name)' | grep -q .; then
+if ! gcloud artifacts repositories list --location=${GCP_REGION:-asia-south1} --filter="name:${GCP_ARTIFACT_REPOSITORY:-finance-tracker-docker}" --format='value(name)' | grep -q .; then
     echo "❌ Artifact Registry repository not found"
-    echo "Run: gcloud artifacts repositories create finance-tracker-docker --location=asia-south1"
+    echo "Run: gcloud artifacts repositories create ${GCP_ARTIFACT_REPOSITORY:-finance-tracker-docker} --location=${GCP_REGION:-asia-south1}"
     exit 1
 fi
 echo "✅ Artifact Registry available"
 
 # 6. Cloud SQL instance availability
-if ! gcloud sql instances describe finance-tracker-db --location=asia-south1 --format='value(state)' 2>/dev/null | grep -q "RUNNABLE"; then
+if ! gcloud sql instances describe ${GCP_DATABASE_INSTANCE:-finance-tracker-db} --format='value(state)' 2>/dev/null | grep -q "RUNNABLE"; then
     echo "❌ Cloud SQL instance not available"
     exit 1
 fi
 echo "✅ Cloud SQL available"
 
-# 7. Storage bucket exists
-if ! gsutil ls gs://finance-documents-${PROJECT_ID} 2>/dev/null | grep -q .; then
-    echo "❌ Storage bucket not found"
-    exit 1
+# 7. Storage bucket (optional: the backend does not use Cloud Storage yet)
+if gsutil ls gs://${GCP_STORAGE_BUCKET:-finance-documents-${PROJECT_ID}} 2>/dev/null | grep -q .; then
+    echo "✅ Storage bucket available"
+else
+    echo "⚠️ Storage bucket not found (optional; not used by the backend)"
 fi
-echo "✅ Storage bucket available"
 
 echo ""
 echo "=== Preflight PASSED ==="
