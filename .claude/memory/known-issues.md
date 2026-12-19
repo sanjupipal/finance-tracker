@@ -78,6 +78,7 @@
 - `application.yml` `app.bootstrap-admin` has a default email, a non-empty default password and `reset` defaulting to
   `true`; pushed to the public remote. Regresses ISS-002. Without `APP_BOOTSTRAP_ADMIN_*` overrides every start
   creates or resets an admin with it. Value deliberately not recorded here.
+- 2026-12-19: production now overrides the password from Secret Manager; the defaults are still in the repository.
 - Fix: override or disable on every deployment, rotate wherever used, then remove the defaults.
 
 ---

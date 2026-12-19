@@ -76,3 +76,5 @@ After completing meaningful work: (1) verify facts from source/command output, (
 > **Update 2026-12-18:** the database is PostgreSQL 16 + Flyway V26 (verified in `Backend/`). Sections 2 and 7 are dated snapshots; their SQLite and V20 wording is historical. See `memory/architecture.md` section 8.
 
 > **Update 2026-12-19:** datasource is provider-independent with a zero-idle pool of 3 (not yet deployed). See `memory/architecture.md` section 9 and ISS-013.
+
+> **Update 2026-12-19 (later):** production runs on Neon, not Cloud SQL. See `memory/architecture.md` section 10.

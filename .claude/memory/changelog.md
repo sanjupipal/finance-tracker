@@ -132,3 +132,8 @@ against docker compose (nginx same-origin proxy), `docker compose config --quiet
 - Fixed: `prod`/`docker` profiles ignored `DB_*`; login, profile update and role change needed two pool connections.
 - Verified: backend 267/267 + checkstyle PASS; same jar on PostgreSQL 15 and the Neon trial; Neon suspends and the app reconnects.
 - Cloud SQL live test NOT TESTED. Results: `docs/database-migration/PHASE3-4-COMPATIBILITY-RESULTS.md`.
+
+## 2026-12-19 — Production switched to Neon
+- Deployed `55f7b00`; `deploy.yml` gained `run_tests` and `deploy` flags.
+- Verified: health UP, Flyway 28, admin login with the secret password, public default password rejected, Cloud SQL detached.
+- Not verified: Neon compute suspension with the production backend.

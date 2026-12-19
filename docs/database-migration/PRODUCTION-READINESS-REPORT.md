@@ -4,6 +4,8 @@ Date: 2026-12-19 (UTC). Status: **NO-GO for production cutover.** Production rem
 
 > **Update (later on 2026-12-19):** the backend has now run against the Neon trial. Its connections are released and the compute suspends; see `PHASE3-4-COMPATIBILITY-RESULTS.md`. This closes blocker 1 for a locally run backend (not yet from Cloud Run). Status stays **NO-GO**: blockers 2-6 are unchanged.
 
+> **Superseded (later on 2026-12-19):** the owner chose to switch production to Neon without migrating data. The backend now runs on Neon; Cloud SQL is stopped.
+
 ## Summary
 
 | Criterion (from the owner's GO list) | Status | Evidence |

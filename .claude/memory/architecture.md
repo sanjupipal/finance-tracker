@@ -74,8 +74,15 @@ Networking: Docker bridge network with extra_hosts for host.docker.internal
 - **Per-user tables:** `user_preferences` (UNIQUE user_id), `notification_preferences` (UNIQUE user_id+alert_key; NULL-owner rows are seed templates), `user_security_events` (90-day retention). USER rows are created lazily from entity defaults.
 - **Frontend:** `frontend/src/security/` is the only place that knows role names; pages ask for permissions (`usePermission`, `PermissionGuard`, `canAccessPath`). Settings page = Personal group + Administration group, section visibility from `settings-sections.ts`.
 
-## 9. Datasource & Connection Pool (Verified 2026-12-19, not yet deployed)
+## 9. Datasource & Connection Pool (Verified 2026-12-19, deployed)
 - One jar for Cloud SQL, Neon and local; `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` override `SPRING_DATASOURCE_*` in all profiles.
 - Hikari: max 3, min-idle 0, idle-timeout 180 s; Spring Session cleanup cron off.
 - A request must never need two connections (no `REQUIRES_NEW` inside a transaction); covered by `SmallPoolConcurrencyTest`.
 - Details: `docs/database-migration/DATASOURCE-CONFIGURATION.md`.
+
+## 10. Production Database (Verified 2026-12-19)
+- Backend uses Neon Free (Singapore, PostgreSQL 15), database `finance_tracker`, role `finance_app`, secret `neon-finance-db-password`. Started empty; Cloud SQL data was not migrated (owner's choice).
+- Admin password comes from secret `finance-admin-password`; `APP_BOOTSTRAP_ADMIN_RESET=false` on Cloud Run.
+- Cloud SQL `finance-pg` is STOPPED, not deleted. Deletion awaits owner confirmation.
+- Encrypted pre-switch backup: `~/finance-backups/`, passphrase file `~/.config/finance-backup/key`.
+- Secret `neon-finance-trial-direct-url` (owner role) names a database that no longer exists; connect with `PGDATABASE=postgres`.
