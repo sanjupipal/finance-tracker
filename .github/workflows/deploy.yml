@@ -128,12 +128,24 @@ jobs:
 
       - uses: google-github-actions/setup-gcloud@v2
 
+      # Same runtime identity, Cloud SQL connection and DB secret as the backend.
+      # Flyway is off: the backend owns schema migrations.
       - name: Deploy revision
+        env:
+          DB_INSTANCE: ${{ vars.GCP_DATABASE_INSTANCE || 'finance-pg' }}
+          DB_NAME: finance_tracker
+          DB_USER: finance_app
+          DB_PASSWORD_SECRET: finance-db-password
         run: |
+          CONN="${GCP_PROJECT_ID}:${GCP_REGION}:${DB_INSTANCE}"
           gcloud run deploy "$WORKER_SERVICE" \
             --image "${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GCP_ARTIFACT_REPOSITORY}/worker:${GITHUB_SHA}" \
             --region "$GCP_REGION" \
             --project "$GCP_PROJECT_ID" \
+            --service-account "finance-backend-runner@${GCP_PROJECT_ID}.iam.gserviceaccount.com" \
+            --add-cloudsql-instances "$CONN" \
+            --set-env-vars "SPRING_PROFILES_ACTIVE=prod,SPRING_FLYWAY_ENABLED=false,SPRING_DATASOURCE_URL=jdbc:postgresql:///${DB_NAME}?cloudSqlInstance=${CONN}&socketFactory=com.google.cloud.sql.postgres.SocketFactory&cloudSqlRefreshStrategy=lazy,SPRING_DATASOURCE_USERNAME=${DB_USER}" \
+            --set-secrets "SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD_SECRET}:latest" \
             --quiet
 
   deploy-frontend:
