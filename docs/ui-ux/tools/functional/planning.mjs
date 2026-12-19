@@ -82,7 +82,7 @@ export default async function run(t) {
   await check('planning', 'Dashboard: Mark paid confirms before posting', async () => {
     await go(page, '/');
     const before = await bill('Sample Internet');
-    await page.getByRole('button', { name: /^Mark paid.*Sample Internet/ }).click();
+    await page.getByRole('button', { name: /^Mark Sample Internet, .*as paid/ }).click();
     ok(await call(page, 'POST', /\/mark-paid/, () => confirm(page, 'Mark as paid')), 'mark paid');
     assert((await bill('Sample Internet')).nextDueDate > before.nextDueDate, 'not advanced');
   });

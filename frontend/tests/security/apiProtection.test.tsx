@@ -169,14 +169,14 @@ describe('USER never calls an admin-only endpoint', () => {
     const { container } = mounted;
     await waitFor(() => hasText(container, MARKERS.ledger), 'ledger');
 
-    await clickButton(container, 'Needs Review & Duplicates');
+    await clickButton(container, 'Review');
     await waitFor(() => hasText(container, MARKERS.review), 'review tab');
-    await clickButton(container, 'All Transactions');
+    await clickButton(container, 'Transactions');
     await waitFor(() => hasText(container, MARKERS.ledger), 'ledger tab');
 
     for (const [navLabel, tabs] of [
-      ['Budget', [['Bills & Recurring', MARKERS.bills], ['Savings Goals', MARKERS.goals], ['Monthly Budgets', MARKERS.budgets]]],
-      ['Investments', [['Investments', MARKERS.investments], ['Credit Cards & Rewards', MARKERS.cards], ['Net Worth & Accounts', MARKERS.accounts]]],
+      ['Budget', [['Bills & subscriptions', MARKERS.bills], ['Goals', MARKERS.goals], ['Budget', MARKERS.budgets]]],
+      ['Investments', [['Investments', MARKERS.investments], ['Credit Cards', MARKERS.cards], ['Accounts & net worth', MARKERS.accounts]]],
     ] as const) {
       const link = Array.from(container.querySelectorAll<HTMLAnchorElement>('.primary-nav a')).find(
         (a) => a.textContent?.trim() === navLabel,
@@ -299,7 +299,7 @@ describe('ADMIN reaches the admin-only endpoints', () => {
   it('the oracle flags the ADMIN-only calls it should (and none of the shared ones)', async () => {
     const backend = installBackend({ me: 'ADMIN' });
     const { container } = await renderApp('/transactions?tab=sources');
-    await waitFor(() => textOf(container, 'Import & Sources'), 'tab strip');
+    await waitFor(() => textOf(container, 'Import & sources'), 'tab strip');
     await settle(backend);
     for (const request of backend.requests) {
       const flagged = backend.adminOnly().includes(request);

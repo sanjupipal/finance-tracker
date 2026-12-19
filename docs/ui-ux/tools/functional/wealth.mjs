@@ -96,7 +96,8 @@ export default async function run(t) {
     const button = dialog(page).getByRole('button', { name: 'Archive account' });
     assert(!(await button.getAttribute('class')).includes('danger'), 'styled as danger');
     ok(await call(page, 'DELETE', /\/settings\/account\//, () => button.click()), 'archive');
-    assert((await page.getByRole('button', { name: 'Archive, QA Current' }).count()) === 0, 'still listed');
+    await page.getByRole('button', { name: 'Archive, QA Current' }).waitFor({ state: 'detached' });
+    assert(!(await account('QA Current'))?.active, 'still active');
   });
   await check('wealth', 'Quick balance from the dashboard dialog', async () => {
     await go(page, '/');

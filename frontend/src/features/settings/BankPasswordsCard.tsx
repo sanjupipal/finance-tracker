@@ -125,7 +125,7 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
 
       {vault && !vault.configured ? (
         <div className="field-error">
-          Configure <code>APP_DOCUMENT_PASSWORD_KEY</code> in your environment before storing bank PDF statement passwords.
+          Bank statement passwords cannot be saved yet: the server has no encryption key for them. Ask whoever runs the server to set one up.
         </div>
       ) : null}
 
@@ -223,7 +223,7 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
       ) : null}
 
       {rules.length ? (
-        <div className="table-wrap tabular">
+        <div className="table-wrap table-stack tabular">
           <table>
             <thead>
               <tr>
@@ -235,13 +235,13 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
               {rules.map((r) => (
                 <tr key={r.id}>
                   <td><strong>{r.bankDisplayName}</strong></td>
-                  <td>{humanize(r.statementKind)}</td>
-                  <td>{r.accountLast4 ? `•••• ${r.accountLast4}` : 'Any'}</td>
-                  <td><Badge>{humanize(r.passwordMode)}</Badge></td>
-                  <td><code>{r.maskedHint}</code></td>
-                  <td>v{r.keyVersion}</td>
-                  <td><StatusPill status={r.locked ? 'FAILED' : (r.lastStatus || 'ACTIVE')} /></td>
-                  <td>{r.failedAttempts}/{r.maxAttempts}</td>
+                  <td data-label="Type">{humanize(r.statementKind)}</td>
+                  <td data-label="Last 4">{r.accountLast4 ? `•••• ${r.accountLast4}` : 'Any'}</td>
+                  <td data-label="Mode"><Badge>{humanize(r.passwordMode)}</Badge></td>
+                  <td data-label="Secret"><code>{r.maskedHint}</code></td>
+                  <td data-label="Key">v{r.keyVersion}</td>
+                  <td data-label="Status"><StatusPill status={r.locked ? 'FAILED' : (r.lastStatus || 'ACTIVE')} /></td>
+                  <td data-label="Attempts">{r.failedAttempts}/{r.maxAttempts}</td>
                   <td>
                     <div className="inline-actions">
                       {r.locked ? (

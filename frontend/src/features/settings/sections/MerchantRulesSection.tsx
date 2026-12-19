@@ -371,7 +371,7 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
         {rules.length === 0 ? (
           <EmptyState message="No merchant rules yet. Add a rule to categorise a merchant automatically." />
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap table-stack">
             <table className="table">
               <thead>
                 <tr>
@@ -386,16 +386,16 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
               <tbody>
                 {rules.map((r) => (
                   <tr key={r.id}>
-                    <td className="tabular">{r.priority}</td>
-                    <td>
+                    <td data-label="Priority" className="tabular">{r.priority}</td>
+                    <td data-label="Pattern & Match Type">
                       <code>{r.pattern}</code> <Badge>{humanize(r.matchType)}</Badge>
                     </td>
-                    <td className="strong">{r.merchantName}</td>
-                    <td>
+                    <td data-label="Normalized Merchant" className="strong">{r.merchantName}</td>
+                    <td data-label="Category & Class">
                       <Badge>{r.categoryName || r.categoryId}</Badge>{' '}
                       <span className="muted">{humanize(r.economicClass)}</span>
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <StatusPill status={r.active ? 'ACTIVE' : 'PAUSED'} />
                     </td>
                     <td className="num">

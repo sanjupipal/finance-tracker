@@ -164,11 +164,11 @@ describe('Transactions tabs', () => {
     await waitFor(() => hasText(mounted.container, 'Search & Filter Ledger'), 'ledger');
     await settle(backend);
 
-    expect(tabLabels(mounted.container)).toEqual(['All Transactions', 'Needs Review & Duplicates']);
-    expect(hasText(mounted.container, 'Import & Sources')).toBe(false);
+    expect(tabLabels(mounted.container)).toEqual(['Transactions', 'Review']);
+    expect(hasText(mounted.container, 'Import & sources')).toBe(false);
     expect(hasText(mounted.container, 'Step 1 · Multi-Format Statement Engine')).toBe(false);
     const selected = mounted.container.querySelector('[role="tab"][aria-selected="true"]');
-    expect(selected?.textContent?.trim()).toBe('All Transactions');
+    expect(selected?.textContent?.trim()).toBe('Transactions');
     expect(backend.adminOnly()).toEqual([]);
   });
 
@@ -176,7 +176,7 @@ describe('Transactions tabs', () => {
     const backend = installBackend({ me: 'USER' });
     const mounted = await renderWithProviders(<TransactionsPage />, { path: '/transactions' });
     await waitFor(() => hasText(mounted.container, 'Search & Filter Ledger'), 'ledger');
-    await clickButton(mounted.container, 'Needs Review & Duplicates');
+    await clickButton(mounted.container, 'Review');
     await waitFor(() => hasText(mounted.container, 'Duplicate Candidates (0)'), 'review tab');
     await settle(backend);
     expect(backend.adminOnly()).toEqual([]);
@@ -187,11 +187,11 @@ describe('Transactions tabs', () => {
     const mounted = await renderWithProviders(<TransactionsPage />, { path: '/transactions' });
     await waitFor(() => hasText(mounted.container, 'Search & Filter Ledger'), 'ledger');
     expect(tabLabels(mounted.container)).toEqual([
-      'All Transactions',
-      'Needs Review & Duplicates',
-      'Import & Sources',
+      'Transactions',
+      'Review',
+      'Import & sources',
     ]);
-    await clickButton(mounted.container, 'Import & Sources');
+    await clickButton(mounted.container, 'Import & sources');
     await waitFor(() => hasText(mounted.container, 'Step 1 · Multi-Format Statement Engine'), 'sources tab');
     await settle(backend);
     expect(backend.find('/api/v1/mailbox/status').length).toBeGreaterThan(0);

@@ -148,7 +148,7 @@ function CSS_escape(id: string): string {
 describe('profile menu', () => {
   it('shows name, email, role, the settings links, theme and sign out', async () => {
     const { container } = await open('/');
-    expect(accountButton(container)?.getAttribute('aria-label')).toBe('Account menu, Adam Admin');
+    expect(accountButton(container)?.getAttribute('aria-label')).toBe('Account menu, Adam Admin, AA');
     expect(accountButton(container)?.textContent).toBe('AA');
     expect(await accountLabels(container)).toEqual(['Profile', 'Account settings', 'Household settings']);
     const panel = q(container, '.profile-disclosure')!;
@@ -189,7 +189,7 @@ describe('route changes', () => {
 
   it('leaves focus on a tab switched inside the page', async () => {
     const { container, backend } = await open('/planning', 'USER');
-    const tab = await waitFor(() => findButton(container, 'Savings Goals'), 'tab');
+    const tab = await waitFor(() => findButton(container, 'Goals'), 'tab');
     await act(async () => {
       tab.focus();
       tab.click();

@@ -18,6 +18,7 @@ import { PeriodSelector, type PeriodType, type PeriodValue } from '../../compone
 import { labelFor } from '../../components/ui/StatusPill';
 import { TrendChart } from '../../components/ui/TrendChart';
 import { describePeriod, periodLabel } from '../dashboard/periodText';
+import { monthName } from '../../lib/format/date';
 import { localDateISO } from '../../lib/format/localDate';
 import { formatINR } from '../../utils/format';
 import { useAuthorization } from '../../security/useAuthorization';
@@ -89,15 +90,30 @@ export function InsightsPage() {
     setSearchParams(p, { replace: true });
   };
 
+  // The heading stays through loading and failure, so the page always has its name.
+  const heading = (
+    <PageTitle
+      title="Insights"
+      description="How your spending compares with earlier periods, anything unusual, and how long your cash would last. Each insight links to its transactions."
+    />
+  );
   if (overviewQuery.isLoading || insightsQuery.isLoading) {
-    return <LoadingState label="Analyzing spending patterns & anomalies..." />;
+    return (
+      <div className="stack-lg">
+        {heading}
+        <LoadingState label="Analyzing spending patterns & anomalies..." />
+      </div>
+    );
   }
   if (overviewQuery.isError || !overviewQuery.data || insightsQuery.isError || !insightsQuery.data) {
     return (
-      <ErrorState
-        message="Unable to load financial insights."
-        onRetry={() => { void overviewQuery.refetch(); void insightsQuery.refetch(); }}
-      />
+      <div className="stack-lg">
+        {heading}
+        <ErrorState
+          message="Unable to load financial insights."
+          onRetry={() => { void overviewQuery.refetch(); void insightsQuery.refetch(); }}
+        />
+      </div>
     );
   }
 
@@ -111,13 +127,13 @@ export function InsightsPage() {
   // A period still in progress is not compared with a complete one: no difference and no warning tone.
   const comparable = !period.partial && ov.previousSummary.expense > 0;
   const maxCat = Math.max(1, ...ov.breakdown.map((b) => Number(b.total) || 0));
+  // The forecast and runway requests take the current month only: the server ignores the period and
+  // member chosen above and reads all of the signed-in account's records.
+  const thisMonth = `${monthName(Number(currentMonth.slice(5)) - 1)} ${currentMonth.slice(0, 4)}, all members`;
 
   return (
     <div className="stack-lg">
-      <PageTitle
-        title="Insights"
-        description="Deterministic pattern analysis, month-over-month comparisons, anomalies, and runway metrics—every insight links to its supporting transactions."
-      />
+      {heading}
 
       <PeriodSelector
         value={{ periodType: periodType as PeriodType, fromDate, toDate }}
@@ -145,12 +161,12 @@ export function InsightsPage() {
           tone={ov.summary.savings < 0 ? 'danger' : 'positive'}
         />
         <FinancialSummaryCard
-          eyebrow="Month-End Pace Forecast"
+          eyebrow={`Month-End Pace Forecast (${thisMonth})`}
           value={forecast ? formatINR(forecast.projectedExpense) : '—'}
           subtitle={forecast ? `Day ${forecast.daysElapsed}/${forecast.totalDays} · Est. savings ${formatINR(forecast.projectedSavings)}` : 'Unavailable'}
         />
         <FinancialSummaryCard
-          eyebrow="Liquid Runway"
+          eyebrow={`Liquid Runway (${thisMonth})`}
           value={runway ? `${runway.runwayMonths.toFixed(1)} mo` : '—'}
           subtitle={runway ? `${formatINR(runway.liquidAssets)} liquid cash reserves` : 'Unavailable'}
         />

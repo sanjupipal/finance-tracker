@@ -11,6 +11,7 @@ import { useToast } from '../../hooks';
 import { useAuthorization } from '../../security/useAuthorization';
 import { ForbiddenPage } from '../auth/ForbiddenPage';
 import { resolveSectionAlias, SETTINGS_CATALOG } from './catalog';
+import { readableSummary } from './formatting';
 import { SettingsNav } from './components/SettingsNav';
 import { PersonalSettingsHost } from './PersonalSettingsHost';
 import { AdminSettingsHost } from './AdminSettingsHost';
@@ -66,7 +67,7 @@ export function SettingsPage() {
   // Only states that need the user's attention are surfaced; healthy sections stay quiet.
   const attention = permitted.flatMap((item) => {
     const status = statuses.find((s) => s.key === item.key && s.status === 'ATTENTION');
-    return status && (landing || active?.key === item.key) ? [{ item, summary: status.summary }] : [];
+    return status && (landing || active?.key === item.key) ? [{ item, summary: readableSummary(status.summary) }] : [];
   });
 
   const nav = (

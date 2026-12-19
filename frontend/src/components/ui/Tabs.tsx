@@ -1,4 +1,4 @@
-import { useCallback, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 export interface TabItem<T extends string> {
@@ -26,6 +26,19 @@ export function Tabs<T extends string>({
 }) {
   const activeIndex = tabs.findIndex((tab) => tab.id === active);
   const tabStop = activeIndex < 0 ? 0 : activeIndex;
+  const bar = useRef<HTMLDivElement>(null);
+  // Labels and badges change widths, so they also call for a fresh look.
+  const widths = tabs.map((tab) => `${tab.label}:${tab.badge ?? 0}`).join('|');
+
+  // On a phone the bar scrolls sideways; keep the open tab wholly in view (spec B2).
+  useLayoutEffect(() => {
+    const show = () => scrollActiveIntoView(bar.current);
+    show();
+    // A late web font widens the labels.
+    void document.fonts?.ready.then(show);
+    window.addEventListener('resize', show);
+    return () => window.removeEventListener('resize', show);
+  }, [active, widths]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
@@ -44,7 +57,7 @@ export function Tabs<T extends string>({
   };
 
   return (
-    <div className="tab-bar" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+    <div ref={bar} className="tab-bar" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
       {tabs.map((tab, index) => (
         <button
           key={tab.id}
@@ -63,6 +76,18 @@ export function Tabs<T extends string>({
       ))}
     </div>
   );
+}
+
+/** Scrolls only the tab bar, never the page. The margin keeps the tab clear of the edge fade. */
+export function scrollActiveIntoView(bar: HTMLElement | null) {
+  const tab = bar?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+  if (!bar || !tab) return;
+  const margin = 32;
+  const box = bar.getBoundingClientRect();
+  const item = tab.getBoundingClientRect();
+  const past = item.right - (box.right - margin);
+  if (past > 0) bar.scrollLeft += Math.min(past, item.left - box.left);
+  else if (item.left < box.left) bar.scrollLeft -= box.left - item.left;
 }
 
 export function TabPanel({ idBase, id, children }: { idBase: string; id: string; children: ReactNode }) {

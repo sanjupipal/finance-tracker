@@ -50,7 +50,7 @@ export function SessionsCard({ canRevoke, onNotify }: Props) {
       ) : query.data.length === 0 ? (
         <EmptyState message="No active sessions." />
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap table-stack">
           <table className="table">
             <thead>
               <tr>
@@ -64,12 +64,12 @@ export function SessionsCard({ canRevoke, onNotify }: Props) {
             <tbody>
               {query.data.map((session) => (
                 <tr key={session.id}>
-                  <td>
+                  <td data-label="Session">
                     {session.current ? <Badge>This device</Badge> : <span className="muted">Other device</span>}
                   </td>
-                  <td className="muted">{formatTimestamp(session.createdAt)}</td>
-                  <td className="muted">{formatTimestamp(session.lastAccessAt)}</td>
-                  <td className="muted">{formatTimestamp(session.expiresAt)}</td>
+                  <td data-label="Signed in" className="muted">{formatTimestamp(session.createdAt)}</td>
+                  <td data-label="Last active" className="muted">{formatTimestamp(session.lastAccessAt)}</td>
+                  <td data-label="Expires" className="muted">{formatTimestamp(session.expiresAt)}</td>
                   <td>
                     {canRevoke && !session.current ? (
                       <Button size="sm" variant="ghost" onClick={() => setPending(session)} disabled={revokeMut.isPending}>

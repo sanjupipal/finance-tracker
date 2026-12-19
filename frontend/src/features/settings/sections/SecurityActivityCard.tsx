@@ -23,7 +23,7 @@ export function SecurityActivityCard() {
       ) : query.data.length === 0 ? (
         <EmptyState message="No security activity recorded yet." />
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap table-stack">
           <table className="table">
             <thead>
               <tr>
@@ -35,9 +35,9 @@ export function SecurityActivityCard() {
             <tbody>
               {query.data.map((event) => (
                 <tr key={event.id}>
-                  <td className="muted">{formatTimestamp(event.createdAt)}</td>
-                  <td className="strong">{securityEventLabel(event.eventType)}</td>
-                  <td><StatusPill status={event.outcome} label={humanize(event.outcome)} /></td>
+                  <td data-label="Time" className="muted">{formatTimestamp(event.createdAt)}</td>
+                  <td data-label="Event" className="strong">{securityEventLabel(event.eventType)}</td>
+                  <td data-label="Outcome"><StatusPill status={event.outcome} label={humanize(event.outcome)} /></td>
                 </tr>
               ))}
             </tbody>

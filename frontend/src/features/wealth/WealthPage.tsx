@@ -10,12 +10,12 @@ import { CreditCardsPanel } from './CreditCardsPanel';
 type WealthTab = 'accounts' | 'investments' | 'cards';
 
 const ALL_TABS: TabDescriptor<WealthTab>[] = [
-  { id: 'accounts', label: 'Net Worth & Accounts' },
+  { id: 'accounts', label: 'Accounts & net worth' },
   { id: 'investments', label: 'Investments' },
-  { id: 'cards', label: 'Credit Cards & Rewards' },
+  { id: 'cards', label: 'Credit Cards' },
 ];
 
-/** The `h1` follows the open tab and matches the navigation label. */
+/** The `h1` follows the open tab; tab, heading and navigation label are the same words. */
 const HEADINGS: Record<WealthTab, { title: string; description: string }> = {
   accounts: { title: 'Accounts & net worth', description: 'Balances, assets and what is owed.' },
   investments: { title: 'Investments', description: 'Contributions at cost. Market value is not tracked.' },

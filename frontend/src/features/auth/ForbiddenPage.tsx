@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Card } from '../../components/common/ui';
+import { FORBIDDEN_TITLE } from '../../components/layout/pageName';
 import { firstAccessiblePath } from '../../security/route-permissions';
 import { useAuthorization } from '../../security/useAuthorization';
 
@@ -17,7 +18,7 @@ export function ForbiddenPage() {
   return (
     <section className="auth-page auth-page-inline" aria-labelledby="forbidden-title">
       <Card className="auth-card">
-        <h1 id="forbidden-title" className="card-title">Access denied (403)</h1>
+        <h1 id="forbidden-title" className="card-title">{FORBIDDEN_TITLE}</h1>
         <p className="card-sub-text">Your account does not have permission to view this page.</p>
         {role ? (
           <p className="muted" data-testid="forbidden-role">

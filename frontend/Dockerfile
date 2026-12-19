@@ -26,7 +26,10 @@ RUN npm run build
 
 FROM nginx:alpine
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# nginx config for the target: nginx.conf (Compose, proxies to http://backend:8080) or
+# nginx.cloudrun.conf (Cloud Run, proxies to the backend's Cloud Run URL)
+ARG NGINX_CONF=nginx.conf
+COPY ${NGINX_CONF} /etc/nginx/conf.d/default.conf
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 

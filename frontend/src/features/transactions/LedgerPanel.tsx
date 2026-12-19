@@ -203,7 +203,7 @@ export function LedgerPanel() {
       cell: (t) => (
         <span className="tx-merchant" title={merchantName(t)}>
           <button type="button" className="link-btn tx-name" onClick={() => setActive({ tx: t, tab: 'edit' })}>
-            {merchantName(t)}
+            <span>{merchantName(t)}</span>
           </button>
           <span className="tx-meta">
             {codeLabel(t.type)} · {sourceLabel(t.source)}

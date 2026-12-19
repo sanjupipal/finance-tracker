@@ -7,10 +7,6 @@
     overflow-wrap: anywhere;
   }
 
-  .data-table-card-head .tx-name {
-    max-width: 100%;
-  }
-
   .tx-name {
     text-align: left;
     min-height: var(--control-sm);
@@ -18,6 +14,20 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* In a phone card there is room for a second line (spec "Long names"). */
+  .data-table-card-head .tx-name {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .data-table-card-head .tx-name > span {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   @media (max-width: 767px) {

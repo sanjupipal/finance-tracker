@@ -84,7 +84,7 @@ const SECTION_COPY: Record<SettingsSectionKey, SectionCopy> = {
   },
   backup: {
     title: 'Backup & Data Management',
-    description: 'Manifested export, dry-run validation preview, restore & storage',
+    description: 'Data export, transaction restore & storage cleanup',
     keywords: ['backup', 'restore', 'export', 'import', 'storage', 'purge'],
   },
   diagnostics: {

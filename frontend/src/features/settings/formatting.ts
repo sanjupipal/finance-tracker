@@ -35,6 +35,16 @@ export function roleLabel(role: string): string {
   return Object.hasOwn(ROLE_LABELS, role) ? ROLE_LABELS[role] : humanize(role);
 }
 
+/** Plain words for the codes the server puts into a section's status summary. */
+export function readableSummary(summary: string): string {
+  return summary
+    .replace(/\bGmail: ([A-Z][A-Z_]*)\b/, (_match, code: string) =>
+      code === 'DISCONNECTED' ? 'Gmail: not connected' : `Gmail: ${humanize(code).toLowerCase()}`,
+    )
+    .replace('OAuth key MISSING', 'Gmail sign-in encryption not set up')
+    .replace('OAuth key SET', 'Gmail sign-in encryption set up');
+}
+
 /** `oauthKeyConfigured` -> "Oauth key configured". */
 export function keyLabel(key: string): string {
   return humanize(key.replace(/([a-z0-9])([A-Z])/g, '$1 $2'));

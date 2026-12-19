@@ -86,9 +86,14 @@ describe('Ledger row actions', () => {
 
     await clickButton(container, 'Split Categories');
     await clickButton(container, '+ Add Split');
+    await type(container.querySelector('[aria-label="Category for split 1"]'), CATEGORIES[0].id);
     await type(container.querySelector('[aria-label="Amount for split 1"]'), '400');
     expect(findButton(container, 'Save Splits')!.disabled).toBe(true);
     await type(container.querySelector('[aria-label="Amount for split 2"]'), '50');
+    // The amounts add up, but the server refuses a split with no category.
+    expect(findButton(container, 'Save Splits')!.disabled).toBe(true);
+    expect(hasText(container, 'Choose a category and enter an amount for every split.')).toBe(true);
+    await type(container.querySelector('[aria-label="Category for split 2"]'), CATEGORIES[0].id);
     await clickButton(container, 'Save Splits');
     await settle(backend);
     expect(sent(backend, 'PUT', '/api/v1/transactions/tx-1/splits')).toHaveLength(1);

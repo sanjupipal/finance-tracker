@@ -42,7 +42,8 @@ export function ProfileDisclosure({
       title="Account"
       className="profile-disclosure"
       buttonClassName="avatar-btn"
-      buttonLabel={`Account menu, ${user.name}`}
+      // The initials on the button are part of its name, so voice control can say what it sees.
+      buttonLabel={`Account menu, ${user.name}, ${initials(user.name)}`}
       trigger={
         <>
           <span className="avatar" aria-hidden="true">{initials(user.name)}</span>

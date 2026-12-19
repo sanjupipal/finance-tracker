@@ -11,22 +11,58 @@ import {
 } from '../../../services/api/settingsCenter';
 import { Button } from '../../../components/ui/Button';
 import { ConfirmDialog } from '../../../components/ui/Dialog';
+import { InlineAlert } from '../../../components/ui/Feedback';
 import { StatusPill } from '../../../components/ui/StatusPill';
 import { FormField, Input } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
 import { PermissionGuard } from '../../../security/PermissionGuard';
-import { humanize, keyLabel } from '../formatting';
+import { keyLabel } from '../formatting';
 
 interface Props {
   mode: 'backup' | 'diagnostics';
   onNotify: (msg: string, type?: 'success' | 'error') => void;
 }
 
-const BACKUP_MODULES = ['transactions', 'accounts', 'rules', 'budgets', 'goals', 'preferences'];
+/** Each choice names the export keys it asks for; the server ignores any other name. */
+const EXPORT_CHOICES = [
+  { id: 'transactions', label: 'Transactions, split lines and tags', keys: ['transactions', 'transaction_splits', 'tags', 'transaction_tags'] },
+  { id: 'accounts', label: 'Accounts', keys: ['accounts'] },
+  { id: 'credit_cards', label: 'Credit cards', keys: ['credit_cards'] },
+  { id: 'budgets', label: 'Budgets', keys: ['budgets'] },
+  { id: 'bills', label: 'Bills and subscriptions', keys: ['bills'] },
+  { id: 'goals', label: 'Goals', keys: ['goals'] },
+  { id: 'investments', label: 'Investments', keys: ['investments'] },
+  { id: 'merchant_rules', label: 'Merchant rules', keys: ['merchant_rules'] },
+  { id: 'persons', label: 'Household members', keys: ['persons'] },
+  { id: 'categories', label: 'Categories', keys: ['categories'] },
+];
+
+/** Export keys a restore reads past. Only `transactions` is ever written back. */
+const NOT_RESTORED_LABELS: Readonly<Record<string, string>> = {
+  transaction_splits: 'split lines',
+  tags: 'tags',
+  transaction_tags: 'tag links',
+  accounts: 'accounts',
+  credit_cards: 'credit cards',
+  budgets: 'budgets',
+  bills: 'bills',
+  goals: 'goals',
+  investments: 'investments',
+  merchant_rules: 'merchant rules',
+  persons: 'household members',
+  categories: 'categories',
+};
+
+function leftOut(payload: Record<string, unknown> | null): string[] {
+  return Object.entries(NOT_RESTORED_LABELS).flatMap(([key, label]) => {
+    const rows = payload?.[key];
+    return Array.isArray(rows) && rows.length > 0 ? [`${label} (${rows.length})`] : [];
+  });
+}
 
 export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
   const client = useQueryClient();
-  const [selectedModules, setSelectedModules] = useState<string[]>(BACKUP_MODULES);
+  const [selected, setSelected] = useState<string[]>(EXPORT_CHOICES.map((c) => c.id));
   const [restorePayload, setRestorePayload] = useState<Record<string, unknown> | null>(null);
   const [preview, setPreview] = useState<RestorePreview | null>(null);
   const [purgeDays, setPurgeDays] = useState(365);
@@ -45,16 +81,16 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
   });
 
   const exportMut = useMutation({
-    mutationFn: () => exportBackupWithManifest(selectedModules),
+    mutationFn: () => exportBackupWithManifest(EXPORT_CHOICES.filter((c) => selected.includes(c.id)).flatMap((c) => c.keys)),
     onSuccess: (data) => {
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `finance-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `finance-tracker-export-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      onNotify('Backup downloaded. Sign-in tokens and PDF passwords are not included.');
+      onNotify('Export downloaded. It is not a full backup: only transactions can be restored from it.');
     },
     onError: (e: Error) => onNotify(e.message, 'error'),
   });
@@ -72,7 +108,7 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
       setRestorePayload(null);
       setPreview(null);
       await client.invalidateQueries();
-      onNotify(`Restore complete: ${res.imported} imported, ${res.skipped} skipped.`);
+      onNotify(`Restore complete: ${res.imported} transaction(s) added, ${res.skipped} skipped.`);
     },
     onError: (e: Error) => {
       setConfirmRestore(false);
@@ -140,35 +176,61 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
   }
 
   const storage = storageQuery.data || {};
+  const ignored = leftOut(restorePayload);
   return (
     <div className="stack-md">
       <SectionCard
-        title="Export a backup"
-        subtitle="A checksummed JSON file of the parts you select. Sign-in tokens and PDF passwords are never exported."
+        title="Export data"
+        subtitle="A checksummed JSON copy of the records you select. It is not a full backup: restoring it adds back transactions only."
       >
         <div className="inline-actions settings-card-head">
-          {BACKUP_MODULES.map((m) => (
-            <label key={m} className="chip-check">
+          {EXPORT_CHOICES.map((choice) => (
+            <label key={choice.id} className="chip-check">
               <input
                 type="checkbox"
-                checked={selectedModules.includes(m)}
-                onChange={(e) => setSelectedModules((prev) =>
-                  e.target.checked ? [...prev, m] : prev.filter((x) => x !== m),
+                checked={selected.includes(choice.id)}
+                onChange={(e) => setSelected((prev) =>
+                  e.target.checked ? [...prev, choice.id] : prev.filter((x) => x !== choice.id),
                 )}
               />
-              <span>{humanize(m)}</span>
+              <span>{choice.label}</span>
             </label>
           ))}
         </div>
-        <Button onClick={() => exportMut.mutate()} disabled={selectedModules.length === 0 || exportMut.isPending}>
-          {exportMut.isPending ? 'Preparing...' : 'Download backup'}
+        <div className="stack-sm settings-card-head">
+          <p className="settings-note">
+            <strong>Never in the file:</strong> preferences and notification settings, sign-in accounts and passwords,
+            the Gmail connection, PDF passwords, statement files and email evidence, import history, assistant chats and
+            security logs.
+          </p>
+          <p className="settings-note muted">
+            Categories, tags and merchant rules are shared lists. Everything else covers only records owned by your
+            account.
+          </p>
+          {selected.length > 0 && !selected.includes('transactions') ? (
+            <InlineAlert variant="warning">
+              A file without transactions cannot be restored. It is only a copy for reference.
+            </InlineAlert>
+          ) : null}
+        </div>
+        <Button onClick={() => exportMut.mutate()} disabled={selected.length === 0 || exportMut.isPending}>
+          {exportMut.isPending ? 'Preparing...' : 'Download export'}
         </Button>
       </SectionCard>
 
       <SectionCard
-        title="Restore a backup"
-        subtitle="Choose a backup file. It is checked and previewed before anything changes."
+        title="Restore transactions"
+        subtitle="Adds transactions from an export file. The file is checked and previewed before anything changes."
       >
+        <div className="stack-sm settings-card-head">
+          <p className="settings-note">
+            <strong>Only transactions are restored.</strong> Accounts, cards, budgets, bills, goals, investments, merchant
+            rules, members, categories, split lines and tags in the file are not.
+          </p>
+          <p className="settings-note muted">
+            Transactions already in the ledger are skipped, as are any whose category, member or account no longer exists.
+          </p>
+        </div>
         <div className="inline-actions">
           <input
             className="field"
@@ -188,8 +250,9 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
               />
             </div>
             <div className="muted">
-              Total: {preview.transactionsTotal} · Ready to import: {preview.transactionsReadyToImport} · Existing/Duplicate: {preview.duplicateOrExisting} · Invalid: {preview.invalidRows}
+              Transactions in file: {preview.transactionsTotal} · Not yet in the ledger: {preview.transactionsReadyToImport} · Already there: {preview.duplicateOrExisting} · Invalid: {preview.invalidRows}
             </div>
+            {ignored.length > 0 ? <div className="muted">In the file but not restored: {ignored.join(', ')}.</div> : null}
             {preview.errors?.length ? (
               <div className="field-error">
                 Errors: {preview.errors.join(' | ')}
@@ -198,7 +261,7 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
             <PermissionGuard permission="backup.manage">
               <div className="inline-actions settings-actions">
                 <Button disabled={!preview.valid || restoreMut.isPending} onClick={() => setConfirmRestore(true)}>
-                  Restore data
+                  Restore transactions
                 </Button>
               </div>
             </PermissionGuard>
@@ -242,9 +305,9 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
 
       {confirmRestore ? (
         <ConfirmDialog
-          title="Apply validated backup restore?"
-          description="Adds the previewed records. Existing records are skipped, and if anything fails nothing is changed."
-          confirmLabel="Restore Data"
+          title="Restore transactions only?"
+          description={`Adds up to ${preview?.transactionsReadyToImport ?? 0} transaction(s) from this file. Accounts, budgets, goals, other records, split lines and tags are not restored. If anything fails, nothing is changed.`}
+          confirmLabel="Restore transactions"
           onConfirm={() => restoreMut.mutate()}
           onCancel={() => setConfirmRestore(false)}
         />

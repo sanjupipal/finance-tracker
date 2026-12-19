@@ -62,7 +62,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
         {accounts.length === 0 ? (
           <EmptyState message="No accounts configured. Add accounts under Accounts & net worth first." />
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap table-stack">
             <table className="table">
               <thead>
                 <tr>
@@ -80,7 +80,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                       <div className="strong">{a.displayName || a.name}</div>
                       <div className="muted">{a.institution} · {humanize(a.accountType)}</div>
                     </td>
-                    <td>
+                    <td data-label="Group">
                       <select
                         className="field"
                         aria-label={`Group for ${a.displayName || a.name}`}
@@ -93,7 +93,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                         <option value="CASH">Cash</option>
                       </select>
                     </td>
-                    <td>
+                    <td data-label="Default Category">
                       <select
                         className="field"
                         aria-label={`Default category for ${a.displayName || a.name}`}
@@ -106,7 +106,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                         ))}
                       </select>
                     </td>
-                    <td>
+                    <td data-label="Sync Mode">
                       <select
                         className="field"
                         aria-label={`Sync mode for ${a.displayName || a.name}`}
@@ -118,7 +118,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                         <option value="PAUSED">Paused</option>
                       </select>
                     </td>
-                    <td>
+                    <td data-label="Scope Flags">
                       <div className="inline-actions">
                         <label className="chip-check">
                           <input
@@ -161,7 +161,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
         {cards.length === 0 ? (
           <EmptyState message="No credit cards configured. Add them on the Credit Cards page." />
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap table-stack">
             <table className="table">
               <thead>
                 <tr>
@@ -179,7 +179,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                       <div className="strong">{c.cardName}</div>
                       <div className="muted">{c.bankName} · ••{c.last4} <Badge>{c.cardNetwork}</Badge></div>
                     </td>
-                    <td>
+                    <td data-label="Cycle Day">
                       <input
                         className="field settings-day-input"
                         type="number"
@@ -194,7 +194,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                         }}
                       />
                     </td>
-                    <td>
+                    <td data-label="Due Day">
                       <input
                         className="field settings-day-input"
                         type="number"
@@ -209,7 +209,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                         }}
                       />
                     </td>
-                    <td>
+                    <td data-label="Utilization Warn %">
                       <input
                         className="field settings-day-input"
                         type="number"
@@ -224,7 +224,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                         }}
                       />
                     </td>
-                    <td>
+                    <td data-label="Payment Account">
                       <select
                         className="field"
                         aria-label={`Payment account for ${c.cardName}`}

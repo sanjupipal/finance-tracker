@@ -200,7 +200,7 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
           <BankPasswordsCard persons={persons} onNotify={onNotify} />
         </PermissionGuard>
 
-        <SectionCard title="Connector Registry" subtitle="Honest connector availability — unimplemented integrations cannot be toggled as connected">
+        <SectionCard title="Connector Registry" subtitle="Which ways of bringing in data are available now">
           <div className="grid-3">
             {[
               { name: 'Gmail Financial Sync', status: mb?.connected ? 'CONNECTED' : 'AVAILABLE', note: 'Google Workspace OAuth + PDF attachment ingestion' },
@@ -226,7 +226,7 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
     <div className="stack-md">
       <SectionCard
         title="Security, Privacy & Retention Controls"
-        subtitle="Encryption keys remain server-side only (APP_TOKEN_ENCRYPTION_KEY / APP_DOCUMENT_PASSWORD_KEY)."
+        subtitle="Encryption keys stay on the server and are never sent to your browser."
       >
         <div className="form-grid">
           <FormField label="Email Evidence Retention (days)">
@@ -305,7 +305,7 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
         {events.length === 0 ? (
           <p className="muted">No security audit events recorded yet.</p>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap table-stack">
             <table className="table">
               <thead>
                 <tr>
@@ -319,13 +319,13 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
               <tbody>
                 {events.slice(0, 15).map((ev) => (
                   <tr key={ev.id}>
-                    <td className="muted">{formatTimestamp(ev.createdAt)}</td>
-                    <td className="strong">{humanize(ev.eventType)}</td>
-                    <td>{humanize(ev.resourceType)}</td>
-                    <td>
+                    <td data-label="Time" className="muted">{formatTimestamp(ev.createdAt)}</td>
+                    <td data-label="Event" className="strong">{humanize(ev.eventType)}</td>
+                    <td data-label="Resource">{humanize(ev.resourceType)}</td>
+                    <td data-label="Outcome">
                       <StatusPill status={ev.outcome} />
                     </td>
-                    <td className="muted">{ev.details}</td>
+                    <td data-label="Details" className="muted">{ev.details}</td>
                   </tr>
                 ))}
               </tbody>

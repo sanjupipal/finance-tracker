@@ -64,7 +64,7 @@
     min-height: 56px;
   }
 
-  .brand > span:last-child {
+  .brand-text {
     min-width: 0;
   }
 

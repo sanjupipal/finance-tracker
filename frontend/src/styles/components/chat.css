@@ -64,6 +64,12 @@
     word-break: break-word;
   }
 
+  .chat-scope {
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+    margin-bottom: var(--space-1);
+  }
+
   .chat-message.user {
     align-self: flex-end;
     background: var(--primary);

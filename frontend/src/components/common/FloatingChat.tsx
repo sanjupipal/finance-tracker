@@ -145,9 +145,7 @@ export function FloatingChat() {
             {messages.map((message) => (
               <div key={message.id} className={`chat-message ${message.sender}`}>
                 {message.appliedScope ? (
-                  <div className="muted" style={{ fontSize: '10px', marginBottom: '4px' }}>
-                    {message.routeType} · {message.appliedScope.periodLabel}
-                  </div>
+                  <div className="muted chat-scope">{message.appliedScope.periodLabel}</div>
                 ) : null}
                 <div>{message.text}</div>
                 {message.metrics && message.metrics.length > 0 ? (

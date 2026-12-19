@@ -308,7 +308,16 @@ Tests: the full backend gate above, plus the frontend gate if DTO types change.
 * **Dependencies:** Phase 8 (and any approved Phase 0 items deployed to the capture stack).
 * **Acceptance:** all gates PASS. Every before-defect in PRODUCT_UX_AUDIT Part 2 is either verified fixed or listed
   with a reason.
-* **Test results:** _(empty until run)_
+* **Test results (2026-12-19, qa-engineer; throwaway backend 8180 + Vite 5199; detail in `QA_RESULTS.md`):**
+  * **Overall: FAIL** (gates pass; open defects below).
+  * Gates: `npm run lint` PASS. `npm test` PASS 626/626 (36 files). `npm run build` PASS, largest chunk 406 kB.
+    Backend `clean test checkstyleMain checkstyleTest` PASS 253/253. `npm run test:e2e` PASS 14/14.
+  * Functional: 136 PASS, 2 FAIL of 138 (demo Gmail "Retry failed" 422; backup export omits modules).
+  * Open: High, backup export omits much of the data and restore writes only transactions (older than this phase).
+    Medium, axe serious `label-content-name-mismatch`; Settings tables off screen at 390. 15 Low or Low/Medium items.
+  * After-captures: 145 files in `screenshots/after/`, 123 paired with `before/`.
+  * BLOCKED: real Gmail OAuth, sync and retry. NOT TESTED: screen reader, native iOS picker, CSP, design-lead visual
+    sign-off.
 
 ## Phase 10 — Final production-readiness audit
 

@@ -229,19 +229,25 @@
   }
 
   /* Metrics and net worth */
-  /* One column where two could not hold a crore figure. */
+  /* Income and Spending share a row and fill it; one per row where a crore figure needs the width.
+     Flex, not `auto-fit`: the full-width Net worth card would keep empty grid tracks beside them. */
   .dash-metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-3);
+  }
+
+  .dash-metrics > * {
+    flex: 1 1 10rem;
+    min-width: 0;
   }
 
   .dash-metrics .metric-value {
     overflow-wrap: anywhere;
   }
 
-  .dash-networth {
-    grid-column: 1 / -1;
+  .dash-metrics > .dash-networth {
+    flex-basis: 100%;
   }
 
   .nw-rows {

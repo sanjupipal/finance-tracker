@@ -226,6 +226,7 @@ export function TransactionDrawer({
 
   const splitSum = splitRows.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
   const splitRemaining = Number((tx.amount - splitSum).toFixed(2));
+  const splitIncomplete = splitRows.some((r) => !r.categoryId || !(Number(r.amount) >= 0.01));
   const setRow = (index: number, patch: Partial<(typeof splitRows)[number]>) =>
     setSplitRows(splitRows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
 
@@ -324,11 +325,14 @@ export function TransactionDrawer({
               {Math.abs(splitRemaining) > 0.01 ? (
                 <InlineAlert variant="warning">The splits must add up to the parent total before you can save.</InlineAlert>
               ) : null}
+              {splitIncomplete ? (
+                <InlineAlert variant="warning">Choose a category and enter an amount for every split.</InlineAlert>
+              ) : null}
               <div className="inline-actions">
                 <Button variant="secondary" onClick={() => setSplitRows([...splitRows, { categoryId: '', amount: '0', notes: '' }])}>
                   + Add Split
                 </Button>
-                <Button onClick={() => splitMut.mutate()} disabled={Math.abs(splitRemaining) > 0.01 || splitMut.isPending}>
+                <Button onClick={() => splitMut.mutate()} disabled={splitIncomplete || Math.abs(splitRemaining) > 0.01 || splitMut.isPending}>
                   Save Splits
                 </Button>
               </div>

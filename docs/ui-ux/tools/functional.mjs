@@ -13,7 +13,7 @@ const only = process.argv.slice(2);
 const results = [];
 const problems = [];
 
-export const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
+const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
 const browser = await chromium.launch({ channel: 'chrome' });
 
 async function session(email, password, opts = {}) {
@@ -82,8 +82,9 @@ async function check(section, id, fn) {
   console.log(r.status, section, id, r.note ? `:: ${r.note}` : '', r.problems.length ? `{${[...new Set(r.problems)].join('; ')}}` : '');
 }
 
-const shared = { session, go, call, ok, assert, dialog, confirm, row, menu, toast, check, FIX, BASE, readFileSync, problems, setCurrent: (p) => { current = p; } };
-for (const name of ['transactions', 'import', 'planning', 'wealth', 'settings', 'access']) {
+const shared = { session, go, call, ok, assert, dialog, confirm, row, menu, toast, check, FIX, BASE, readFileSync, writeFileSync, problems, setCurrent: (p) => { current = p; } };
+// `states` builds its own data and runs only when named.
+for (const name of only.includes('states') ? ['states'] : ['transactions', 'import', 'planning', 'wealth', 'settings', 'access', 'shell']) {
   if (only.length && !only.includes(name)) continue;
   const module = await import(`./functional/${name}.mjs`);
   try {

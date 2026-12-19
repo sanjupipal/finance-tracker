@@ -141,7 +141,7 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
       <div className="stack-md">
         <SectionCard
           title="Budget & Financial Planning Rules"
-          subtitle="Budget allocations drive BudgetService targets without altering real account balances."
+          subtitle="These allocations set your budget targets. They do not change any account balance."
           right={<Link className="btn btn-ghost btn-sm" to="/planning?tab=budgets">Open Budget →</Link>}
         >
           <div className="form-grid">

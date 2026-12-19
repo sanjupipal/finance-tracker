@@ -4,7 +4,6 @@ import { useAssistant } from '../../context/AssistantContext';
 import { useAuthorization } from '../../security/useAuthorization';
 import { PlusIcon } from '../ui/icons';
 import { PHONE_QUERY, useMediaQuery } from '../ui/useMediaQuery';
-import { APP_NAME } from './pageName';
 import { PrimaryNav } from './PrimaryNav';
 import { ProfileDisclosure } from './ProfileDisclosure';
 
@@ -37,14 +36,16 @@ export function AppHeader() {
   return (
     <header className="app-header">
       <div className="app-header-inner">
-        <Link to="/" className="brand" aria-label={`${APP_NAME}, Dashboard`}>
+        <Link to="/" className="brand">
           <span className="brand-mark" aria-hidden="true">₹</span>
-          <span>
+          <span className="brand-text">
             <span className="brand-name">
               FinanceTracker<span>.AI</span>
             </span>
             {subtitle ? <span className="brand-sub">Household finance</span> : null}
           </span>
+          {/* The name keeps the words on screen and adds where the link goes (WCAG 2.5.3). */}
+          <span className="sr-only">, Dashboard</span>
         </Link>
         <PrimaryNav phone={phone} moreOpen={menu === 'more'} onMoreOpenChange={setMore} />
         <div className="header-actions">

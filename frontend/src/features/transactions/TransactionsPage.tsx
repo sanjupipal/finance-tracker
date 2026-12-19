@@ -43,9 +43,9 @@ export function TransactionsPage({ defaultTab }: { defaultTab?: TxTab }) {
 
   const allTabs = useMemo<TabDescriptor<TxTab>[]>(
     () => [
-      { id: 'ledger', label: 'All Transactions' },
-      { id: 'review', label: 'Needs Review & Duplicates', badge: queueCount },
-      { id: 'sources', label: 'Import & Sources' },
+      { id: 'ledger', label: 'Transactions' },
+      { id: 'review', label: 'Review', badge: queueCount },
+      { id: 'sources', label: 'Import & sources' },
     ],
     [queueCount],
   );

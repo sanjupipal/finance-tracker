@@ -237,7 +237,7 @@ export function HouseholdMembersSection({ onNotify }: Props) {
         {members.length === 0 ? (
           <EmptyState message="No household members found. Add one above." />
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap table-stack">
             <table className="table">
               <thead>
                 <tr>
@@ -259,14 +259,14 @@ export function HouseholdMembersSection({ onNotify }: Props) {
                       </div>
                       <div className="muted">{humanize(m.relationship || 'MEMBER')} · {humanize(m.incomeType)}</div>
                     </td>
-                    <td>
+                    <td data-label="Income Config">
                       {formatINR(m.monthlyIncome)} <span className="muted">({humanize(m.incomeFrequency)})</span>
                     </td>
-                    <td className="strong tabular">{formatINR(m.normalizedMonthlyIncome)}</td>
-                    <td className="muted">
+                    <td data-label="Normalized / Mo" className="strong tabular">{formatINR(m.normalizedMonthlyIncome)}</td>
+                    <td data-label="Linked Records" className="muted">
                       {m.linkedTransactionCount} txns · {m.linkedAccountCount} accts
                     </td>
-                    <td>
+                    <td data-label="Data Quality">
                       {m.qualityWarnings?.length ? (
                         m.qualityWarnings.map((w, idx) => (
                           <div key={idx} className="settings-warning">

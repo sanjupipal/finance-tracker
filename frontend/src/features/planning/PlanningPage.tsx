@@ -10,12 +10,12 @@ import { GoalsPanel } from './GoalsPanel';
 type PlanTab = 'budgets' | 'bills' | 'goals';
 
 const ALL_TABS: TabDescriptor<PlanTab>[] = [
-  { id: 'budgets', label: 'Monthly Budgets' },
-  { id: 'bills', label: 'Bills & Recurring' },
-  { id: 'goals', label: 'Savings Goals' },
+  { id: 'budgets', label: 'Budget' },
+  { id: 'bills', label: 'Bills & subscriptions' },
+  { id: 'goals', label: 'Goals' },
 ];
 
-/** The `h1` follows the open tab and matches the navigation label. */
+/** The `h1` follows the open tab; tab, heading and navigation label are the same words. */
 const HEADINGS: Record<PlanTab, { title: string; description: string }> = {
   budgets: { title: 'Budget', description: 'Monthly limits by category against what has been spent.' },
   bills: { title: 'Bills & subscriptions', description: 'What is due next, and the payments that repeat.' },

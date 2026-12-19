@@ -236,7 +236,7 @@ function PaymentLine({
         <Button
           variant="secondary"
           aria-label={
-            match ? `Confirm Match for ${row.name}, ${money}` : `Mark ${row.name}, ${money}, as paid`
+            match ? `Confirm Match for ${row.name}, ${money}` : `Mark paid: ${row.name}, ${money}`
           }
           onClick={() => onPayBill(bill)}
         >
