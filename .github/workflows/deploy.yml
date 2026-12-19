@@ -1,5 +1,5 @@
 # Continuous deployment: every push to the `deploy` branch runs the full
-# test gates, then ships backend + worker (Cloud Run) and frontend (Firebase Hosting).
+# test gates, then ships backend (Cloud Run) and frontend (Firebase Hosting).
 # Auth is keyless (Workload Identity Federation). No JSON keys are stored in GitHub.
 
 name: deploy
@@ -22,7 +22,6 @@ env:
   GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
   GCP_ARTIFACT_REPOSITORY: ${{ vars.GCP_ARTIFACT_REPOSITORY || 'finance-tracker-docker' }}
   BACKEND_SERVICE: finance-tracker-backend
-  WORKER_SERVICE: finance-tracker-worker
 
 jobs:
   test:
@@ -76,13 +75,6 @@ jobs:
           docker build -t "$IMAGE" -f Backend/Dockerfile Backend
           docker push "$IMAGE"
 
-      - name: Build and push worker
-        # Context is Backend/ because worker.Dockerfile copies the Gradle project from its context.
-        run: |
-          IMAGE="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GCP_ARTIFACT_REPOSITORY}/worker:${GITHUB_SHA}"
-          docker build -t "$IMAGE" -f Backend/deployment/docker/worker.Dockerfile Backend
-          docker push "$IMAGE"
-
   deploy-backend:
     name: Deploy backend (Cloud Run)
     needs: build-push
@@ -115,38 +107,6 @@ jobs:
             echo "Attempt $i failed, retrying in 10s..."; sleep 10
           done
           echo "Backend health check failed"; exit 1
-
-  deploy-worker:
-    name: Deploy worker (Cloud Run)
-    needs: build-push
-    runs-on: ubuntu-latest
-    steps:
-      - uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
-
-      - uses: google-github-actions/setup-gcloud@v2
-
-      # Same runtime identity, Cloud SQL connection and DB secret as the backend.
-      # Flyway is off: the backend owns schema migrations.
-      - name: Deploy revision
-        env:
-          DB_INSTANCE: ${{ vars.GCP_DATABASE_INSTANCE || 'finance-pg' }}
-          DB_NAME: finance_tracker
-          DB_USER: finance_app
-          DB_PASSWORD_SECRET: finance-db-password
-        run: |
-          CONN="${GCP_PROJECT_ID}:${GCP_REGION}:${DB_INSTANCE}"
-          gcloud run deploy "$WORKER_SERVICE" \
-            --image "${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GCP_ARTIFACT_REPOSITORY}/worker:${GITHUB_SHA}" \
-            --region "$GCP_REGION" \
-            --project "$GCP_PROJECT_ID" \
-            --service-account "finance-backend-runner@${GCP_PROJECT_ID}.iam.gserviceaccount.com" \
-            --add-cloudsql-instances "$CONN" \
-            --set-env-vars "SPRING_PROFILES_ACTIVE=prod,SPRING_FLYWAY_ENABLED=false,SPRING_DATASOURCE_URL=jdbc:postgresql:///${DB_NAME}?cloudSqlInstance=${CONN}&socketFactory=com.google.cloud.sql.postgres.SocketFactory&cloudSqlRefreshStrategy=lazy,SPRING_DATASOURCE_USERNAME=${DB_USER}" \
-            --set-secrets "SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD_SECRET}:latest" \
-            --quiet
 
   deploy-frontend:
     name: Deploy frontend (Firebase Hosting)
