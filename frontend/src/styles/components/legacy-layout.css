@@ -62,6 +62,15 @@
     gap: var(--grid-gap);
   }
 
+  /* Two or three tiles fill the row instead of leaving empty cells. */
+  .stat-grid:has(> :last-child:nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-grid:has(> :last-child:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .grid-2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -140,6 +149,14 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .stat-grid:has(> :last-child:nth-child(3)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .stat-grid:has(> :last-child:nth-child(3)) > :last-child {
+      grid-column: 1 / -1;
+    }
+
     .two-col {
       grid-template-columns: 1fr;
     }
@@ -147,6 +164,8 @@
 
   @media (max-width: 520px) {
     .stat-grid,
+    .stat-grid:has(> :last-child:nth-child(2)),
+    .stat-grid:has(> :last-child:nth-child(3)),
     .grid-2,
     .grid-3,
     .grid-4,

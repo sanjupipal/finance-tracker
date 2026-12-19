@@ -34,6 +34,7 @@ import { DateText } from '../../components/ui/DateText';
 import { ConfirmDialog } from '../../components/ui/Dialog';
 import { EmptyState, ErrorState, InlineAlert, LoadingState, WidgetError } from '../../components/ui/Feedback';
 import { Input, Select } from '../../components/ui/Form';
+import { ChevronDownIcon } from '../../components/ui/icons';
 import { Badge, StatusPill } from '../../components/ui/StatusPill';
 import { Toast } from '../../components/ui/Toast';
 import { useToast } from '../../hooks';
@@ -230,7 +231,7 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
     { id: 'total', header: 'Total', align: 'end', cell: (b) => b.totalMessages },
     { id: 'confirmed', header: 'Confirmed', align: 'end', cell: (b) => b.successfulMessages },
     { id: 'review', header: 'Review', align: 'end', cell: (b) => b.reviewMessages },
-    { id: 'rules', header: 'Rules +', align: 'end', cell: (b) => b.rulesCreated },
+    { id: 'rules', header: 'New rules', align: 'end', cell: (b) => b.rulesCreated },
     { id: 'status', header: 'Status', cell: (b) => <StatusPill status={b.status} label={codeLabel(b.status)} /> },
   ];
 
@@ -277,7 +278,7 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
       {connectedParam === 'true' ? (
         <InlineAlert
           variant="success"
-          action={<Button onClick={() => syncGmail.mutate({ connectionId: undefined })}>Sync Gmail Now</Button>}
+          action={<Button onClick={() => syncGmail.mutate({ connectionId: undefined })}>Sync Gmail now</Button>}
         >
           Gmail authorization succeeded.
         </InlineAlert>
@@ -288,10 +289,10 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
       {result ? (
         <Card className="stack-md">
           <div className="flex-between">
-            <h2 className="card-title">Latest Import Summary</h2>
+            <h2 className="card-title">Latest import</h2>
             {(result.review > 0 || result.duplicates > 0) ? (
               <Button onClick={onOpenReview}>
-                Review {result.review + result.duplicates} Item(s) →
+                {result.review + result.duplicates === 1 ? 'Review 1 item' : `Review ${result.review + result.duplicates} items`}
               </Button>
             ) : null}
           </div>
@@ -299,15 +300,15 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
             {[
               ['Total', result.total],
               ['Confirmed', result.confirmed],
-              ['Needs Review', result.review],
+              ['Needs review', result.review],
               ['Duplicates', result.duplicates],
               ['Ignored', result.ignored],
               ['Failed', result.failed],
-              ['Accounts +', result.accountsCreated || 0],
-              ['Rules +', result.rulesCreated || 0],
+              ['New accounts', result.accountsCreated || 0],
+              ['New rules', result.rulesCreated || 0],
             ].map(([label, val]) => (
               <div key={String(label)} className="card-sub">
-                <dt className="eyebrow">{label}</dt>
+                <dt className="metric-label">{label}</dt>
                 <dd>{val}</dd>
               </div>
             ))}
@@ -319,9 +320,9 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
 
       <Card className="stack-md">
         <div className="flex-between">
-          <h2 className="card-title">Paste SMS / Wallet Alerts</h2>
+          <h2 className="card-title">Paste SMS or wallet alerts</h2>
           <Button variant="secondary" onClick={() => resync.mutate()} disabled={resync.isPending}>
-            {resync.isPending ? 'Resyncing...' : 'Reprocess Raw Messages'}
+            {resync.isPending ? 'Reprocessing...' : 'Reprocess saved messages'}
           </Button>
         </div>
         <form
@@ -335,12 +336,12 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
             className="field textarea"
             rows={5}
             aria-label="Messages to import"
-            placeholder="Paste bank, UPI, or credit card SMS alerts here (one per line)..."
+            placeholder="One bank, UPI or card alert per line"
             {...pasteForm.register('messages')}
           />
           <div className="inline-actions">
             <Button type="submit" disabled={paste.isPending}>
-              {paste.isPending ? 'Importing...' : 'Import Pasted Messages'}
+              {paste.isPending ? 'Importing...' : 'Import messages'}
             </Button>
             {isIOS ? <Button variant="secondary" onClick={handleIOSPicker}>Import from iOS Files</Button> : null}
           </div>
@@ -350,7 +351,7 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
       <Card className="stack-md">
         <div className="flex-between">
           <div>
-            <h2 className="card-title">Gmail Mailbox</h2>
+            <h2 className="card-title">Gmail mailbox</h2>
             <p className="muted">
               Read-only access. Sign-in tokens are stored encrypted; one-time codes and personal email are ignored.
             </p>
@@ -359,8 +360,8 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
         </div>
         {statusQuery.isError ? <WidgetError what="the mailbox status" onRetry={() => statusQuery.refetch()} /> : null}
         <div className="inline-form">
-          <Select aria-label="Household Member" value={selectedPersonId} onChange={(e) => setSelectedPersonId(e.target.value)}>
-            <option value="">All / Household Default</option>
+          <Select aria-label="Household member" value={selectedPersonId} onChange={(e) => setSelectedPersonId(e.target.value)}>
+            <option value="">Household default</option>
             {persons.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
           <Button onClick={() => connectOAuth.mutate()} disabled={connectOAuth.isPending}>
@@ -368,15 +369,15 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
           </Button>
           {DEMO_AVAILABLE ? (
             <Button variant="secondary" aria-expanded={showDemo} onClick={() => setShowDemo((v) => !v)}>
-              {showDemo ? 'Hide Demo Option' : 'Demo Mailbox (Local Testing)'}
+              {showDemo ? 'Hide demo mailbox' : 'Try a demo mailbox'}
             </Button>
           ) : null}
         </div>
         {DEMO_AVAILABLE && showDemo ? (
           <div className="inline-form">
-            <Input type="email" value={demoEmail} onChange={(e) => setDemoEmail(e.target.value)} aria-label="Demo Mailbox Email" />
+            <Input type="email" value={demoEmail} onChange={(e) => setDemoEmail(e.target.value)} aria-label="Demo mailbox email" />
             <Button variant="secondary" onClick={() => demoConnect.mutate()} disabled={demoConnect.isPending}>
-              {demoConnect.isPending ? 'Connecting...' : 'Enable Demo Mailbox'}
+              {demoConnect.isPending ? 'Connecting...' : 'Enable demo mailbox'}
             </Button>
           </div>
         ) : null}
@@ -401,7 +402,7 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
                       onClick={() => syncGmail.mutate({ connectionId: conn.id })}
                       disabled={syncGmail.isPending || conn.syncPaused}
                     >
-                      Sync Now
+                      Sync now
                     </Button>
                   )}
                   <ActionMenu
@@ -419,7 +420,7 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
       </Card>
 
       <Card className="stack-md">
-        <h2 className="card-title">Recent Import Batches</h2>
+        <h2 className="card-title">Recent imports</h2>
         <div className="table-scroll">
           <DataTable
             rows={batches}
@@ -434,21 +435,24 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
       </Card>
 
       <details className="advanced-panel">
-        <summary>Advanced: sync telemetry and indexed documents</summary>
+        <summary>
+          <ChevronDownIcon />
+          Sync details and indexed documents
+        </summary>
         <div className="stack-lg">
           <Card className="stack-md">
-            <h2 className="card-title">Message Sync Telemetry</h2>
+            <h2 className="card-title">Message sync</h2>
             {syncStats ? (
               <dl className="import-grid tabular stat-grid">
-                <div className="card-sub"><dt className="eyebrow">Raw Messages</dt><dd>{syncStats.totalRawMessages}</dd></div>
-                <div className="card-sub"><dt className="eyebrow">Confirmed</dt><dd>{syncStats.confirmedTransactions}</dd></div>
-                <div className="card-sub"><dt className="eyebrow">Pending Review</dt><dd>{syncStats.reviewTransactions}</dd></div>
-                <div className="card-sub"><dt className="eyebrow">Last Sync</dt><dd>{formatDateTime(syncStats.lastSyncTime)}</dd></div>
+                <div className="card-sub"><dt className="metric-label">Raw messages</dt><dd>{syncStats.totalRawMessages}</dd></div>
+                <div className="card-sub"><dt className="metric-label">Confirmed</dt><dd>{syncStats.confirmedTransactions}</dd></div>
+                <div className="card-sub"><dt className="metric-label">Pending review</dt><dd>{syncStats.reviewTransactions}</dd></div>
+                <div className="card-sub"><dt className="metric-label">Last sync</dt><dd>{formatDateTime(syncStats.lastSyncTime)}</dd></div>
               </dl>
             ) : syncStatsQuery.isError ? (
-              <WidgetError what="sync telemetry" onRetry={() => syncStatsQuery.refetch()} />
+              <WidgetError what="sync details" onRetry={() => syncStatsQuery.refetch()} />
             ) : (
-              <EmptyState message="No sync telemetry available." />
+              <EmptyState message="No sync details yet." />
             )}
             {connections.filter((c) => c.historyId).map((c, idx) => (
               <p key={c.id || idx} className="muted">
@@ -464,7 +468,7 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
           />
 
           <Card className="stack-md">
-            <h2 className="card-title">Indexed Source Documents ({(docsQuery.data || []).length})</h2>
+            <h2 className="card-title">Indexed documents ({(docsQuery.data || []).length})</h2>
             <div className="table-scroll">
               <DataTable
                 rows={docs}
@@ -495,7 +499,7 @@ export function SourcesPanel({ onOpenReview }: { onOpenReview: () => void }) {
           variant="danger"
           title={`Disconnect and purge ${purgeTarget.providerAccountId || 'this mailbox'}?`}
           description="Deletes its indexed source documents and search data. Confirmed transactions remain."
-          confirmLabel="Disconnect & Purge"
+          confirmLabel="Disconnect and purge"
           pending={disconnectMut.isPending}
           onCancel={() => setPurgeTarget(null)}
           onConfirm={() => disconnectMut.mutate({ connectionId: purgeTarget.id, purgeData: true })}

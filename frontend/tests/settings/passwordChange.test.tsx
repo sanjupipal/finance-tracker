@@ -35,22 +35,22 @@ beforeEach(() => {
 });
 
 const PATH = '/api/v1/me/password/change';
-const SUBMIT = 'Change Password';
+const SUBMIT = 'Change password';
 const submitButton = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.trim() === SUBMIT || b.textContent?.trim() === 'Changing...') as HTMLButtonElement;
 
 async function openSecurity(options: MeBackendOptions = {}) {
   const fake = installMeBackend(options);
   const mounted = await renderApp('/settings?section=security');
-  await waitFor(() => hasText(mounted.container, 'Recent Security Activity') && mounted.container.querySelector('tbody'), 'security section');
+  await waitFor(() => hasText(mounted.container, 'Recent security activity') && mounted.container.querySelector('tbody'), 'security section');
   await settle(fake.backend);
   return { ...fake, mounted };
 }
 
 async function fill(container: HTMLElement, current: string, next: string, confirm: string = next) {
-  await typeInto(field(container, 'Current Password'), current);
-  await typeInto(field(container, 'New Password'), next);
-  await typeInto(field(container, 'Confirm New Password'), confirm);
+  await typeInto(field(container, 'Current password'), current);
+  await typeInto(field(container, 'New password'), next);
+  await typeInto(field(container, 'Confirm new password'), confirm);
 }
 
 const fieldErrors = (container: HTMLElement) =>
@@ -125,9 +125,9 @@ describe('Password change: success', () => {
     // Passwords never travel in a URL.
     expect(backend.requests.some((r) => r.search.includes(NEW_PASSWORD) || r.pathname.includes(NEW_PASSWORD))).toBe(false);
 
-    expect(field(mounted.container, 'Current Password').value).toBe('');
-    expect(field(mounted.container, 'New Password').value).toBe('');
-    expect(field(mounted.container, 'Confirm New Password').value).toBe('');
+    expect(field(mounted.container, 'Current password').value).toBe('');
+    expect(field(mounted.container, 'New password').value).toBe('');
+    expect(field(mounted.container, 'Confirm new password').value).toBe('');
     expect(submitButton(mounted.container).disabled).toBe(true);
     const note = mounted.container.querySelector('p[role="status"]');
     expect(note?.textContent).toBe('Password changed. Your other sessions were signed out.');
@@ -149,7 +149,7 @@ describe('Password change: success', () => {
     await fill(mounted.container, CURRENT_PASSWORD, NEW_PASSWORD);
     await clickButton(mounted.container, SUBMIT);
     await waitFor(() => mounted.container.querySelector('p[role="status"]'), 'success note');
-    await typeInto(field(mounted.container, 'Current Password'), 'x');
+    await typeInto(field(mounted.container, 'Current password'), 'x');
     expect(mounted.container.querySelector('p[role="status"]')).toBeNull();
   });
 
@@ -193,9 +193,9 @@ describe('Password change: failures', () => {
     await settle(backend);
 
     expect(fieldErrors(mounted.container)).toEqual(['Current password is incorrect.']);
-    const current = field(mounted.container, 'Current Password');
+    const current = field(mounted.container, 'Current password');
     expect(current.getAttribute('aria-invalid')).toBe('true');
-    expect(field(mounted.container, 'New Password').getAttribute('aria-invalid')).toBeNull();
+    expect(field(mounted.container, 'New password').getAttribute('aria-invalid')).toBeNull();
     expect(alertTexts(mounted.container)).toEqual([]); // not a generic banner
     expect(hasText(mounted.container, 'Password changed.')).toBe(false);
 
@@ -217,7 +217,7 @@ describe('Password change: failures', () => {
     await waitFor(() => fieldErrors(mounted.container).length > 0, 'field error');
 
     // Editing the offending field clears its server error immediately.
-    await typeInto(field(mounted.container, 'Current Password'), CURRENT_PASSWORD);
+    await typeInto(field(mounted.container, 'Current password'), CURRENT_PASSWORD);
     expect(fieldErrors(mounted.container)).toEqual([]);
     await clickButton(mounted.container, SUBMIT);
     await waitFor(() => textOf(mounted.container, 'Password changed. Your other sessions were signed out.'), 'success note');
@@ -235,8 +235,8 @@ describe('Password change: failures', () => {
 
   it('maps other field-specific 400 messages onto their fields', async () => {
     const cases: Array<[string, string]> = [
-      ['Password must be 8-128 characters long.', 'New Password'],
-      ['Password confirmation does not match', 'Confirm New Password'],
+      ['Password must be 8-128 characters long.', 'New password'],
+      ['Password confirmation does not match', 'Confirm new password'],
     ];
     for (const [message, label] of cases) {
       const { backend, mounted } = await openSecurity({
@@ -263,8 +263,8 @@ describe('Password change: failures', () => {
     await fill(mounted.container, CURRENT_PASSWORD, NEW_PASSWORD);
     await clickButton(mounted.container, SUBMIT);
     await waitFor(() => fieldErrors(mounted.container).includes(message), 'field error');
-    expect(field(mounted.container, 'New Password').getAttribute('aria-invalid')).toBe('true');
-    expect(field(mounted.container, 'Current Password').getAttribute('aria-invalid')).toBeNull();
+    expect(field(mounted.container, 'New password').getAttribute('aria-invalid')).toBe('true');
+    expect(field(mounted.container, 'Current password').getAttribute('aria-invalid')).toBeNull();
   });
 
   it('an unmapped 400 message is a form-level alert; the user stays signed in', async () => {
@@ -298,7 +298,7 @@ describe('Password change: failures', () => {
     expect(findButton(mounted.container, 'Sign out')).not.toBeNull();
     expect(backend.meCalls()).toBe(1);
     // The form is not wiped, so the user can retry later without retyping.
-    expect(field(mounted.container, 'New Password').value).toBe(NEW_PASSWORD);
+    expect(field(mounted.container, 'New password').value).toBe(NEW_PASSWORD);
   });
 
   it('a 429 without a body still produces a visible error rather than silence', async () => {

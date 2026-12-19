@@ -73,48 +73,49 @@ export function ProfileSection({ onNotify }: Props) {
         noValidate
       >
         <div className="form-grid">
-          <FormField label="Display Name" error={error}>
+          <FormField label="Display name" error={error}>
             <Input
-              aria-label="Display Name"
+              aria-label="Display name"
               value={name}
               readOnly={!canUpdate}
               onChange={(e) => setDraft(e.target.value)}
               autoComplete="name"
             />
           </FormField>
-          <div>
-            <FormField label="Email Address">
-              <Input
-                aria-label="Email Address"
-                type="email"
-                value={profile.email}
-                readOnly
-                aria-readonly="true"
-                aria-describedby="profile-email-help"
-              />
-            </FormField>
-            <p id="profile-email-help" className="field-hint">
-              Email changes require verification and aren&apos;t supported yet
-            </p>
-          </div>
-          <FormField label="Role">
-            <Input aria-label="Role" value={roleLabel(profile.role)} readOnly aria-readonly="true" />
-          </FormField>
-          <FormField label="Status">
-            <Input aria-label="Status" value={humanize(profile.status)} readOnly aria-readonly="true" />
-          </FormField>
-          <FormField label="Member Since">
-            <Input aria-label="Member Since" value={formatTimestamp(profile.createdAt)} readOnly aria-readonly="true" />
-          </FormField>
-          <FormField label="Last Sign-in">
-            <Input aria-label="Last Sign-in" value={formatTimestamp(profile.lastLoginAt)} readOnly aria-readonly="true" />
-          </FormField>
         </div>
+
+        <dl className="readonly-list">
+          <div>
+            <dt>Email address</dt>
+            <dd>
+              {profile.email}
+              <span className="field-hint" id="profile-email-help">
+                Email changes require verification and aren&apos;t supported yet
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt>Role</dt>
+            <dd>{roleLabel(profile.role)}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{humanize(profile.status)}</dd>
+          </div>
+          <div>
+            <dt>Member since</dt>
+            <dd>{formatTimestamp(profile.createdAt)}</dd>
+          </div>
+          <div>
+            <dt>Last sign-in</dt>
+            <dd>{formatTimestamp(profile.lastLoginAt)}</dd>
+          </div>
+        </dl>
 
         <PermissionGuard permission="profile.update.self">
           <div className="inline-actions settings-actions">
             <Button type="submit" disabled={!dirty || Boolean(error) || saveMut.isPending}>
-              {saveMut.isPending ? 'Saving...' : 'Save Profile'}
+              {saveMut.isPending ? 'Saving...' : 'Save profile'}
             </Button>
             {dirty ? (
               <Button variant="ghost" onClick={() => setDraft(null)} disabled={saveMut.isPending}>Cancel</Button>

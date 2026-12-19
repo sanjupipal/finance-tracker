@@ -36,9 +36,9 @@ const isSettingsAdminPath = (pathname: string) =>
 
 /** Which section's content is on screen (one marker per personal section). */
 const MARKERS: Record<string, string> = {
-  Profile: 'Display Name',
-  Security: 'Change Password',
-  Preferences: 'Appearance & Accessibility',
+  Profile: 'Display name',
+  Security: 'Change password',
+  Preferences: 'Appearance and accessibility',
   Notifications: 'Financial alerts',
 };
 
@@ -52,7 +52,7 @@ describe('request hygiene for a USER', () => {
   it('a full tour of every personal section makes no admin request and loads preferences once', async () => {
     const { backend } = installMeBackend({ role: 'USER' });
     const mounted = await renderApp('/settings');
-    await waitFor(() => hasText(mounted.container, 'Display Name'), 'landing');
+    await waitFor(() => hasText(mounted.container, 'Display name'), 'landing');
     await settle(backend);
 
     for (const title of ['Profile', 'Security', 'Preferences', 'Notifications', 'Profile', 'Preferences', 'Security']) {
@@ -79,7 +79,7 @@ describe('request hygiene for a USER', () => {
   it('every request of the tour goes through /api/v1 on the same origin with no query that carries personal data', async () => {
     const { backend } = installMeBackend({ role: 'USER' });
     const mounted = await renderApp('/settings?section=profile');
-    await waitFor(() => hasText(mounted.container, 'Display Name'), 'profile');
+    await waitFor(() => hasText(mounted.container, 'Display name'), 'profile');
     for (const title of ['Security', 'Preferences', 'Notifications']) await visit(mounted, backend, title);
 
     for (const request of backend.requests) expect(request.pathname.startsWith('/api/v1/')).toBe(true);
@@ -97,7 +97,7 @@ describe('request hygiene for a USER', () => {
     const mark = backend.requests.length;
 
     await chooseOption(select(mounted.container, 'Theme'), 'dark');
-    await clickButton(mounted.container, 'Save Preferences');
+    await clickButton(mounted.container, 'Save preferences');
     await waitFor(() => toastText(mounted.container), 'saved');
     await settle(backend);
 
@@ -109,7 +109,7 @@ describe('request hygiene for a USER', () => {
     for (const section of ['nope', 'household']) {
       const { backend } = installMeBackend({ role: 'USER' });
       const mounted = await renderApp(`/settings?section=${section}`);
-      await waitFor(() => hasText(mounted.container, section === 'nope' ? 'Display Name' : 'Access denied (403)'), 'page');
+      await waitFor(() => hasText(mounted.container, section === 'nope' ? 'Display name' : 'Access denied (403)'), 'page');
       await settle(backend);
       expect(backend.find(OVERVIEW)).toEqual([]);
       expect(backend.adminOnly()).toEqual([]);
@@ -122,7 +122,7 @@ describe('request hygiene for an ADMIN', () => {
   it('personal sections trigger no admin request; the status request happens only when an admin area is on screen', async () => {
     const { backend } = installMeBackend({ role: 'ADMIN' });
     const mounted = await renderApp('/settings?section=profile');
-    await waitFor(() => hasText(mounted.container, 'Display Name'), 'profile');
+    await waitFor(() => hasText(mounted.container, 'Display name'), 'profile');
     await settle(backend);
     expect(backend.adminOnly()).toEqual([]);
     expect(backend.find(OVERVIEW)).toEqual([]);
@@ -141,7 +141,7 @@ describe('request hygiene for an ADMIN', () => {
   it('the bare /settings landing shows the admin statuses, and leaving it stops further admin traffic', async () => {
     const { backend } = installMeBackend({ role: 'ADMIN' });
     const mounted = await renderApp('/settings');
-    await waitFor(() => hasText(mounted.container, 'Display Name'), 'landing');
+    await waitFor(() => hasText(mounted.container, 'Display name'), 'landing');
     await settle(backend);
     expect(backend.adminOnly().map((r) => r.pathname)).toEqual([OVERVIEW]);
 

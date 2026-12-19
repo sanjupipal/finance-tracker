@@ -121,7 +121,7 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
     return (
       <div className="stack-md">
         <SectionCard
-          title="Gmail Integration & Sync Policy"
+          title="Gmail integration and sync policy"
           subtitle="OAuth tokens are encrypted at rest with AES-256-GCM and never exposed to the browser."
           right={
             <StatusPill
@@ -139,15 +139,15 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
             </div>
             <div className="inline-actions">
               <Button size="sm" onClick={() => syncMut.mutate()} disabled={!mb?.connected || syncMut.isPending}>
-                Sync Now
+                Sync now
               </Button>
               {mb?.connected ? (
                 <Button size="sm" variant="secondary" onClick={() => pauseMut.mutate(!mb.syncPaused)}>
-                  {mb.syncPaused ? 'Resume Sync' : 'Pause Sync'}
+                  {mb.syncPaused ? 'Resume sync' : 'Pause sync'}
                 </Button>
               ) : null}
               <Button size="sm" variant="secondary" onClick={() => retryMut.mutate()} disabled={!mb?.connected}>
-                Retry Failed
+                Retry failed
               </Button>
               <Button size="sm" variant="secondary" onClick={startReconnect}>
                 {mb?.connected ? 'Reconnect OAuth' : 'Connect Gmail'}
@@ -156,9 +156,9 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
           </div>
 
           <div className="form-grid">
-            <FormField label="Sync Cadence">
+            <FormField label="Sync cadence">
               <Select
-                aria-label="Sync Cadence"
+                aria-label="Sync cadence"
                 value={String(draft.gmailSyncFrequencyMinutes)}
                 onChange={(e) => setDraft({ ...draft, gmailSyncFrequencyMinutes: Number(e.target.value) })}
               >
@@ -190,7 +190,7 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
 
           {dirty ? (
             <div className="inline-actions settings-actions">
-              <Button onClick={() => saveMut.mutate(draft)} disabled={saveMut.isPending}>Save Gmail Policy</Button>
+              <Button onClick={() => saveMut.mutate(draft)} disabled={saveMut.isPending}>Save Gmail policy</Button>
               <Button variant="ghost" onClick={() => setDraft(prefsQuery.data!)}>Cancel</Button>
             </div>
           ) : null}
@@ -200,11 +200,11 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
           <BankPasswordsCard persons={persons} onNotify={onNotify} />
         </PermissionGuard>
 
-        <SectionCard title="Connector Registry" subtitle="Which ways of bringing in data are available now">
+        <SectionCard title="Connectors" subtitle="Which ways of bringing in data are available now">
           <div className="grid-3">
             {[
-              { name: 'Gmail Financial Sync', status: mb?.connected ? 'CONNECTED' : 'AVAILABLE', note: 'Google Workspace OAuth + PDF attachment ingestion' },
-              { name: 'Bank Statement Upload', status: 'ACTIVE', note: 'PDF, CSV, XLSX, OFX, MT940, CAMT.053' },
+              { name: 'Gmail financial sync', status: mb?.connected ? 'CONNECTED' : 'AVAILABLE', note: 'Google Workspace OAuth + PDF attachment ingestion' },
+              { name: 'Bank statement upload', status: 'ACTIVE', note: 'PDF, CSV, XLSX, OFX, MT940, CAMT.053' },
               { name: 'RBI Account Aggregator', status: 'PLANNED', note: 'Future Setu/Finvu AA connector (not yet active)' },
             ].map((c) => (
               <div key={c.name} className="settings-tile">
@@ -225,13 +225,13 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
   return (
     <div className="stack-md">
       <SectionCard
-        title="Security, Privacy & Retention Controls"
+        title="Security, privacy and retention"
         subtitle="Encryption keys stay on the server and are never sent to your browser."
       >
         <div className="form-grid">
-          <FormField label="Email Evidence Retention (days)">
+          <FormField label="Email evidence retention (days)">
             <Input
-              aria-label="Email Evidence Retention"
+              aria-label="Email evidence retention"
               type="number"
               min={30}
               max={3650}
@@ -239,9 +239,9 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
               onChange={(e) => setDraft({ ...draft, emailRetentionDays: Number(e.target.value) })}
             />
           </FormField>
-          <FormField label="Attachment Retention (days)">
+          <FormField label="Attachment retention (days)">
             <Input
-              aria-label="Attachment Retention"
+              aria-label="Attachment retention"
               type="number"
               min={30}
               max={3650}
@@ -249,9 +249,9 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
               onChange={(e) => setDraft({ ...draft, attachmentRetentionDays: Number(e.target.value) })}
             />
           </FormField>
-          <FormField label="AI Chat History Retention (days)">
+          <FormField label="AI chat history retention (days)">
             <Input
-              aria-label="AI Chat History Retention"
+              aria-label="AI chat history retention"
               type="number"
               min={7}
               max={3650}
@@ -259,9 +259,9 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
               onChange={(e) => setDraft({ ...draft, aiHistoryRetentionDays: Number(e.target.value) })}
             />
           </FormField>
-          <FormField label="Idle Session Notice (min)">
+          <FormField label="Idle session notice (min)">
             <Input
-              aria-label="Idle Session Notice"
+              aria-label="Idle session notice"
               type="number"
               min={5}
               max={1440}
@@ -292,7 +292,7 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
 
         <div className="inline-actions settings-actions">
           <Button onClick={() => saveMut.mutate(draft)} disabled={saveMut.isPending || !dirty}>
-            {saveMut.isPending ? 'Saving...' : 'Save Security Policy'}
+            {saveMut.isPending ? 'Saving...' : 'Save security policy'}
           </Button>
           {dirty ? <Button variant="ghost" onClick={() => setDraft(prefsQuery.data!)}>Cancel</Button> : null}
           <PermissionGuard permission="rag.manage">
@@ -301,7 +301,7 @@ export function IntegrationsAndSecuritySection({ mode, persons, onNotify }: Prop
         </div>
       </SectionCard>
 
-      <SectionCard title="Recent Security Audit Log" subtitle="Password vault access, sign-in connections, backups and search index changes">
+      <SectionCard title="Recent security audit log" subtitle="Password vault access, sign-in connections, backups and search index changes">
         {events.length === 0 ? (
           <p className="muted">No security audit events recorded yet.</p>
         ) : (

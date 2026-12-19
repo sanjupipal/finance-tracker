@@ -69,9 +69,9 @@ describe('ADMIN opening administration sections by URL', () => {
 
   it('ADMIN also opens every personal section and mounts no admin component there', async () => {
     for (const [key, marker] of [
-      ['profile', 'Display Name'],
-      ['security', 'Change Password'],
-      ['preferences', 'Appearance & Accessibility'],
+      ['profile', 'Display name'],
+      ['security', 'Change password'],
+      ['preferences', 'Appearance and accessibility'],
       ['notifications', 'Financial alerts'],
     ] as const) {
       const { backend } = installMeBackend({ role: 'ADMIN' });
@@ -91,7 +91,7 @@ describe('ADMIN opening administration sections by URL', () => {
     await settle(backend);
 
     await clickSidebar(mounted.container, 'Profile');
-    await waitFor(() => hasText(mounted.container, 'Display Name'), 'profile form');
+    await waitFor(() => hasText(mounted.container, 'Display name'), 'profile form');
     await settle(backend);
     expect(stubs(mounted.container)).toEqual([]);
     expect(mounted.location().search).toBe('?section=profile');

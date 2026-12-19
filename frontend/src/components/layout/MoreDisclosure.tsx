@@ -18,6 +18,7 @@ export type VisibleNavItem = NavItem & { id: NavId };
 export function MoreDisclosure({
   items,
   match,
+  inBar,
   phone,
   reviewCount,
   open,
@@ -26,6 +27,8 @@ export function MoreDisclosure({
   /** Already filtered by permission. */
   items: readonly VisibleNavItem[];
   match: NavMatch | null;
+  /** The bar already marks the section of the current page. */
+  inBar: boolean;
   phone: boolean;
   reviewCount: number;
   open: boolean;
@@ -38,7 +41,8 @@ export function MoreDisclosure({
   if (groups.length === 0) return null;
 
   // Settings is highlighted here too, although its links live in the profile menu.
-  const current = match === 'settings' || groups.some((group) => group.items.some((item) => item.id === match));
+  const current =
+    match === 'settings' || (!inBar && groups.some((group) => group.items.some((item) => item.id === match)));
 
   return (
     <Disclosure

@@ -163,7 +163,7 @@ export default async function run(t) {
   await check('shell', 'Settings: Profile first; every section URL renders; mobile section list is a sheet', async () => {
     await size(1440, 900);
     await go(page, '/settings');
-    await page.getByLabel('Display Name').waitFor();
+    await page.getByLabel('Display name').waitFor();
     for (const s of ['profile', 'security', 'preferences', 'notifications', 'household', 'accounts', 'rules', 'automation', 'budgets', 'statement', 'integrations', 'ai', 'security-events', 'backup', 'diagnostics']) {
       await go(page, `/settings?section=${s}`);
       assert((await page.locator('.settings-layout, main').first().innerText()).length > 100, `empty ${s}`);

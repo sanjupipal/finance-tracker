@@ -65,11 +65,18 @@ describe('primary navigation', () => {
     expect(current(container)).toEqual(['Budget']);
   });
 
-  it('marks More, and the item inside it, for a destination that lives there', async () => {
+  it('marks the section of a tabbed page in the bar, and the page itself inside More', async () => {
     const { container } = await open('/planning?tab=goals');
-    expect(moreButton(container)?.getAttribute('aria-current')).toBe('true');
+    expect(current(container)).toEqual(['Budget']);
+    expect(q(container, '.nav-slot-budget a')?.getAttribute('aria-current')).toBe('true');
+    expect(moreButton(container)?.getAttribute('aria-current')).toBeNull();
     await openMore(container);
     expect(q(container, '.more-disclosure a[aria-current="page"]')?.textContent).toBe('Goals');
+  });
+
+  it('marks More for a destination with no section in the bar', async () => {
+    const { container } = await open('/insights');
+    expect(moreButton(container)?.getAttribute('aria-current')).toBe('true');
   });
 
   it('badges Transactions with review plus duplicates and names it for assistive technology', async () => {

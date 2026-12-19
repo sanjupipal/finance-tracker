@@ -103,7 +103,7 @@ describe('Recent security activity', () => {
     const mounted = await renderApp('/settings?section=security');
     await waitFor(() => hasText(mounted.container, 'No security activity recorded yet.'), 'empty state');
     await settle(fake.backend);
-    expect(hasText(mounted.container, 'Recent Security Activity')).toBe(true);
+    expect(hasText(mounted.container, 'Recent security activity')).toBe(true);
   });
 });
 
@@ -193,7 +193,7 @@ describe('Active sessions', () => {
     await openAccountMenu(mounted.container);
     expect(findButton(mounted.container, 'Sign out')).not.toBeNull();
     expect(backend.meCalls()).toBe(1);
-    expect(hasText(mounted.container, 'Active Sessions')).toBe(true);
+    expect(hasText(mounted.container, 'Active sessions')).toBe(true);
   });
 
   it('a 500 on revoke shows the fixed server-error copy, never raw server text', async () => {

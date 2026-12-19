@@ -173,7 +173,7 @@ describe('Import & sources', () => {
   async function render() {
     const backend = installBackend({ me: 'ADMIN', fixtures });
     const { container } = await renderWithProviders(<SourcesPanel onOpenReview={() => undefined} />);
-    await waitFor(() => findButton(container, 'Sync Now'), 'mailbox');
+    await waitFor(() => findButton(container, 'Sync now'), 'mailbox');
     await settle(backend);
     return { backend, container };
   }
@@ -182,20 +182,20 @@ describe('Import & sources', () => {
     const { backend, container } = await render();
 
     await type(container.querySelector('textarea'), 'Rs.450 spent');
-    await clickButton(container, 'Import Pasted Messages');
+    await clickButton(container, 'Import messages');
     await settle(backend);
     expect(sent(backend, 'POST', '/api/v1/import/paste')).toHaveLength(1);
 
-    await clickButton(container, 'Reprocess Raw Messages');
+    await clickButton(container, 'Reprocess saved messages');
     await settle(backend);
     expect(sent(backend, 'POST', '/api/v1/import/resync')).toHaveLength(1);
 
-    await clickButton(container, 'Sync Now');
+    await clickButton(container, 'Sync now');
     await settle(backend);
     expect(sent(backend, 'POST', '/api/v1/mailbox/sync')).toHaveLength(1);
 
     const menu = () => press(container.querySelector('[aria-label="More actions for a@example.test"]'));
-    for (const [item, confirm] of [['Disconnect', 'Disconnect'], ['Purge synced data', 'Disconnect & Purge']]) {
+    for (const [item, confirm] of [['Disconnect', 'Disconnect'], ['Purge synced data', 'Disconnect and purge']]) {
       await menu();
       await clickButton(container, item);
       await clickButton(container.querySelector<HTMLElement>('[role="dialog"]')!, confirm);
@@ -219,7 +219,7 @@ describe('Import & sources', () => {
     expect(container.querySelector('[role="dialog"]')).toBeNull();
 
     await clickButton(container, 'Resume preview');
-    await clickButton(container, 'Discard Preview');
+    await clickButton(container, 'Discard preview');
     expect(sent(backend, 'DELETE', '/api/v1/statements/st-1')).toHaveLength(0);
     await clickButton(container, 'Discard');
     await settle(backend);

@@ -89,7 +89,7 @@ describe('403 on a personal endpoint', () => {
     await waitFor(() => selectOrNull(mounted.container, 'Theme'), 'form');
     await settle(backend);
     await chooseOption(select(mounted.container, 'Theme'), 'dark');
-    await clickButton(mounted.container, 'Save Preferences');
+    await clickButton(mounted.container, 'Save preferences');
     await waitFor(() => toastText(mounted.container), 'toast');
     await settle(backend);
 
@@ -127,11 +127,11 @@ describe('401 on a personal endpoint', () => {
     const path = '/api/v1/me/profile';
     const { backend } = installMeBackend({ routes: { [`PATCH ${path}`]: unauthorized(path) } });
     const mounted = await renderApp('/settings?section=profile');
-    await waitFor(() => hasText(mounted.container, 'Display Name'), 'form');
+    await waitFor(() => hasText(mounted.container, 'Display name'), 'form');
     await settle(backend);
     expect(mounted.client.getQueryData(['me', 'profile'])).toBeDefined();
-    await typeInto(field(mounted.container, 'Display Name'), 'Someone Else');
-    await clickButton(mounted.container, 'Save Profile');
+    await typeInto(field(mounted.container, 'Display name'), 'Someone Else');
+    await clickButton(mounted.container, 'Save profile');
     await waitFor(() => textOf(mounted.container, EXPIRED_COPY), 'expired copy');
     expect(mounted.location().pathname).toBe('/login');
     expect(mounted.client.getQueryData(['me', 'profile'])).toBeUndefined();
@@ -150,7 +150,7 @@ describe('401 on a personal endpoint', () => {
     await typeInto(field(mounted.container, 'Email'), 'uma@example.test');
     await typeInto(field(mounted.container, 'Password'), 'OldPass123');
     await clickButton(mounted.container, 'Sign in');
-    await waitFor(() => hasText(mounted.container, 'Display Name'), 'profile again');
+    await waitFor(() => hasText(mounted.container, 'Display name'), 'profile again');
     await settle(backend);
     expect(mounted.location().pathname).toBe('/settings');
     expect(mounted.location().search).toBe('?section=profile');
@@ -170,7 +170,7 @@ describe('loading and error states', () => {
     await waitFor(() => hasText(mounted.container, label), `loading label ${label}`);
     await sleep(30);
     expect(hasText(mounted.container, label)).toBe(true);
-    expect(mounted.container.querySelector('input[aria-label="Display Name"]')).toBeNull();
+    expect(mounted.container.querySelector('input[aria-label="Display name"]')).toBeNull();
   });
 
   it('the security cards show their own loading states independently', async () => {
@@ -184,11 +184,11 @@ describe('loading and error states', () => {
     await waitFor(() => hasText(mounted.container, 'Loading sessions...'), 'sessions loading');
     expect(hasText(mounted.container, 'Loading activity...')).toBe(true);
     // The password form does not wait for the lists.
-    expect(field(mounted.container, 'Current Password')).toBeTruthy();
+    expect(field(mounted.container, 'Current password')).toBeTruthy();
   });
 
   it.each([
-    ['profile', '/api/v1/me/profile', 'Display Name'],
+    ['profile', '/api/v1/me/profile', 'Display name'],
     ['notifications', '/api/v1/me/notification-preferences', 'Budget threshold'],
   ])('?section=%s: a 500 shows an error with Retry, and Retry recovers', async (section, path, marker) => {
     let healthy = false;
@@ -229,7 +229,7 @@ describe('loading and error states', () => {
     await waitFor(() => findButton(mounted.container, 'Retry'), 'retry');
     healthy = true;
     await clickButton(mounted.container, 'Retry');
-    await waitFor(() => hasText(mounted.container, 'Display Name'), 'profile');
+    await waitFor(() => hasText(mounted.container, 'Display name'), 'profile');
   });
 
   it('preferences: a failed load shows an error with Retry that re-requests and recovers', async () => {
@@ -266,7 +266,7 @@ describe('loading and error states', () => {
     const mounted = await renderApp('/settings?section=security');
     await waitFor(() => findButton(mounted.container, 'Retry'), 'retry');
     await settle(backend);
-    expect(field(mounted.container, 'Current Password')).toBeTruthy();
+    expect(field(mounted.container, 'Current password')).toBeTruthy();
     expect(alerts(mounted.container)).toHaveLength(1);
 
     healthy = true;

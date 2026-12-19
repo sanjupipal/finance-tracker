@@ -44,7 +44,7 @@ describe('USER opening an administration section by URL', () => {
   it('the legacy ?section=appearance link opens Preferences', async () => {
     const { backend } = installMeBackend({ role: 'USER' });
     const mounted = await renderApp('/settings?section=appearance');
-    await waitFor(() => textOf(mounted.container, 'Appearance & Accessibility'), 'preferences form');
+    await waitFor(() => textOf(mounted.container, 'Appearance and accessibility'), 'preferences form');
     await settle(backend);
     expect(activeSidebarEntry(mounted.container)).toBe('Preferences');
     expect(hasText(mounted.container, FORBIDDEN_TEXT)).toBe(false);
@@ -66,9 +66,9 @@ describe('USER opening an administration section by URL', () => {
   );
 
   it.each([
-    ['profile', 'Display Name'],
-    ['security', 'Change Password'],
-    ['preferences', 'Appearance & Accessibility'],
+    ['profile', 'Display name'],
+    ['security', 'Change password'],
+    ['preferences', 'Appearance and accessibility'],
     ['notifications', 'Financial alerts'],
   ])('personal ?section=%s opens for a USER', async (key, marker) => {
     const { backend } = installMeBackend({ role: 'USER' });

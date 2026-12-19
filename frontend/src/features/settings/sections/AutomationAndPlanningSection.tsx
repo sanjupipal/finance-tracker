@@ -12,7 +12,7 @@ import { StatusPill } from '../../../components/ui/StatusPill';
 import { FormField, Input, Select } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
 import type { Category } from '../../../types/domain';
-import { formatINR } from '../../../utils/format';
+import { formatAmount } from '../../../lib/format/amount';
 
 interface Props {
   mode: 'automation' | 'budgets' | 'statement';
@@ -54,13 +54,13 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
   if (mode === 'automation') {
     return (
       <SectionCard
-        title="Transaction Automation Preferences"
+        title="Transaction automation preferences"
         subtitle="Applies prospectively to newly ingested email, SMS, and statement transactions. Historical transactions stay untouched unless explicitly reapplied."
       >
         <div className="form-grid">
-          <FormField label="Default Unmatched Category">
+          <FormField label="Default unmatched category">
             <Select
-              aria-label="Default Unmatched Category"
+              aria-label="Default unmatched category"
               value={draft.defaultUnmatchedCategoryId || ''}
               onChange={(e) => setDraft({ ...draft, defaultUnmatchedCategoryId: e.target.value })}
             >
@@ -68,9 +68,9 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </FormField>
-          <FormField label="Review Confidence Floor">
+          <FormField label="Review confidence floor">
             <Input
-              aria-label="Review Confidence Floor"
+              aria-label="Review confidence floor"
               type="number"
               step="0.05"
               min={0.1}
@@ -79,9 +79,9 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
               onChange={(e) => setDraft({ ...draft, reviewLowConfidenceThreshold: Number(e.target.value) })}
             />
           </FormField>
-          <FormField label="Auto-Confirm Threshold">
+          <FormField label="Auto-confirm threshold">
             <Input
-              aria-label="Auto-Confirm Threshold"
+              aria-label="Auto-confirm threshold"
               type="number"
               step="0.05"
               min={0.5}
@@ -90,9 +90,9 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
               onChange={(e) => setDraft({ ...draft, autoApproveThreshold: Number(e.target.value) })}
             />
           </FormField>
-          <FormField label="Default Transfer Category">
+          <FormField label="Default transfer category">
             <Select
-              aria-label="Default Transfer Category"
+              aria-label="Default transfer category"
               value={draft.defaultTransferCategoryId || 'TRF01'}
               onChange={(e) => setDraft({ ...draft, defaultTransferCategoryId: e.target.value })}
             >
@@ -127,7 +127,7 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
 
         <div className="inline-actions settings-actions">
           <Button onClick={() => saveMut.mutate(draft)} disabled={saveMut.isPending || !dirty}>
-            {saveMut.isPending ? 'Saving...' : 'Save Automation Rules'}
+            {saveMut.isPending ? 'Saving...' : 'Save automation rules'}
           </Button>
           {dirty ? <Button variant="ghost" onClick={() => setDraft(prefsQuery.data!)}>Cancel</Button> : null}
         </div>
@@ -140,23 +140,23 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
     return (
       <div className="stack-md">
         <SectionCard
-          title="Budget & Financial Planning Rules"
+          title="Budget and planning rules"
           subtitle="These allocations set your budget targets. They do not change any account balance."
           right={<Link className="btn btn-ghost btn-sm" to="/planning?tab=budgets">Open Budget →</Link>}
         >
           <div className="form-grid">
-            <FormField label="Household Monthly Budget (₹)">
+            <FormField label="Household monthly budget (₹)">
               <Input
-                aria-label="Household Monthly Budget"
+                aria-label="Household monthly budget"
                 type="number"
                 min={0}
                 value={draft.defaultHouseholdMonthlyBudget}
                 onChange={(e) => setDraft({ ...draft, defaultHouseholdMonthlyBudget: Number(e.target.value) })}
               />
             </FormField>
-            <FormField label="Reset Day of Month">
+            <FormField label="Reset day of month">
               <Input
-                aria-label="Reset Day of Month"
+                aria-label="Reset day of month"
                 type="number"
                 min={1}
                 max={28}
@@ -197,7 +197,7 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
             <div className="settings-align-end">
               <StatusPill
                 status={pctSum === 100 ? 'OK' : 'ERROR'}
-                label={`Total Allocation: ${pctSum}% ${pctSum === 100 ? '(Valid)' : '(Must equal 100%)'}`}
+                label={`Total allocation: ${pctSum}% ${pctSum === 100 ? '(Valid)' : '(Must equal 100%)'}`}
               />
             </div>
           </div>
@@ -226,13 +226,13 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
               onClick={() => saveMut.mutate(draft)}
               disabled={saveMut.isPending || !dirty || pctSum !== 100}
             >
-              {saveMut.isPending ? 'Saving...' : 'Save Budget Policy'}
+              {saveMut.isPending ? 'Saving...' : 'Save budget policy'}
             </Button>
             {dirty ? <Button variant="ghost" onClick={() => setDraft(prefsQuery.data!)}>Cancel</Button> : null}
           </div>
         </SectionCard>
 
-        <SectionCard title={`Active Financial Goals (${goals.length})`} subtitle="Tracked separately from real bank balances">
+        <SectionCard title={`Active goals (${goals.length})`} subtitle="Tracked separately from real bank balances">
           {goals.length === 0 ? (
             <p className="muted">No goals configured yet. Create savings goals on the Goals page.</p>
           ) : (
@@ -240,7 +240,7 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
               {goals.map((g) => (
                 <div key={g.id} className="settings-tile">
                   <div className="strong">{g.name}</div>
-                  <div className="muted">Target: {formatINR(g.targetAmount)} · Saved: {formatINR(g.currentAmount)}</div>
+                  <div className="muted">Target: {formatAmount(g.targetAmount, { precision: 'paise' })} · Saved: {formatAmount(g.currentAmount, { precision: 'paise' })}</div>
                 </div>
               ))}
             </div>
@@ -256,9 +256,9 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
       subtitle="Controls OCR fallback, local AI parser assistance, reconciliation policy, and duplicate handling. Enforced server-side (max 25 MB)."
     >
       <div className="form-grid">
-        <FormField label="Max Upload Size (MB, capped ≤25)">
+        <FormField label="Max upload size (MB, capped ≤25)">
           <Input
-            aria-label="Max Upload Size MB"
+            aria-label="Max upload size MB"
             type="number"
             min={1}
             max={25}
@@ -266,9 +266,9 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
             onChange={(e) => setDraft({ ...draft, stmtMaxUploadMb: Number(e.target.value) })}
           />
         </FormField>
-        <FormField label="Duplicate Row Policy">
+        <FormField label="Duplicate row policy">
           <Select
-            aria-label="Duplicate Row Policy"
+            aria-label="Duplicate row policy"
             value={draft.stmtDuplicatePolicy}
             onChange={(e) => setDraft({ ...draft, stmtDuplicatePolicy: e.target.value })}
           >
@@ -277,9 +277,9 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
             <option value="ALLOW_WITH_WARNING">Allow with warning</option>
           </Select>
         </FormField>
-        <FormField label="Auto-Commit Confidence">
+        <FormField label="Auto-commit confidence">
           <Input
-            aria-label="Auto-Commit Confidence"
+            aria-label="Auto-commit confidence"
             type="number"
             step="0.05"
             min={0.5}
@@ -314,7 +314,7 @@ export function AutomationAndPlanningSection({ mode, categories, onNotify }: Pro
 
       <div className="inline-actions settings-actions">
         <Button onClick={() => saveMut.mutate(draft)} disabled={saveMut.isPending || !dirty}>
-          {saveMut.isPending ? 'Saving...' : 'Save Statement Preferences'}
+          {saveMut.isPending ? 'Saving...' : 'Save statement preferences'}
         </Button>
         {dirty ? <Button variant="ghost" onClick={() => setDraft(prefsQuery.data!)}>Cancel</Button> : null}
       </div>

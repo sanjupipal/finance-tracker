@@ -62,6 +62,18 @@ All values come from a computation script. Phase 4 re-checks them with an automa
 | Spending delta | Shown **only** for complete periods. Lower spending = `--positive`, higher = `--ink` with an arrow. Never colour a partial-vs-full comparison. |
 | Budget percentage | < 80 `--positive` · 80–99 `--warning` · ≥ 100 `--negative` (one rule app-wide, replacing the two today) |
 
+### Money format (binding)
+All money goes through `formatAmount` / `Amount` (`lib/format/amount.ts`), which only formats.
+
+| Where | Precision | Example |
+|---|---|---|
+| Summaries: dashboard, summary tiles, category lists, charts, budget meters | whole rupees | "₹18,350" |
+| Line items and forms: ledger, review, bills, cards, accounts, investments, statement preview, confirm dialogs, settings lists | exact; paise only when the value has them (the user's decimal precision) | "₹7,900" · "₹450.50" |
+
+A signed flow is spaced, "+ ₹1,85,000" and "− ₹7,900", in tables and in the safe-to-spend breakdown ("= ₹2,28,801"
+for its total). A negative balance or figure is not a flow and stays tight: "−₹1,500". Server-written sentences are
+shown as sent.
+
 ## 2. Typography
 
 Fonts are self-hosted from `frontend/public/fonts/` (CSP `font-src 'self'`) with `font-display: swap`.

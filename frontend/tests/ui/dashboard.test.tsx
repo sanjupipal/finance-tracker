@@ -277,8 +277,8 @@ describe('widgets', () => {
     expect(partial).not.toContain(' vs ');
     await cleanup();
     const complete = await spend({ type: 'MONTH', label: '2025-11', startDate: '2025-11-01', endDate: '2025-11-30' });
-    expect(complete).toContain('Period Spend (Nov 2025)');
-    expect(complete).toContain('+₹2,000');
+    expect(complete).toContain('SpendingNov 2025 · Household');
+    expect(complete).toContain('+\u00a0₹2,000');
     expect(complete).toContain('vs Oct');
   });
 
@@ -298,7 +298,7 @@ describe('widgets', () => {
       const columns = [...container.querySelectorAll('.dash-col')];
       expect(columns.map((col) => [...col.children].map((card) => card.getAttribute('data-area')))).toEqual([
         ['sts', 'kpis', 'cat'],
-        ['att', 'bud', 'rec'],
+        ['att', 'bud', 'net', 'rec'],
       ]);
     } finally {
       window.matchMedia = original;

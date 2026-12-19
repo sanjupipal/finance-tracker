@@ -19,8 +19,8 @@ export interface AlertErrors {
 
 export const FREQUENCY_OPTIONS = [
   { value: 'IMMEDIATE', label: 'Immediate' },
-  { value: 'DAILY', label: 'Daily Digest' },
-  { value: 'WEEKLY', label: 'Weekly Digest' },
+  { value: 'DAILY', label: 'Daily digest' },
+  { value: 'WEEKLY', label: 'Weekly digest' },
 ] as const;
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;

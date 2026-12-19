@@ -1,26 +1,21 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAssistant } from '../../context/AssistantContext';
 import { dashboardKeys, getForecast, getInsights, getRunway, loadDashboardOverview } from '../../services/api/dashboard';
 import { getBriefing } from '../../services/api/subscriptions';
 import { listPersons } from '../../services/api/transactions';
-import {
-  Badge,
-  Card,
-  EmptyState,
-  ErrorState,
-  FinancialSummaryCard,
-  LoadingState,
-  PageTitle,
-} from '../../components/common/ui';
-import { PeriodSelector, type PeriodType, type PeriodValue } from '../../components/ui/PeriodSelector';
+import { Badge, Card, EmptyState, ErrorState, LoadingState, PageTitle } from '../../components/common/ui';
+import { BarList } from '../../components/ui/BarList';
+import { MetricCard } from '../../components/ui/MetricCard';
+import { PeriodSelector, ScopeChip, type PeriodType, type PeriodValue } from '../../components/ui/PeriodSelector';
 import { labelFor } from '../../components/ui/StatusPill';
 import { TrendChart } from '../../components/ui/TrendChart';
 import { describePeriod, periodLabel } from '../dashboard/periodText';
+import { formatAmount } from '../../lib/format/amount';
 import { monthName } from '../../lib/format/date';
 import { localDateISO } from '../../lib/format/localDate';
-import { formatINR } from '../../utils/format';
+import { NAV_ITEMS, matchNav } from '../../security/route-permissions';
 import { useAuthorization } from '../../security/useAuthorization';
 
 export function InsightsPage() {
@@ -123,13 +118,21 @@ export function InsightsPage() {
   const runway = briefing?.runway ?? (canAsk ? undefined : runwayQuery.data);
   const forecast = forecastQuery.data;
   const period = describePeriod(ov.period);
-  const previousSpend = `${period.previous === 'previous period' ? 'Previous period' : period.previous} total ${formatINR(ov.previousSummary.expense)}`;
+  const previousSpend = `${period.previous === 'previous period' ? 'Previous period' : period.previous} total ${formatAmount(ov.previousSummary.expense)}`;
   // A period still in progress is not compared with a complete one: no difference and no warning tone.
   const comparable = !period.partial && ov.previousSummary.expense > 0;
-  const maxCat = Math.max(1, ...ov.breakdown.map((b) => Number(b.total) || 0));
+  const member =
+    personId === 'ALL'
+      ? 'Household'
+      : personId === 'SHARED'
+        ? 'Shared only'
+        : (personsQuery.data?.find((person) => person.id === personId)?.name ?? 'One member');
+  const periodChip = `${periodLabel(ov.period)}${period.partial ? ' so far' : ''} · ${member}`;
   // The forecast and runway requests take the current month only: the server ignores the period and
   // member chosen above and reads all of the signed-in account's records.
-  const thisMonth = `${monthName(Number(currentMonth.slice(5)) - 1)} ${currentMonth.slice(0, 4)}, all members`;
+  const thisMonth = `${monthName(Number(currentMonth.slice(5)) - 1)} ${currentMonth.slice(0, 4)} · all members`;
+  const ledger = canAccessPath('/transactions');
+  const person = personId === 'ALL' ? '' : `&person=${encodeURIComponent(personId)}`;
 
   return (
     <div className="stack-lg">
@@ -144,31 +147,40 @@ export function InsightsPage() {
       />
 
       <div className="stat-grid">
-        <FinancialSummaryCard
-          eyebrow={`Period Spend (${periodLabel(ov.period)}${period.partial ? ', so far' : ''})`}
-          value={formatINR(ov.summary.expense)}
-          subtitle={
+        <MetricCard
+          label="Spending"
+          scope={periodChip}
+          value={ov.summary.expense}
+          tone={comparable && ov.expenseDeltaPct > 15 ? 'warning' : undefined}
+          context={
             comparable
-              ? `${ov.expenseDelta >= 0 ? '+' : '-'}${formatINR(Math.abs(ov.expenseDelta))} vs ${period.previous}`
+              ? `${formatAmount(Math.abs(ov.expenseDelta), { kind: ov.expenseDelta >= 0 ? 'inflow' : 'outflow' })} vs ${period.previous}`
               : previousSpend
           }
-          tone={comparable && ov.expenseDeltaPct > 15 ? 'warning' : 'default'}
         />
-        <FinancialSummaryCard
-          eyebrow="Savings Rate"
-          value={`${Number(ov.summary.savingsRate).toFixed(1)}%`}
-          subtitle={`Net savings: ${formatINR(ov.summary.savings)}`}
-          tone={ov.summary.savings < 0 ? 'danger' : 'positive'}
+        <MetricCard
+          label="Savings rate"
+          scope={periodChip}
+          display={`${Number(ov.summary.savingsRate).toFixed(1)}%`}
+          tone={ov.summary.savings < 0 ? 'negative' : 'positive'}
+          context={`Net savings ${formatAmount(ov.summary.savings)}`}
         />
-        <FinancialSummaryCard
-          eyebrow={`Month-End Pace Forecast (${thisMonth})`}
-          value={forecast ? formatINR(forecast.projectedExpense) : '—'}
-          subtitle={forecast ? `Day ${forecast.daysElapsed}/${forecast.totalDays} · Est. savings ${formatINR(forecast.projectedSavings)}` : 'Unavailable'}
+        <MetricCard
+          label="Month-end forecast"
+          scope={thisMonth}
+          value={forecast?.projectedExpense ?? null}
+          context={
+            forecast
+              ? `Day ${forecast.daysElapsed} of ${forecast.totalDays} · estimated savings ${formatAmount(forecast.projectedSavings)}`
+              : undefined
+          }
+          unavailableReason="Unavailable"
         />
-        <FinancialSummaryCard
-          eyebrow={`Liquid Runway (${thisMonth})`}
-          value={runway ? `${runway.runwayMonths.toFixed(1)} mo` : '—'}
-          subtitle={runway ? `${formatINR(runway.liquidAssets)} liquid cash reserves` : 'Unavailable'}
+        <MetricCard
+          label="Cash runway"
+          scope={thisMonth}
+          display={runway ? `${runway.runwayMonths.toFixed(1)} months` : '\u2014'}
+          context={runway ? `${formatAmount(runway.liquidAssets)} in liquid cash` : 'Unavailable'}
         />
       </div>
 
@@ -184,11 +196,10 @@ export function InsightsPage() {
         )}
       </Card>
 
-      <div className="two-col">
+      <div className="two-col insights-columns">
         <Card className="stack-md">
           <div className="section-heading">
-            <h2>Actionable Insights ({insights.length})</h2>
-            <span>Click to inspect transactions</span>
+            <h2>Things to check ({insights.length})</h2>
           </div>
           {insights.length ? (
             <div className="stack-sm">
@@ -201,23 +212,27 @@ export function InsightsPage() {
                     <strong>{ins.title}</strong>
                     <Badge>{labelFor(ins.kind)}</Badge>
                   </div>
-                  <div className="muted" style={{ color: 'var(--ink-secondary)' }}>{ins.description}</div>
+                  <div className="insight-text">{ins.description}</div>
                   <div className="inline-actions">
-                    {ins.supportingTransactionIds.length > 0 && canAccessPath('/transactions') ? (
+                    {ins.supportingTransactionIds.length > 0 && ledger ? (
                       <Link
                         to={`/transactions?ids=${encodeURIComponent(ins.supportingTransactionIds.join(','))}`}
-                        className="cite-pill"
+                        className="btn btn-secondary"
                       >
-                        View {ins.supportingTransactionIds.length} Supporting Transaction(s) →
+                        {ins.supportingTransactionIds.length === 1
+                          ? 'View 1 transaction'
+                          : `View ${ins.supportingTransactionIds.length} transactions`}
                       </Link>
                     ) : null}
                     {ins.actionRoute && canAccessPath(ins.actionRoute) ? (
-                      <Link to={ins.actionRoute} className="cite-pill">Open Destination →</Link>
+                      <Link to={ins.actionRoute} className="btn btn-secondary">
+                        Open {destinationName(ins.actionRoute)}
+                      </Link>
                     ) : null}
                     {canAsk ? (
                       <button
                         type="button"
-                        className="cite-pill"
+                        className="btn btn-quiet"
                         onClick={() =>
                           openAssistantWithPrompt(`Analyze this insight: ${ins.title}. ${ins.description}`, {
                             personId: personId === 'ALL' ? undefined : personId,
@@ -243,38 +258,32 @@ export function InsightsPage() {
 
         <Card className="stack-md">
           <div className="section-heading">
-            <h2>Top Spending Categories</h2>
-            <span>{periodLabel(ov.period)}</span>
+            <h2>Spending by category</h2>
+            <ScopeChip>{periodChip}</ScopeChip>
           </div>
-          {ov.breakdown.length ? (
-            <div className="bars tabular">
-              {ov.breakdown.map((row) => (
-                <CategoryRow
-                  key={row.category_id}
-                  to={`/transactions?category=${encodeURIComponent(row.category_id)}&from=${ov.period.startDate}&to=${ov.period.endDate}${personId !== 'ALL' ? `&person=${encodeURIComponent(personId)}` : ''}`}
-                  allowed={canAccessPath('/transactions')}
-                >
-                  <span>{row.category_name || row.category_id}</span>
-                  <div className="bar-track">
-                    <div className="bar-fill" style={{ width: `${((Number(row.total) || 0) / maxCat) * 100}%` }} />
-                  </div>
-                  <strong>{formatINR(Number(row.total))}</strong>
-                </CategoryRow>
-              ))}
-            </div>
-          ) : (
-            <EmptyState message="No categorized expenses in this period." />
-          )}
+          {/* Every category is listed here, so each one keeps its link to the ledger. */}
+          <BarList
+            label="Spending by category"
+            scope={periodChip}
+            limit={Infinity}
+            items={ov.breakdown.map((row) => ({
+              id: row.category_id,
+              label: row.category_name || row.category_id,
+              value: Number(row.total) || 0,
+              to: ledger
+                ? `/transactions?category=${encodeURIComponent(row.category_id)}&from=${ov.period.startDate}&to=${ov.period.endDate}${person}`
+                : undefined,
+            }))}
+          />
         </Card>
       </div>
     </div>
   );
 }
 
-function CategoryRow({ to, allowed, children }: { to: string; allowed: boolean; children: ReactNode }) {
-  return allowed ? (
-    <Link to={to} className="bar-row">{children}</Link>
-  ) : (
-    <div className="bar-row">{children}</div>
-  );
+/** The navigation label of an in-app route, so a link says where it goes. */
+function destinationName(route: string): string {
+  const [path = '', query = ''] = route.split('?');
+  const match = matchNav(path, query);
+  return NAV_ITEMS.find((item) => item.id === match)?.label ?? 'page';
 }

@@ -238,7 +238,7 @@ export function NotificationsSection({ onNotify }: { onNotify: Notify }) {
   }
   if (query.data.length === 0) {
     return (
-      <SectionCard title="Notifications & Alerts" subtitle="Choose which alerts you receive, how often, and when to stay quiet.">
+      <SectionCard title="Notifications and alerts" subtitle="Choose which alerts you receive, how often, and when to stay quiet.">
         <EmptyState message="No notification alerts are available for your account yet." />
       </SectionCard>
     );

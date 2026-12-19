@@ -170,10 +170,12 @@ export function DashboardPage() {
       onSetBalances={setBalances}
     />
   );
+  const netWorth = <NetWorthCard overview={shownOverview} scope={scope} onSetBalances={setBalances} />;
+  // Two columns are balanced by listing net worth with the status cards on the right.
   const metrics = (
     <div className="dash-metrics" data-area="kpis">
       <PeriodMetrics overview={shownOverview} scope={scope} />
-      <NetWorthCard overview={shownOverview} scope={scope} onSetBalances={setBalances} />
+      {wide ? null : netWorth}
     </div>
   );
   const budgetsAtRisk = (
@@ -234,6 +236,7 @@ export function DashboardPage() {
           <div className="dash-col">
             {attention}
             {budgetsAtRisk}
+            {netWorth}
             {recent}
           </div>
         </div>

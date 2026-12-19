@@ -49,7 +49,7 @@ describe('settings section list on a phone', () => {
     ]);
 
     await clickButton(sheet, 'Preferences');
-    await waitFor(() => hasText(mounted.container, 'Appearance & Accessibility'), 'preferences');
+    await waitFor(() => hasText(mounted.container, 'Appearance and accessibility'), 'preferences');
     expect(dialog(mounted.container)).toBeNull();
     expect(mounted.location().search).toBe('?section=preferences');
     expect(backend.adminOnly()).toEqual([]);
@@ -90,10 +90,10 @@ describe('merchant rules', () => {
     await typeInto(control(drawer, 'Rule pattern'), 'SWIGGY');
     await typeInto(control(drawer, 'Normalized merchant'), 'Swiggy');
     await typeInto(control(drawer, 'Rule priority'), '10');
-    await clickButton(drawer, 'Test Rule Impact');
+    await clickButton(drawer, 'Test rule impact');
     await waitFor(() => hasText(drawer, '1 would change category'), 'test result');
 
-    await clickButton(drawer, 'Save Rule');
+    await clickButton(drawer, 'Save rule');
     await waitFor(() => !dialog(mounted.container), 'drawer closed');
     await settle(backend);
     const [created] = backend.requests.filter((r) => r.method === 'POST' && r.pathname === RULES);

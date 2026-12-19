@@ -1,19 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  cleanup,
-  field,
-  hasText,
-  installBackend,
-  renderApp,
-  settle,
-  textOf,
-  typeInto,
-  utilityLabels,
-  waitFor,
-  waitForUtility,
-} from '../security/helpers';
+import { cleanup, hasText, installBackend, renderApp, settle, textOf, typeInto, utilityLabels, waitFor, waitForUtility, readOnlyValue } from '../security/helpers';
 import {
   ADMIN_TITLES,
   PERSONAL_TITLES,
@@ -68,7 +56,7 @@ describe('settings visibility by role', () => {
     await waitFor(() => hasText(mounted.container, LANDING_HEADING), 'profile');
     await settle(backend);
 
-    expect(field(mounted.container, 'Email Address').value).toBe('uma@example.test');
+    expect(readOnlyValue(mounted.container, 'Email address')).toBe('uma@example.test');
     expect(backend.adminOnly()).toEqual([]);
     expect(backend.find(/settings-center/)).toEqual([]);
   });

@@ -159,9 +159,9 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
 
     return (
       <SectionCard
-        title="System Information & Sanitized Diagnostics"
+        title="System information and sanitized diagnostics"
         subtitle="Reports active configuration and table metrics without exposing secrets, keys, OAuth tokens, or passwords."
-        right={<Button variant="secondary" onClick={downloadDiag}>Download Diagnostics</Button>}
+        right={<Button variant="secondary" onClick={downloadDiag}>Download diagnostics</Button>}
       >
         <div className="grid-3">
           {Object.entries(diag).map(([k, v]) => (
@@ -279,7 +279,7 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
           ))}
         </div>
         <div className="inline-actions">
-          <FormField label="Purge Email Attachments Older Than (Days, ≥30)">
+          <FormField label="Purge email attachments older than (days, ≥30)">
             <Input
               aria-label="Purge days"
               type="number"
@@ -296,7 +296,7 @@ export function BackupAndDiagnosticsSection({ mode, onNotify }: Props) {
                 disabled={purgeMut.isPending || purgeDays < 30}
                 onClick={() => setConfirmPurge(true)}
               >
-                {purgeMut.isPending ? 'Purging...' : 'Purge Aged Attachments'}
+                {purgeMut.isPending ? 'Purging...' : 'Purge aged attachments'}
               </Button>
             </div>
           </PermissionGuard>

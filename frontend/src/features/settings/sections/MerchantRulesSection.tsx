@@ -25,7 +25,8 @@ import { formatTimestamp, humanize } from '../formatting';
 import { FormField, Input, Select } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
 import type { Category } from '../../../types/domain';
-import { formatINR, formatUserDate } from '../../../utils/format';
+import { formatAmount } from '../../../lib/format/amount';
+import { formatShortDate } from '../../../lib/format/date';
 
 interface Props {
   categories: Category[];
@@ -246,20 +247,20 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                 required
               />
             </FormField>
-            <FormField label="Match Type">
+            <FormField label="Match type">
               <Select
                 aria-label="Match type"
                 value={form.matchType}
                 onChange={(e) => setForm({ ...form, matchType: e.target.value })}
               >
-                <option value="EXACT">Exact Merchant</option>
+                <option value="EXACT">Exact merchant</option>
                 <option value="CONTAINS">Contains</option>
-                <option value="STARTS_WITH">Starts With</option>
-                <option value="ENDS_WITH">Ends With</option>
-                <option value="REGEX">Safe Regex (≤100 chars)</option>
+                <option value="STARTS_WITH">Starts with</option>
+                <option value="ENDS_WITH">Ends with</option>
+                <option value="REGEX">Safe regex (≤100 chars)</option>
               </Select>
             </FormField>
-            <FormField label="Normalized Merchant">
+            <FormField label="Normalized merchant">
               <Input
                 aria-label="Normalized merchant"
                 value={form.merchantName}
@@ -279,7 +280,7 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                 ))}
               </Select>
             </FormField>
-            <FormField label="Economic Classification">
+            <FormField label="Economic classification">
               <Select
                 aria-label="Economic classification"
                 value={form.economicClass || 'EXPENSE'}
@@ -300,16 +301,16 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                 onChange={(e) => setForm({ ...form, priority: Number(e.target.value) })}
               />
             </FormField>
-            <FormField label="Source Scope">
+            <FormField label="Source scope">
               <Select
                 aria-label="Source scope"
                 value={form.sourceScope || 'ALL'}
                 onChange={(e) => setForm({ ...form, sourceScope: e.target.value })}
               >
-                <option value="ALL">All Sources</option>
-                <option value="GMAIL">Gmail Only</option>
-                <option value="STATEMENT">Statements Only</option>
-                <option value="MANUAL">Manual Only</option>
+                <option value="ALL">All sources</option>
+                <option value="GMAIL">Gmail only</option>
+                <option value="STATEMENT">Statements only</option>
+                <option value="MANUAL">Manual only</option>
               </Select>
             </FormField>
             <div className="inline-actions">
@@ -318,10 +319,10 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                 disabled={!form.pattern.trim() || testMut.isPending}
                 onClick={() => testMut.mutate()}
               >
-                {testMut.isPending ? 'Testing...' : 'Test Rule Impact'}
+                {testMut.isPending ? 'Testing...' : 'Test rule impact'}
               </Button>
               <Button type="submit" disabled={saveMut.isPending}>
-                {editing ? 'Update Rule' : 'Save Rule'}
+                {editing ? 'Update rule' : 'Save rule'}
               </Button>
               <Button variant="ghost" onClick={closeForm}>
                 Cancel
@@ -335,7 +336,7 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                 <strong>
                   {testResult.validPattern
                     ? `Matched ${testResult.totalMatched} ledger transaction(s); ${testResult.wouldChangeCategory} would change category`
-                    : `Invalid Pattern: ${testResult.validationMessage}`}
+                    : `Invalid pattern: ${testResult.validationMessage}`}
                 </strong>
                 <StatusPill
                   status={testResult.conflictingRulePatterns.length > 0 ? 'WARNING' : 'OK'}
@@ -353,7 +354,7 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                 <ul className="settings-matches">
                   {testResult.sampleMatches.slice(0, 5).map((m) => (
                     <li key={m.id}>
-                      {formatUserDate(m.txDate)} · {m.merchant} · {formatINR(m.amount)} ({categoryName(m.currentCategoryId)})
+                      {formatShortDate(m.txDate)} · {m.merchant} · {formatAmount(m.amount, { precision: 'paise' })} ({categoryName(m.currentCategoryId)})
                     </li>
                   ))}
                 </ul>
@@ -364,7 +365,7 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
       </Drawer>
 
       <SectionCard
-        title={`Configured Rules (${rules.length})`}
+        title={`Configured rules (${rules.length})`}
         subtitle="Sorted by priority, lowest number first"
         right={<Button onClick={() => setFormOpen(true)}>Add rule</Button>}
       >
@@ -376,9 +377,9 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
               <thead>
                 <tr>
                   <th>Pri</th>
-                  <th>Pattern & Match Type</th>
-                  <th>Normalized Merchant</th>
-                  <th>Category & Class</th>
+                  <th>Pattern and match type</th>
+                  <th>Normalized merchant</th>
+                  <th>Category and class</th>
                   <th>Status</th>
                   <th className="num">Actions</th>
                 </tr>
@@ -387,11 +388,11 @@ export function MerchantRulesSection({ categories, onNotify }: Props) {
                 {rules.map((r) => (
                   <tr key={r.id}>
                     <td data-label="Priority" className="tabular">{r.priority}</td>
-                    <td data-label="Pattern & Match Type">
+                    <td data-label="Pattern and match type">
                       <code>{r.pattern}</code> <Badge>{humanize(r.matchType)}</Badge>
                     </td>
-                    <td data-label="Normalized Merchant" className="strong">{r.merchantName}</td>
-                    <td data-label="Category & Class">
+                    <td data-label="Normalized merchant" className="strong">{r.merchantName}</td>
+                    <td data-label="Category and class">
                       <Badge>{r.categoryName || r.categoryId}</Badge>{' '}
                       <span className="muted">{humanize(r.economicClass)}</span>
                     </td>

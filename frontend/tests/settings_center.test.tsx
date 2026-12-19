@@ -220,7 +220,7 @@ describe('Settings & Configuration Center', () => {
     });
     await flush();
     const saveAppBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent === 'Save Preferences',
+      b.textContent === 'Save preferences',
     );
     await act(async () => {
       saveAppBtn?.click();

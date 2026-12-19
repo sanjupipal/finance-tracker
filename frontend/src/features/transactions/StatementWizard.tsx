@@ -34,6 +34,8 @@ import {
 
 const ACCEPT = '.pdf,.csv,.tsv,.xls,.xlsx,.ofx,.qfx,.mt940,.sta,.xml,.txt,.eml';
 
+const rowsToImport = (count: number) => (count === 1 ? 'Import 1 row' : `Import ${count} rows`);
+
 export function StatementWizard({ onImported }: { onImported: () => Promise<void> }) {
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -115,7 +117,7 @@ export function StatementWizard({ onImported }: { onImported: () => Promise<void
       if (results.length > 0) {
         openPreview(results);
         setQueuedFiles([]);
-        show(`Parsed ${results.length} statement(s) into a preview.`);
+        show(results.length === 1 ? 'Statement ready to review.' : `${results.length} statements ready to review.`);
       }
     },
     onError: (err: Error) => show(err.message, 'error'),
@@ -189,7 +191,7 @@ export function StatementWizard({ onImported }: { onImported: () => Promise<void
       });
       dropStaged(res.statementId);
       await onImported();
-      show(`Imported ${res.importedConfirmed} confirmed, ${res.importedReview} review transaction(s).`);
+      show(`Imported ${res.importedConfirmed} confirmed and ${res.importedReview} for review.`);
     },
     onError: (err: Error) => show(err.message, 'error'),
   });
@@ -228,19 +230,15 @@ export function StatementWizard({ onImported }: { onImported: () => Promise<void
   return (
     <div className="stack-lg">
       <Card className="stack-md">
-        <div className="flex-between">
-          <div>
-            <span className="eyebrow">Step 1 · Multi-Format Statement Engine</span>
-            <h2 className="card-title">Upload Bank or Credit Card Statement</h2>
-          </div>
-          <span className="muted">PDF · CSV · XLS/XLSX · OFX/QFX · MT940 · CAMT.053</span>
-        </div>
+        <h2 className="card-title">Upload a statement</h2>
 
         {stagedList.length > 0 && !previewOpen ? (
           <InlineAlert
             action={<Button variant="secondary" onClick={() => setPreviewOpen(true)}>Resume preview</Button>}
           >
-            {stagedList.length} statement preview(s) not imported yet.
+            {stagedList.length === 1
+              ? '1 statement preview is not imported yet.'
+              : `${stagedList.length} statement previews are not imported yet.`}
           </InlineAlert>
         ) : null}
         {unfinished.slice(0, 5).map((s) => (
@@ -262,7 +260,7 @@ export function StatementWizard({ onImported }: { onImported: () => Promise<void
         ))}
 
         <div
-          className={`upload-box statement-drop${dragOver ? ' drag-over' : ''}`}
+          className={`statement-drop${dragOver ? ' drag-over' : ''}`}
           onDragOver={(e) => {
             e.preventDefault();
             setDragOver(true);
@@ -270,40 +268,60 @@ export function StatementWizard({ onImported }: { onImported: () => Promise<void
           onDragLeave={() => setDragOver(false)}
           onDrop={handleDrop}
         >
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept={ACCEPT}
-            aria-label="Upload statement files"
-            onChange={(e) => setQueuedFiles(Array.from(e.target.files || []))}
-          />
-          <p className="muted">Drag and drop one or more statements, or browse. Scanned and password-protected PDFs work.</p>
-          <div className="grid-2">
-            <Field label="Statement type">
-              <Select value={kindHint} onChange={(e) => setKindHint(e.target.value)}>
-                <option value="">Auto-detect</option>
-                <option value="BANK">Bank Account Statement</option>
-                <option value="CREDIT_CARD">Credit Card Statement</option>
-              </Select>
-            </Field>
-            <Field label="Bank">
-              <Select value={bankHint} onChange={(e) => setBankHint(e.target.value)}>
-                <option value="">Auto-detect</option>
-                {BANK_OPTIONS.map((b) => <option key={b} value={b}>{b}</option>)}
-              </Select>
-            </Field>
-          </div>
-          <div className="inline-actions">
-            <Checkbox label="Read scanned pages (OCR)" checked={allowOcr} onChange={(e) => setAllowOcr(e.target.checked)} />
-            <Checkbox label="Use on-device AI if reading fails" checked={allowAiFallback} onChange={(e) => setAllowAiFallback(e.target.checked)} />
-          </div>
+          {/* The native control is visually hidden but still focusable; its label is the button. */}
+          <label className="file-button">
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept={ACCEPT}
+              className="sr-only"
+              onChange={(e) => setQueuedFiles(Array.from(e.target.files || []))}
+            />
+            Choose statement files
+          </label>
+          <p>or drag them here. Scanned and password-protected PDFs work.</p>
+          <p className="statement-formats">PDF, CSV, Excel, OFX, QFX, MT940 or CAMT.053</p>
+          {queuedFiles.length ? (
+            <ul className="statement-files" aria-label="Selected files">
+              {queuedFiles.map((file, index) => (
+                <li key={`${file.name}-${index}`}>{file.name}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+
+        <div className="grid-2">
+          <Field label="Statement type">
+            <Select value={kindHint} onChange={(e) => setKindHint(e.target.value)}>
+              <option value="">Auto-detect</option>
+              <option value="BANK">Bank account statement</option>
+              <option value="CREDIT_CARD">Credit card statement</option>
+            </Select>
+          </Field>
+          <Field label="Bank">
+            <Select value={bankHint} onChange={(e) => setBankHint(e.target.value)}>
+              <option value="">Auto-detect</option>
+              {BANK_OPTIONS.map((b) => <option key={b} value={b}>{b}</option>)}
+            </Select>
+          </Field>
+        </div>
+        <div className="inline-actions">
+          <Checkbox label="Read scanned pages (OCR)" checked={allowOcr} onChange={(e) => setAllowOcr(e.target.checked)} />
+          <Checkbox label="Use on-device AI if reading fails" checked={allowAiFallback} onChange={(e) => setAllowAiFallback(e.target.checked)} />
+        </div>
+        <div className="inline-actions">
           <Button
             onClick={() => queuedFiles.length && uploadBatch.mutate(queuedFiles)}
             disabled={queuedFiles.length === 0 || uploadBatch.isPending}
           >
-            {uploadBatch.isPending ? 'Detecting & Extracting...' : `Parse & Preview (${queuedFiles.length} file${queuedFiles.length === 1 ? '' : 's'})`}
+            {uploadBatch.isPending
+              ? 'Reading...'
+              : queuedFiles.length > 1
+                ? `Preview ${queuedFiles.length} statements`
+                : 'Preview statement'}
           </Button>
+          {queuedFiles.length === 0 ? <span className="muted">Choose a file first.</span> : null}
         </div>
       </Card>
 
@@ -363,27 +381,24 @@ export function StatementWizard({ onImported }: { onImported: () => Promise<void
               onEditRow={(rowId, patch) => patchRowMut.mutate({ rowId, patch })}
             />
             <Card className="stack-md">
-              <div>
-                <span className="eyebrow">Step 6 · Final Confirmation</span>
-                <h3 className="card-title">Import into your transactions</h3>
-              </div>
+              <h3 className="card-title">Import into your transactions</h3>
               {active.statement.validationStatus === 'FAILED' ? (
                 <Checkbox
                   className="text-negative"
-                  label="Acknowledge balance reconciliation mismatch to proceed anyway"
+                  label="The balances do not match. Import anyway"
                   checked={ackMismatch}
                   onChange={(e) => setAckMap((prev) => ({ ...prev, [active.statement.id]: e.target.checked }))}
                 />
               ) : null}
               {active.statement.statementCategory === 'CREDIT_CARD' ? (
                 <Checkbox
-                  label="Update matching Credit Card statement due & min due"
+                  label="Update the card's statement due and minimum due"
                   checked={updateCardDues}
                   onChange={(e) => setUpdateCardDues(e.target.checked)}
                 />
               ) : (
                 <Checkbox
-                  label="Update linked Bank Account closing balance"
+                  label="Update the bank account's closing balance"
                   checked={updateBalance}
                   onChange={(e) => setUpdateBalance(e.target.checked)}
                 />
@@ -393,10 +408,10 @@ export function StatementWizard({ onImported }: { onImported: () => Promise<void
                   onClick={() => confirmMut.mutate()}
                   disabled={confirmMut.isPending || (active.statement.validationStatus === 'FAILED' && !ackMismatch)}
                 >
-                  {confirmMut.isPending ? 'Importing...' : `Confirm & Import ${active.rows.filter((r) => r.included).length} Selected Row(s)`}
+                  {confirmMut.isPending ? 'Importing...' : rowsToImport(active.rows.filter((r) => r.included).length)}
                 </Button>
                 <Button variant="secondary" onClick={() => setDiscarding(true)} disabled={discardMut.isPending}>
-                  Discard Preview
+                  Discard preview
                 </Button>
               </div>
             </Card>
@@ -417,7 +432,7 @@ export function StatementWizard({ onImported }: { onImported: () => Promise<void
       ) : null}
 
       {lockedFile ? (
-        <Dialog key={lockedFile.name} title="Unlock Encrypted PDF Statement" onClose={skipLocked} initialFocus={passwordRef}>
+        <Dialog key={lockedFile.name} title="Unlock the PDF" onClose={skipLocked} initialFocus={passwordRef}>
           <form
             className="stack-md"
             onSubmit={(e) => {
@@ -436,9 +451,9 @@ export function StatementWizard({ onImported }: { onImported: () => Promise<void
               aria-label="PDF statement password"
             />
             <div className="modal-actions">
-              <Button variant="secondary" onClick={skipLocked}>Skip File</Button>
+              <Button variant="secondary" onClick={skipLocked}>Skip file</Button>
               <Button type="submit" disabled={!pdfPassword || unlockMut.isPending}>
-                {unlockMut.isPending ? 'Unlocking...' : 'Unlock & Preview'}
+                {unlockMut.isPending ? 'Unlocking...' : 'Unlock and preview'}
               </Button>
             </div>
           </form>

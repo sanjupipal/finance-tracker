@@ -446,6 +446,14 @@ export function field(container: HTMLElement, label: string): HTMLInputElement {
   return input as HTMLInputElement;
 }
 
+/** The text of a read-only value shown in a description list, without any hint below it. */
+export function readOnlyValue(container: HTMLElement, label: string): string {
+  const term = Array.from(container.querySelectorAll('dt')).find((el) => el.textContent?.trim() === label);
+  const value = term?.nextElementSibling;
+  if (!value) throw new Error(`no read-only value for ${label}`);
+  return value.firstChild?.textContent ?? '';
+}
+
 export async function typeInto(input: HTMLInputElement, value: string): Promise<void> {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
   if (!setter) throw new Error('no value setter');

@@ -107,7 +107,7 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
     <Card className="stack-md">
       <div className="flex-between">
         <div>
-          <h2 className="card-title">Connected Banks · Statement Passwords</h2>
+          <h2 className="card-title">Connected banks · statement passwords</h2>
           <p className="muted">
             Passwords that open your bank and card PDF statements from Gmail. They are stored encrypted and never
             shown again.
@@ -117,7 +117,7 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
           <Badge>{vault?.configured ? `Vault ready · Key v${vault.activeKeyVersion}` : 'Key not set'}</Badge>
           {vault?.configured ? (
             <Button variant="secondary" onClick={() => rotateMut.mutate()} disabled={rotateMut.isPending}>
-              Rotate Keys
+              Rotate keys
             </Button>
           ) : null}
         </div>
@@ -140,7 +140,7 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
           saveMut.mutate();
         }}
       >
-        <FormField label="Bank / Card Issuer">
+        <FormField label="Bank or card issuer">
           <Select
             value={bankKey}
             onChange={(e) => {
@@ -170,29 +170,29 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
           </Select>
         </FormField>
 
-        <FormField label="Statement Type">
+        <FormField label="Statement type">
           <Select value={statementKind} onChange={(e) => setStatementKind(e.target.value)}>
-            <option value="BANK">Bank Account Statement</option>
-            <option value="CREDIT_CARD">Credit Card Statement</option>
-            <option value="ALL">Both Bank & Card</option>
+            <option value="BANK">Bank account statement</option>
+            <option value="CREDIT_CARD">Credit card statement</option>
+            <option value="ALL">Both bank and card</option>
           </Select>
         </FormField>
 
-        <FormField label="Account / Card Last 4 (Optional)">
+        <FormField label="Account or card last 4 (optional)">
           <Input value={accountLast4} onChange={(e) => setAccountLast4(e.target.value)} maxLength={8} placeholder="4123" />
         </FormField>
 
-        <FormField label="Unlock Mode">
+        <FormField label="Unlock mode">
           <Select value={passwordMode} onChange={(e) => setPasswordMode(e.target.value as 'MANUAL' | 'DOCUMENTED_TEMPLATE' | 'EMAIL_HINT')}>
-            <option value="MANUAL">Manual Password</option>
-            <option value="DOCUMENTED_TEMPLATE">Documented Bank Template</option>
-            <option value="EMAIL_HINT">Email Instruction Hint</option>
+            <option value="MANUAL">Manual password</option>
+            <option value="DOCUMENTED_TEMPLATE">Documented bank template</option>
+            <option value="EMAIL_HINT">Email instruction hint</option>
           </Select>
         </FormField>
 
-        <FormField label="Household Owner (Optional)">
+        <FormField label="Household owner (optional)">
           <Select value={personId} onChange={(e) => setPersonId(e.target.value)}>
-            <option value="">Shared Household</option>
+            <option value="">Shared household</option>
             {persons.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
         </FormField>
@@ -209,7 +209,7 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
 
         <div className="settings-align-end">
           <Button type="submit" disabled={saveMut.isPending || (vault ? !vault.configured : false)}>
-            {saveMut.isPending ? 'Encrypting...' : 'Save Encrypted Password'}
+            {saveMut.isPending ? 'Encrypting...' : 'Save encrypted password'}
           </Button>
         </div>
       </form>
@@ -260,7 +260,7 @@ export function BankPasswordsCard({ persons, onNotify }: Props) {
       {deleteId ? (
         <ConfirmDialog
           variant="danger"
-          title="Delete Bank Statement Password?"
+          title="Delete bank statement password?"
           description="Removes this encrypted password from the vault. Future locked PDFs from this bank will wait for manual entry."
           confirmLabel="Delete"
           onCancel={() => setDeleteId(null)}

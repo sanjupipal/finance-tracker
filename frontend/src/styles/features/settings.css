@@ -183,4 +183,30 @@
       grid-template-columns: 260px minmax(0, 1fr);
     }
   }
+
+  /* Values that cannot be edited read as text, never as inputs. */
+  .readonly-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+    gap: var(--space-4);
+    margin: var(--space-5) 0 0;
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+  }
+
+  .readonly-list > div {
+    min-width: 0;
+  }
+
+  .readonly-list dt {
+    color: var(--muted);
+    font-size: var(--text-caption-size);
+    line-height: var(--text-caption-line);
+    font-weight: var(--weight-semibold);
+  }
+
+  .readonly-list dd {
+    margin: var(--space-1) 0 0;
+    overflow-wrap: anywhere;
+  }
 }

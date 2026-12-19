@@ -332,7 +332,11 @@ Tests: the full backend gate above, plus the frontend gate if DTO types change.
 * **Dependencies:** Phase 9.
 * **Acceptance:** frontend gate PASS; backend gate PASS if Phase 0 shipped; no open Critical or High; the user signs
   off the before/after comparison.
-* **Test results:** _(empty until run)_
+* **Test results (2026-12-19): acceptance NOT met.** Gates PASS (backend 254, Vitest 636/636, lint, build);
+  literal checks and bundle size PASS; source maps turned off; CSP in a browser NOT TESTED. Open Critical
+  (default admin password in the public repository) and High (restore covers transactions only). Owner sign-off
+  pending. The orchestrator ran the release checks; no separate release-manager or qa-lead pass.
+  Report: `.claude/reports/releases/ui-redesign-2026-12-19.md`.
 
 ## Ownership and parallelism summary
 

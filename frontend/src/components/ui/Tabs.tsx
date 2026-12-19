@@ -32,7 +32,10 @@ export function Tabs<T extends string>({
 
   // On a phone the bar scrolls sideways; keep the open tab wholly in view (spec B2).
   useLayoutEffect(() => {
-    const show = () => scrollActiveIntoView(bar.current);
+    const show = () => {
+      scrollActiveIntoView(bar.current);
+      markScrolled(bar.current);
+    };
     show();
     // A late web font widens the labels.
     void document.fonts?.ready.then(show);
@@ -57,7 +60,14 @@ export function Tabs<T extends string>({
   };
 
   return (
-    <div ref={bar} className="tab-bar" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+    <div
+      ref={bar}
+      className="tab-bar"
+      role="tablist"
+      aria-label={label}
+      onKeyDown={onKeyDown}
+      onScroll={(event) => markScrolled(event.currentTarget)}
+    >
       {tabs.map((tab, index) => (
         <button
           key={tab.id}
@@ -88,6 +98,11 @@ export function scrollActiveIntoView(bar: HTMLElement | null) {
   const past = item.right - (box.right - margin);
   if (past > 0) bar.scrollLeft += Math.min(past, item.left - box.left);
   else if (item.left < box.left) bar.scrollLeft -= box.left - item.left;
+}
+
+/** Tabs hidden off the leading edge fade out, so a part of a label never looks like a whole one. */
+function markScrolled(bar: HTMLElement | null) {
+  bar?.toggleAttribute('data-scrolled', bar.scrollLeft > 1);
 }
 
 export function TabPanel({ idBase, id, children }: { idBase: string; id: string; children: ReactNode }) {

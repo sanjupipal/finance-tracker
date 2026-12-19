@@ -20,7 +20,7 @@ import { DataTable, type Column } from '../../components/ui/DataTable';
 import { ConfirmDialog, Drawer } from '../../components/ui/Dialog';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/Feedback';
 import { Field, Input, MoneyInput, Select } from '../../components/ui/Form';
-import { FinancialSummaryCard, MetricCard } from '../../components/ui/MetricCard';
+import { MetricCard } from '../../components/ui/MetricCard';
 import { StatusPill, labelFor } from '../../components/ui/StatusPill';
 import { Toast } from '../../components/ui/Toast';
 import { zodResolver } from '../../components/ui/zodResolver';
@@ -453,7 +453,7 @@ export function CreditCardsPanel() {
       </div>
 
       <div className="stat-grid">
-        <FinancialSummaryCard eyebrow="Active cards" value={String(cards.filter((c) => c.status === 'ACTIVE').length)} />
+        <MetricCard label="Active cards" display={cards.filter((c) => c.status === 'ACTIVE').length} />
         <MetricCard label="Statement dues" value={sumMoney(cards.map((c) => c.statementBalance))} />
         <MetricCard label="Total annual fees" value={sumMoney(cards.map((c) => c.annualFee))} />
       </div>

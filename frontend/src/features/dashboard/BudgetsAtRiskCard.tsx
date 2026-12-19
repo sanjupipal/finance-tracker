@@ -33,27 +33,29 @@ export function BudgetsAtRiskCard({ budgets, yearMonth }: { budgets: WidgetQuery
           const onTrack = rows.length - risky.length;
           return (
             <>
-              <ul className="budget-list">
-                {risky.slice(0, MAX).map((row) => (
-                  <li key={row.id}>
-                    {ledger ? (
-                      <Link
-                        to={`/transactions?category=${encodeURIComponent(row.categoryId)}&from=${yearMonth}-01&to=${to}`}
-                      >
-                        {row.categoryName}
-                      </Link>
-                    ) : (
-                      <span>{row.categoryName}</span>
-                    )}
-                    <Meter
-                      value={row.actualSpent}
-                      max={row.budgetAmount}
-                      percentage={row.percentage}
-                      label={`${row.categoryName} budget`}
-                    />
-                  </li>
-                ))}
-              </ul>
+              {risky.length ? (
+                <ul className="budget-list">
+                  {risky.slice(0, MAX).map((row) => (
+                    <li key={row.id}>
+                      {ledger ? (
+                        <Link
+                          to={`/transactions?category=${encodeURIComponent(row.categoryId)}&from=${yearMonth}-01&to=${to}`}
+                        >
+                          {row.categoryName}
+                        </Link>
+                      ) : (
+                        <span>{row.categoryName}</span>
+                      )}
+                      <Meter
+                        value={row.actualSpent}
+                        max={row.budgetAmount}
+                        percentage={row.percentage}
+                        label={`${row.categoryName} budget`}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               <p className="muted">
                 {risky.length === 0
                   ? `All ${rows.length} budgets on track`

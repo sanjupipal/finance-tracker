@@ -17,4 +17,10 @@ No commits unless the user asks. Never run tests or captures against ports 3000/
 | Phase 7 remaining modules | DONE | lint PASS, Vitest 616/616 PASS, build PASS (combined re-run); mocked-API smoke only |
 | Phase 8 responsive and accessibility | DONE (reviews pending) | lint PASS, Vitest 626/626, build PASS (re-run by orchestrator); e2e 14/14 PASS (agent run); axe and screen reader NOT TESTED |
 | Phase 9 visual regression and functional tests | DONE for frontend; backend items D6, D8, D16, D17 and restore scope OPEN | lint, build, Vitest 634/634 PASS (re-run); e2e 14/14 PASS (agent run); backend 253/253 PASS |
-| Phase 10 production-readiness audit | IN PROGRESS (code and security review) | |
+| Phase 10 production-readiness audit | RUN, acceptance NOT met | gates PASS (backend 254, Vitest 636/636, e2e 14/14); open Critical and High, see `.claude/reports/releases/ui-redesign-2026-12-19.md` |
+
+## Next steps (all need the owner's decision)
+1. Default admin password: set the deployment variables, then remove the default from `application.yml`.
+2. Cross-account access gaps.
+3. Complete backup/restore.
+Throwaway test stack torn down on 2026-12-19; `tools/README.md` explains how to recreate it.

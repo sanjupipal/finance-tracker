@@ -19,7 +19,7 @@ export const LANDING_OPTIONS = [
   opt('/wealth', 'Wealth'),
   opt('/settings', 'Settings'),
 ];
-export const CHART_OPTIONS = [opt('BAR', 'Bar Chart'), opt('LINE', 'Line Chart'), opt('AREA', 'Area Chart')];
+export const CHART_OPTIONS = [opt('BAR', 'Bar chart'), opt('LINE', 'Line chart'), opt('AREA', 'Area chart')];
 export const COUNTRY_OPTIONS = [
   opt('IN', 'India (IN)'),
   opt('US', 'United States (US)'),
@@ -64,15 +64,15 @@ export const FY_MONTH_OPTIONS = [
 ].map((name, index) => opt(String(index + 1), index === 3 ? 'April (Indian FY)' : name));
 export const TX_RANGE_OPTIONS = [
   opt('30D', 'Last 30 days'),
-  opt('MONTH', 'Current Month'),
+  opt('MONTH', 'Current month'),
   opt('90D', 'Last 90 days'),
-  opt('FY', 'Current Financial Year'),
+  opt('FY', 'Current financial year'),
 ];
 export const DASHBOARD_PERIOD_OPTIONS = [
-  opt('MONTH', 'Current Month'),
-  opt('QUARTER', 'Current Quarter'),
-  opt('YEAR', 'Current Year'),
-  opt('FY', 'Current Financial Year'),
+  opt('MONTH', 'Current month'),
+  opt('QUARTER', 'Current quarter'),
+  opt('YEAR', 'Current year'),
+  opt('FY', 'Current financial year'),
   opt('30D', 'Last 30 days'),
   opt('90D', 'Last 90 days'),
 ];

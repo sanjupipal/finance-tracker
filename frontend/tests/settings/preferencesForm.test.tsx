@@ -48,10 +48,10 @@ describe('Preferences section', () => {
     const { backend, mounted } = await openPreferences('USER', { theme: 'dark', defaultCurrency: 'EUR' });
     expect(backend.find('/api/v1/me/preferences', 'GET')).toHaveLength(1);
     expect(select(mounted.container, 'Theme').value).toBe('dark');
-    expect(select(mounted.container, 'Default Currency').value).toBe('EUR');
-    expect(select(mounted.container, 'Date Format').value).toBe('DD/MM/YYYY');
-    expect(control(mounted.container, 'Reporting Start Day').value).toBe('1');
-    expect(findButton(mounted.container, 'Save Preferences')?.disabled).toBe(true);
+    expect(select(mounted.container, 'Default currency').value).toBe('EUR');
+    expect(select(mounted.container, 'Date format').value).toBe('DD/MM/YYYY');
+    expect(control(mounted.container, 'Reporting start day').value).toBe('1');
+    expect(findButton(mounted.container, 'Save preferences')?.disabled).toBe(true);
     // Loading applied the stored look to the document without any save.
     expect(documentLook()['data-theme']).toBe('dark');
   });
@@ -59,9 +59,9 @@ describe('Preferences section', () => {
   it('changing theme and currency sends a PATCH containing only those two fields', async () => {
     const { backend, state, mounted } = await openPreferences();
     await chooseOption(select(mounted.container, 'Theme'), 'dark');
-    await chooseOption(select(mounted.container, 'Default Currency'), 'USD');
-    expect(findButton(mounted.container, 'Save Preferences')?.disabled).toBe(false);
-    await clickButton(mounted.container, 'Save Preferences');
+    await chooseOption(select(mounted.container, 'Default currency'), 'USD');
+    expect(findButton(mounted.container, 'Save preferences')?.disabled).toBe(false);
+    await clickButton(mounted.container, 'Save preferences');
     await waitFor(() => toastText(mounted.container), 'success toast');
     await settle(backend);
 
@@ -71,7 +71,7 @@ describe('Preferences section', () => {
     expect(state.preferences.theme).toBe('dark');
     expect(toastText(mounted.container)).toContain('Preferences saved and applied.');
     expect(toastType(mounted.container)).toBe('success');
-    expect(findButton(mounted.container, 'Save Preferences')?.disabled).toBe(true);
+    expect(findButton(mounted.container, 'Save preferences')?.disabled).toBe(true);
     expect(findButton(mounted.container, 'Cancel')).toBeNull();
   });
 
@@ -84,13 +84,13 @@ describe('Preferences section', () => {
     // Unsaved edits are a draft only: the document does not change until Save succeeds.
     expect(documentLook()['data-theme']).not.toBe('dark');
 
-    await chooseOption(select(mounted.container, 'Layout Density'), 'compact');
-    await chooseOption(select(mounted.container, 'Default Currency'), 'USD');
-    await chooseOption(select(mounted.container, 'Currency Display'), 'CODE');
-    await chooseOption(select(mounted.container, 'Decimal Precision'), '0');
+    await chooseOption(select(mounted.container, 'Layout density'), 'compact');
+    await chooseOption(select(mounted.container, 'Default currency'), 'USD');
+    await chooseOption(select(mounted.container, 'Currency display'), 'CODE');
+    await chooseOption(select(mounted.container, 'Decimal precision'), '0');
     await toggle(checkbox(mounted.container, 'Reduced motion (disable transitions)'));
     await toggle(checkbox(mounted.container, 'High contrast borders & labels'));
-    await clickButton(mounted.container, 'Save Preferences');
+    await clickButton(mounted.container, 'Save preferences');
     await waitFor(() => toastText(mounted.container), 'toast');
     await settle(backend);
 
@@ -109,11 +109,11 @@ describe('Preferences section', () => {
 
   it('sends booleans and numbers with their JSON types, not as strings', async () => {
     const { backend, mounted } = await openPreferences();
-    await chooseOption(select(mounted.container, 'FY Start Month'), '1');
-    await chooseOption(select(mounted.container, 'Decimal Precision'), '3');
+    await chooseOption(select(mounted.container, 'FY start month'), '1');
+    await chooseOption(select(mounted.container, 'Decimal precision'), '3');
     await toggle(checkbox(mounted.container, 'Use Indian number grouping (lakhs/crores, e.g. 1,25,000)'));
-    await typeInto(control(mounted.container, 'Reporting Start Day'), '15');
-    await clickButton(mounted.container, 'Save Preferences');
+    await typeInto(control(mounted.container, 'Reporting start day'), '15');
+    await clickButton(mounted.container, 'Save preferences');
     await waitFor(() => toastText(mounted.container), 'toast');
     await settle(backend);
     expect(jsonBody(backend.find('/api/v1/me/preferences', 'PATCH')[0])).toEqual({
@@ -126,8 +126,8 @@ describe('Preferences section', () => {
 
   it('never puts updatedAt, profile fields or unchanged values in the PATCH body', async () => {
     const { backend, mounted } = await openPreferences('USER', { updatedAt: '2026-12-01T00:00:00Z' });
-    await chooseOption(select(mounted.container, 'Preferred Chart Style'), 'LINE');
-    await clickButton(mounted.container, 'Save Preferences');
+    await chooseOption(select(mounted.container, 'Preferred chart style'), 'LINE');
+    await clickButton(mounted.container, 'Save preferences');
     await settle(backend);
     const body = jsonBody(backend.find('/api/v1/me/preferences', 'PATCH')[0]) as Record<string, unknown>;
     expect(body).toEqual({ chartStyle: 'LINE' });
@@ -137,9 +137,9 @@ describe('Preferences section', () => {
   it('setting a field back to its saved value drops it from the diff (Save stays disabled)', async () => {
     const { backend, mounted } = await openPreferences();
     await chooseOption(select(mounted.container, 'Theme'), 'dark');
-    expect(findButton(mounted.container, 'Save Preferences')?.disabled).toBe(false);
+    expect(findButton(mounted.container, 'Save preferences')?.disabled).toBe(false);
     await chooseOption(select(mounted.container, 'Theme'), 'system');
-    expect(findButton(mounted.container, 'Save Preferences')?.disabled).toBe(true);
+    expect(findButton(mounted.container, 'Save preferences')?.disabled).toBe(true);
     expect(backend.find('/api/v1/me/preferences', 'PATCH')).toEqual([]);
   });
 
@@ -157,13 +157,13 @@ describe('Preferences section', () => {
   it('an out-of-range reporting day is flagged and blocks Save (never silently clamped)', async () => {
     const { backend, mounted } = await openPreferences();
     for (const value of ['0', '29', '']) {
-      await typeInto(control(mounted.container, 'Reporting Start Day'), value);
+      await typeInto(control(mounted.container, 'Reporting start day'), value);
       expect(hasText(mounted.container, 'Reporting start day must be between 1 and 28.')).toBe(true);
-      expect(findButton(mounted.container, 'Save Preferences')?.disabled).toBe(true);
+      expect(findButton(mounted.container, 'Save preferences')?.disabled).toBe(true);
     }
-    await typeInto(control(mounted.container, 'Reporting Start Day'), '28');
+    await typeInto(control(mounted.container, 'Reporting start day'), '28');
     expect(hasText(mounted.container, 'Reporting start day must be between 1 and 28.')).toBe(false);
-    expect(findButton(mounted.container, 'Save Preferences')?.disabled).toBe(false);
+    expect(findButton(mounted.container, 'Save preferences')?.disabled).toBe(false);
     mounted.container.querySelector('form')?.requestSubmit();
     await settle(backend);
     expect(jsonBody(backend.find('/api/v1/me/preferences', 'PATCH')[0])).toEqual({ monthlyReportingStartDay: 28 });
@@ -176,20 +176,20 @@ describe('Preferences section', () => {
     );
     const before = documentLook();
     await chooseOption(select(mounted.container, 'Theme'), 'dark');
-    await clickButton(mounted.container, 'Save Preferences');
+    await clickButton(mounted.container, 'Save preferences');
     await waitFor(() => toastText(mounted.container), 'error toast');
     await settle(backend);
     expect(toastType(mounted.container)).toBe('error');
     expect(toastText(mounted.container)).toContain('timezone: must be a valid zone id');
     expect(select(mounted.container, 'Theme').value).toBe('dark');
     expect(documentLook()).toEqual(before);
-    expect(findButton(mounted.container, 'Save Preferences')?.disabled).toBe(false);
+    expect(findButton(mounted.container, 'Save preferences')?.disabled).toBe(false);
   });
 
   it('works the same for an ADMIN, against the same personal endpoint', async () => {
     const { backend, mounted } = await openPreferences('ADMIN');
     await chooseOption(select(mounted.container, 'Theme'), 'light');
-    await clickButton(mounted.container, 'Save Preferences');
+    await clickButton(mounted.container, 'Save preferences');
     await settle(backend);
     expect(jsonBody(backend.find('/api/v1/me/preferences', 'PATCH')[0])).toEqual({ theme: 'light' });
     expect(backend.find(/settings-center\/user-preferences/)).toEqual([]);
@@ -238,7 +238,7 @@ describe('Reset to defaults', () => {
     expect(state.preferences.theme).toBe('system');
     expect(toastText(mounted.container)).toContain('Preferences reset to defaults.');
     expect(select(mounted.container, 'Theme').value).toBe('system');
-    expect(select(mounted.container, 'Default Currency').value).toBe('INR');
+    expect(select(mounted.container, 'Default currency').value).toBe('INR');
     expect(documentLook()['data-theme']).toBe('system');
     expect(getFormatPreferences().currency).toBe('INR');
     expect(backend.find('/api/v1/me/preferences', 'GET')).toHaveLength(1);

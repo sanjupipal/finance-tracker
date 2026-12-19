@@ -193,7 +193,7 @@ function SafeToSpendBody({
 function Figure({ sign, value }: { sign: string; value: number | null }) {
   return (
     <span className="pay-amount">
-      {sign ? <span className="pay-sign">{sign}</span> : null}
+      {sign ? <span className="pay-sign">{`${sign}\u00a0`}</span> : null}
       <Amount value={value} />
     </span>
   );

@@ -132,15 +132,15 @@ export function PreferencesSection({ onNotify }: Props) {
       }}
     >
       <SectionCard
-        title="Appearance & Accessibility"
+        title="Appearance and accessibility"
         subtitle="Saved to your account and applied immediately to the whole interface"
       >
         <div className="form-grid">
           {text('theme', 'Theme', THEME_OPTIONS)}
-          {text('layoutDensity', 'Layout Density', DENSITY_OPTIONS)}
-          {text('tableDensity', 'Table Density', TABLE_DENSITY_OPTIONS)}
-          {text('defaultLandingPage', 'Default Landing Route', LANDING_OPTIONS)}
-          {text('chartStyle', 'Preferred Chart Style', CHART_OPTIONS)}
+          {text('layoutDensity', 'Layout density', DENSITY_OPTIONS)}
+          {text('tableDensity', 'Table density', TABLE_DENSITY_OPTIONS)}
+          {text('defaultLandingPage', 'Default landing page', LANDING_OPTIONS)}
+          {text('chartStyle', 'Preferred chart style', CHART_OPTIONS)}
         </div>
         <div className="inline-actions settings-actions">
           {flag('reducedMotion', 'Reduced motion (disable transitions)')}
@@ -150,8 +150,8 @@ export function PreferencesSection({ onNotify }: Props) {
       </SectionCard>
 
       <SectionCard
-        title="Regional & Financial Formats"
-        subtitle={`Active Financial Year: ${currentIndianFY(new Date(), draft.financialYearStartMonth)} · Preview amount: ${formatINR(125430.5)}`}
+        title="Regional and financial formats"
+        subtitle={`Active financial year: ${currentIndianFY(new Date(), draft.financialYearStartMonth)} · Preview amount: ${formatINR(125430.5)}`}
       >
         <div className="form-grid">
           {text('language', 'Language', LANGUAGE_OPTIONS)}
@@ -166,16 +166,16 @@ export function PreferencesSection({ onNotify }: Props) {
             />
           </FormField>
           {text('timezone', 'Timezone', TIMEZONE_OPTIONS)}
-          {text('dateFormat', 'Date Format', DATE_FORMAT_OPTIONS)}
-          {text('timeFormat', 'Time Format', TIME_FORMAT_OPTIONS)}
-          {text('firstDayOfWeek', 'First Day of Week', FIRST_DAY_OPTIONS)}
-          {text('defaultCurrency', 'Default Currency', CURRENCY_OPTIONS)}
-          {text('currencyDisplayStyle', 'Currency Display', CURRENCY_STYLE_OPTIONS)}
-          {numeric('decimalPrecision', 'Decimal Precision', PRECISION_OPTIONS)}
-          {numeric('financialYearStartMonth', 'FY Start Month', FY_MONTH_OPTIONS)}
-          <FormField label="Reporting Start Day" error={errors.monthlyReportingStartDay}>
+          {text('dateFormat', 'Date format', DATE_FORMAT_OPTIONS)}
+          {text('timeFormat', 'Time format', TIME_FORMAT_OPTIONS)}
+          {text('firstDayOfWeek', 'First day of week', FIRST_DAY_OPTIONS)}
+          {text('defaultCurrency', 'Default currency', CURRENCY_OPTIONS)}
+          {text('currencyDisplayStyle', 'Currency display', CURRENCY_STYLE_OPTIONS)}
+          {numeric('decimalPrecision', 'Decimal precision', PRECISION_OPTIONS)}
+          {numeric('financialYearStartMonth', 'FY start month', FY_MONTH_OPTIONS)}
+          <FormField label="Reporting start day" error={errors.monthlyReportingStartDay}>
             <Input
-              aria-label="Reporting Start Day"
+              aria-label="Reporting start day"
               type="number"
               inputMode="numeric"
               min={REPORTING_DAY_MIN}
@@ -188,8 +188,8 @@ export function PreferencesSection({ onNotify }: Props) {
               }}
             />
           </FormField>
-          {text('defaultTxDateRange', 'Default Tx Range', TX_RANGE_OPTIONS)}
-          {text('defaultDashboardPeriod', 'Default Dashboard Period', DASHBOARD_PERIOD_OPTIONS)}
+          {text('defaultTxDateRange', 'Default transaction range', TX_RANGE_OPTIONS)}
+          {text('defaultDashboardPeriod', 'Default dashboard period', DASHBOARD_PERIOD_OPTIONS)}
         </div>
         <div className="inline-actions settings-actions">
           {flag('indianNumberGrouping', 'Use Indian number grouping (lakhs/crores, e.g. 1,25,000)')}
@@ -199,7 +199,7 @@ export function PreferencesSection({ onNotify }: Props) {
       <PermissionGuard permission="preferences.update.self">
         <div className="inline-actions">
           <Button type="submit" disabled={!dirty || invalid || saving}>
-            {saving ? 'Saving...' : 'Save Preferences'}
+            {saving ? 'Saving...' : 'Save preferences'}
           </Button>
           {dirty ? <Button variant="ghost" onClick={discard} disabled={saving}>Cancel</Button> : null}
           <Button variant="ghost" onClick={() => setConfirmReset(true)} disabled={saving}>Reset to defaults</Button>

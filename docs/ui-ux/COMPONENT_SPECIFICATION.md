@@ -32,12 +32,14 @@ Markup: `<nav aria-label="Primary"><ul>` with items built **only** from `NAV_ITE
 order: Dashboard, Budget, Transactions, Credit Cards, Investments, More (disclosure).
 * Labels are identical at every width (no "Ledger" or "Plan"). Item labels and page `h1` and `document.title` match.
 * **Active state:** `aria-current="page"` plus a 2 px brass underline (bottom bar: a top rule plus a heavier icon
-  stroke). Matching is **tab-aware**:
+  stroke). A tabbed page reached through More also marks its **section** in the bar (`aria-current="true"`, same
+  underline), and More is then not marked: Bills and Goals mark Budget; Accounts & net worth marks Credit Cards
+  (≥ 768 px; on phones that item is not in the bar, so More stays marked). Matching is **tab-aware**:
   * `/planning?tab=budgets` and `/budget` → Budget.
-  * `?tab=bills` and `?tab=goals` → More (the item inside More gets `aria-current`).
+  * `?tab=bills` and `?tab=goals` → Budget (the item inside More gets `aria-current="page"`).
   * `/wealth?tab=cards` and `/credit-cards` → Credit Cards.
   * `?tab=investments` and `/investments` → Investments.
-  * `?tab=accounts` → More.
+  * `?tab=accounts` → Credit Cards (≥ 768 px) or More (phones).
   * `/transactions` (any tab) → Transactions.
   * `/insights`, `/assistant`, `/settings` → More.
 
@@ -118,7 +120,8 @@ Tabbed pages (`/planning`, `/wealth`, `/transactions`) change `h1` with the acti
 ### B2 `Tabs` (replaces `TabStrip` in `ui.tsx`)
 APG tabs: `role="tablist"`, `tab` with `aria-selected` and `aria-controls`, a `tabpanel`, roving tabindex, arrow
 keys, and Home/End. `?tab=` stays the source of truth through a shared `useTabParam()` (FA 9). At xs it scrolls
-horizontally inside its own container with a fade edge, and never scrolls the page.
+horizontally inside its own container with a fade edge (at the leading edge too once scrolled), and never scrolls the
+page.
 
 ### B3 `SegmentedControl` (new; used by period, theme and quick-add type)
 A `role="group"` with a label, made of `button`s with `aria-pressed`. It isn't a tablist, because it filters data
@@ -137,8 +140,8 @@ card dues, budgets, goals, bills; FX F5) **must** say "Household-wide".
 ## C. Data display
 
 ### C1 `Amount` (new; replaces 18 local `Intl.NumberFormat` call sites)
-Props: `value`, `kind` (`inflow | outflow | neutral | liability`), `precision` (`auto`: whole rupees in summaries,
-paise in ledger and forms), `compact` (lakh/crore abbreviation only in charts: "₹1.2 Cr").
+Props: `value`, `kind` (`inflow | outflow | neutral | liability`), `precision` (`auto`: whole rupees in summaries;
+`paise`: exact in ledger and forms, DESIGN_SYSTEM §1 "Money format"), `compact` (lakh/crore abbreviation only in charts: "₹1.2 Cr").
 Formatting is `en-IN` grouping ("₹1,23,45,678"), with U+2212 for minus and a "+" for inflow. Colours follow
 DESIGN_SYSTEM §1. Uses `tabular-nums`. Long values (crores) must not wrap mid-number: `white-space: nowrap`, and
 the container allows the figure to shrink one type step at xs.
@@ -149,7 +152,8 @@ Displays "17 Dec" (same year) or "17 Dec 2025", respecting the user's date-forma
 the value in `<time dateTime>`. Relative phrases ("in 4 days") are only used when the API provides `daysUntilDue`.
 
 ### C3 `MetricCard` (replaces `FinancialSummaryCard`)
-Label, value (`Amount`), one context line, optional `ScopeChip`. A delta appears only per DESIGN_SYSTEM's money rules:
+The only summary tile. Label (muted `label` role, never brass), value (`Amount`, or a preformatted `display` for counts,
+rates and durations), one context line, optional `ScopeChip`. A delta appears only per DESIGN_SYSTEM's money rules:
 * For the current, incomplete period, the context is "Nov total ₹19,035" (neutral). **No percentage, no colour.**
 * For a complete period, it shows "↓ 3.6% vs Nov".
 * If the backend later adds a same-elapsed-days comparison (BD-11), the percentage may show for the current period,
@@ -164,7 +168,8 @@ Colour is never the only signal; the pill's text carries the meaning.
 
 ### C5 `BarList` (replaces donut and inline bars in `DashboardPage.tsx`)
 A ranked horizontal bar list: label · bar (`--chart-n` on `--track`) · `Amount` · % of total. Shows the top 5 plus
-"Other" (`--chart-other`). Bars are `aria-hidden`; each row is real text. On empty: "No spending recorded for <scope>".
+"Other" (`--chart-other`). Insights sets no limit, so every category keeps its ledger link (rows 6+ use
+`--chart-other`). Bars are `aria-hidden`; each row is real text. On empty: "No spending recorded for <scope>".
 
 ### C5a `TrendChart` (Insights only; replaces the dashboard trend bars)
 An inline SVG grouped column chart: income and spending per month for 6 months. It has a labelled y-axis (lakh
@@ -255,7 +260,8 @@ when the date is > 7 days old.
 DOM and visual order are the same: SafeToSpendCard → **NeedsAttentionList** → MetricCards → BudgetsAtRiskCard →
 BarList (spending by category) → Recent transactions. **Below 1024 px** this is a single column, so Needs attention
 comes directly after Safe-to-spend. At ≥ 1024 px a two-column grid places Safe-to-spend, metrics and categories on
-the left, and Needs attention, budgets and recent on the right (grid areas; no DOM reordering).
+the left, and Needs attention, budgets and recent on the right (grid areas; no DOM reordering). At ≥ 1024 px `NetWorthCard` sits in the right column, after budgets, to
+balance the two; below that it stays with the metric cards.
 
 ### D2 `QuickBalanceDialog` (new home for quick balance editing; also kept inline on Accounts & net worth)
 A `Dialog` listing the accounts with `includeInSafeToSpend`: name, current balance input (`body-input`, `inputmode=

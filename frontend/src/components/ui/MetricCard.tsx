@@ -18,6 +18,8 @@ export interface MetricDelta {
 export function MetricCard({
   label,
   value,
+  display,
+  tone,
   precision,
   context,
   scope,
@@ -28,7 +30,11 @@ export function MetricCard({
   onRetry,
 }: {
   label: string;
-  value: number | null | undefined;
+  /** A money figure. */
+  value?: number | null;
+  /** A figure that is not money (a count, a rate, a duration), already formatted. */
+  display?: ReactNode;
+  tone?: 'positive' | 'negative' | 'warning';
   precision?: AmountPrecision;
   /** One neutral line, e.g. "Nov total ₹19,035". */
   context?: ReactNode;
@@ -41,6 +47,7 @@ export function MetricCard({
   onRetry?: () => void;
 }) {
   const shownDelta = delta?.complete ? delta : undefined;
+  const missing = display === undefined && (value === null || value === undefined);
   const better = shownDelta && shownDelta.pct !== 0 && shownDelta.pct > 0 === (shownDelta.goodWhen === 'up');
   return (
     <Card className="metric-card">
@@ -54,10 +61,10 @@ export function MetricCard({
         <WidgetError what={label.toLowerCase()} onRetry={onRetry} />
       ) : (
         <>
-          <div className="metric-value">
-            <Amount value={value} precision={precision} />
+          <div className={tone ? `metric-value text-${tone}` : 'metric-value'}>
+            {display ?? <Amount value={value} precision={precision} />}
           </div>
-          {value === null || value === undefined ? (
+          {missing ? (
             <div className="metric-context">{unavailableReason}</div>
           ) : shownDelta ? (
             <div className={`metric-context metric-delta ${better ? 'positive' : 'neutral'}`}>
@@ -69,35 +76,6 @@ export function MetricCard({
           ) : null}
         </>
       )}
-    </Card>
-  );
-}
-
-/** The card existing pages use; `MetricCard` replaces it as each page is redesigned. */
-export function FinancialSummaryCard({
-  eyebrow,
-  value,
-  subtitle,
-  tone = 'default',
-  action,
-}: {
-  eyebrow: string;
-  value: string;
-  subtitle?: ReactNode;
-  tone?: 'default' | 'positive' | 'warning' | 'danger';
-  action?: ReactNode;
-}) {
-  const toneClass = tone === 'default' ? '' : tone;
-  return (
-    <Card className="stat-card tabular">
-      <div>
-        <div className="eyebrow">{eyebrow}</div>
-        <div className={`stat-value ${toneClass}`.trim()}>{value}</div>
-      </div>
-      <div>
-        {subtitle ? <div className="stat-sub">{subtitle}</div> : null}
-        {action ? <div className="stat-action">{action}</div> : null}
-      </div>
     </Card>
   );
 }

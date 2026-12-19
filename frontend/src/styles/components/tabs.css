@@ -51,6 +51,16 @@
       mask-image: linear-gradient(to right, black calc(100% - var(--space-6)), transparent);
       padding-right: var(--space-6);
     }
+
+    .tab-bar[data-scrolled] {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        black var(--space-8),
+        black calc(100% - var(--space-6)),
+        transparent
+      );
+    }
   }
 
   /* SegmentedControl (spec B3) */

@@ -5,4 +5,20 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
   }
+
+  /* Cards keep their own height; a short list is not stretched to match its neighbour. */
+  .insights-columns {
+    align-items: start;
+  }
+
+  /* The card's grid gap already spaces its heading. */
+  .insights-columns .section-heading {
+    margin-bottom: 0;
+  }
+
+  .insight-text {
+    color: var(--ink-2);
+    font-size: var(--text-small-size);
+    line-height: var(--text-small-line);
+  }
 }

@@ -39,7 +39,7 @@ export function SessionsCard({ canRevoke, onNotify }: Props) {
   });
 
   return (
-    <SectionCard title="Active Sessions" subtitle="Devices currently signed in to your account">
+    <SectionCard title="Active sessions" subtitle="Devices currently signed in to your account">
       {query.isLoading ? (
         <LoadingState label="Loading sessions..." />
       ) : query.isError || !query.data ? (

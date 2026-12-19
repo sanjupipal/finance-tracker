@@ -14,7 +14,7 @@ import type {
   ValidationReport,
 } from '../../services/api/statements';
 import type { Account, Category, Person } from '../../types/domain';
-import { formatINR } from '../../utils/format';
+import { formatAmount } from '../../lib/format/amount';
 import { codeLabel } from './labels';
 
 export const BANK_OPTIONS = [
@@ -28,7 +28,7 @@ export type RowFilter = 'ALL' | 'DEBIT' | 'CREDIT' | 'DUPLICATES' | 'REVIEW' | '
 
 function fmtMoney(val: number | null | undefined, ccy: string): string {
   if (val === null || val === undefined) return '—';
-  return ccy === 'INR' ? formatINR(val) : `${ccy} ${val.toFixed(2)}`;
+  return ccy === 'INR' ? formatAmount(val, { precision: 'paise' }) : `${ccy} ${val.toFixed(2)}`;
 }
 
 const signed = (row: StatementRow, ccy: string) =>
@@ -59,10 +59,7 @@ export function DetectionStepCard({
   return (
     <Card className="stack-md">
       <div className="flex-between">
-        <div>
-          <span className="eyebrow">Step 2 · Detection & Account Link</span>
-          <h3 className="card-title">{s.fileName}</h3>
-        </div>
+        <h3 className="card-title">{s.fileName}</h3>
         <div className="inline-actions">
           <Badge>{codeLabel(s.detectedFormat)}</Badge>
           <StatusPill status={s.validationStatus} />
@@ -70,31 +67,31 @@ export function DetectionStepCard({
       </div>
 
       <div className="import-grid tabular">
-        <div className="card-sub"><div className="eyebrow">Bank / Issuer</div><div className="strong">{s.detectedBank || 'Auto-detected Generic'}</div></div>
-        <div className="card-sub"><div className="eyebrow">Account / Card</div><div className="strong">{s.accountHint ? `•••• ${s.accountHint}` : 'Unspecified'} ({codeLabel(s.statementCategory)})</div></div>
-        <div className="card-sub"><div className="eyebrow">Statement Period</div><div className="strong"><DateText value={s.periodStart} /> → <DateText value={s.periodEnd} /></div></div>
-        <div className="card-sub"><div className="eyebrow">Currency · Pages</div><div className="strong">{s.currency} · {s.pageCount} pg(s)</div></div>
+        <div className="card-sub"><div className="metric-label">Bank or issuer</div><div className="strong">{s.detectedBank || 'Not detected'}</div></div>
+        <div className="card-sub"><div className="metric-label">Account or card</div><div className="strong">{s.accountHint ? `•••• ${s.accountHint}` : 'Unspecified'} ({codeLabel(s.statementCategory)})</div></div>
+        <div className="card-sub"><div className="metric-label">Statement period</div><div className="strong"><DateText value={s.periodStart} /> → <DateText value={s.periodEnd} /></div></div>
+        <div className="card-sub"><div className="metric-label">Currency · pages</div><div className="strong">{s.currency} · {s.pageCount === 1 ? '1 page' : `${s.pageCount} pages`}</div></div>
       </div>
 
       <div className="inline-form">
-        <Select aria-label="Override Bank" value={s.detectedBank || ''} disabled={saving}
+        <Select aria-label="Override bank" value={s.detectedBank || ''} disabled={saving}
           onChange={(e) => onPatchMeta({ detectedBank: e.target.value })}>
-          <option value="">Bank (Auto / Custom)</option>
+          <option value="">Bank not set</option>
           {BANK_OPTIONS.map((b) => <option key={b} value={b}>{b}</option>)}
         </Select>
-        <Select aria-label="Override Statement Type" value={s.statementCategory} disabled={saving}
+        <Select aria-label="Override statement type" value={s.statementCategory} disabled={saving}
           onChange={(e) => onPatchMeta({ statementCategory: e.target.value })}>
-          <option value="BANK">Bank Account Statement</option>
-          <option value="CREDIT_CARD">Credit Card Statement</option>
+          <option value="BANK">Bank account statement</option>
+          <option value="CREDIT_CARD">Credit card statement</option>
         </Select>
-        <Select aria-label="Target Account" value={s.targetAccountId || ''} disabled={saving}
+        <Select aria-label="Target account" value={s.targetAccountId || ''} disabled={saving}
           onChange={(e) => onPatchMeta({ targetAccountId: e.target.value })}>
-          <option value="">Auto-create / match on confirm</option>
+          <option value="">Match or create on import</option>
           {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.institution})</option>)}
         </Select>
-        <Select aria-label="Household Owner" value={s.targetPersonId || ''} disabled={saving}
+        <Select aria-label="Household owner" value={s.targetPersonId || ''} disabled={saving}
           onChange={(e) => onPatchMeta({ targetPersonId: e.target.value })}>
-          <option value="">Default Member</option>
+          <option value="">Default member</option>
           {persons.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Select>
       </div>
@@ -114,23 +111,20 @@ export function ReconciliationCard({
   return (
     <Card className="stack-md">
       <div className="flex-between">
-        <div>
-          <span className="eyebrow">Steps 3 & 5 · Extraction & Financial Reconciliation</span>
-          <h3 className="card-title">Validation Status: {codeLabel(report.status)}</h3>
-        </div>
+        <h3 className="card-title">Checks: {codeLabel(report.status)}</h3>
         <StatusPill status={report.status} />
       </div>
 
       <div className="import-grid tabular">
-        <div className="card-sub"><div className="eyebrow">Extracted Rows</div><div className="strong">{report.totalRows}</div></div>
-        <div className="card-sub"><div className="eyebrow">Ready · Review · Invalid</div><div className="strong">{report.validRows} · {report.needsReviewRows} · {report.invalidRows}</div></div>
-        <div className="card-sub"><div className="eyebrow">Duplicates · Excluded</div><div className="strong">{report.duplicateRows} · {report.excludedRows}</div></div>
-        <div className="card-sub"><div className="eyebrow">Computed Debits</div><div className="strong">{fmtMoney(report.computedDebits, currency)}</div></div>
-        <div className="card-sub"><div className="eyebrow">Computed Credits</div><div className="strong text-positive">{fmtMoney(report.computedCredits, currency)}</div></div>
+        <div className="card-sub"><div className="metric-label">Extracted rows</div><div className="strong">{report.totalRows}</div></div>
+        <div className="card-sub"><div className="metric-label">Ready · review · invalid</div><div className="strong">{report.validRows} · {report.needsReviewRows} · {report.invalidRows}</div></div>
+        <div className="card-sub"><div className="metric-label">Duplicates · excluded</div><div className="strong">{report.duplicateRows} · {report.excludedRows}</div></div>
+        <div className="card-sub"><div className="metric-label">Total debits</div><div className="strong">{fmtMoney(report.computedDebits, currency)}</div></div>
+        <div className="card-sub"><div className="metric-label">Total credits</div><div className="strong text-positive">{fmtMoney(report.computedCredits, currency)}</div></div>
         {category === 'CREDIT_CARD' ? (
-          <div className="card-sub"><div className="eyebrow">Card Due (Stmt vs Expected)</div><div className="strong">{fmtMoney(report.totalAmountDue, currency)} / {fmtMoney(report.expectedCardDue, currency)}</div></div>
+          <div className="card-sub"><div className="metric-label">Card due: stated / expected</div><div className="strong">{fmtMoney(report.totalAmountDue, currency)} / {fmtMoney(report.expectedCardDue, currency)}</div></div>
         ) : (
-          <div className="card-sub"><div className="eyebrow">Open / Closing Balance</div><div className="strong">{fmtMoney(report.openingBalance, currency)} → {fmtMoney(report.closingBalance, currency)}</div></div>
+          <div className="card-sub"><div className="metric-label">Opening to closing balance</div><div className="strong">{fmtMoney(report.openingBalance, currency)} → {fmtMoney(report.closingBalance, currency)}</div></div>
         )}
       </div>
 
@@ -180,14 +174,14 @@ export function PreviewRowsTable({
     { value: 'DEBIT', label: `Debits (${rows.filter((r) => r.direction === 'DEBIT').length})` },
     { value: 'CREDIT', label: `Credits (${rows.filter((r) => r.direction === 'CREDIT').length})` },
     { value: 'DUPLICATES', label: `Duplicates (${rows.filter((r) => r.duplicateClass !== 'NEW').length})` },
-    { value: 'REVIEW', label: `Needs Review (${rows.filter((r) => r.rowStatus === 'NEEDS_REVIEW').length})` },
+    { value: 'REVIEW', label: `Needs review (${rows.filter((r) => r.rowStatus === 'NEEDS_REVIEW').length})` },
     { value: 'INVALID', label: `Invalid (${rows.filter((r) => r.rowStatus === 'INVALID' || r.rowStatus === 'FAILED_ATTEMPT').length})` },
   ];
 
   const columns: Array<Column<StatementRow>> = [
     {
       id: 'merchant',
-      header: 'Import · Merchant & Narration',
+      header: 'Merchant and narration',
       cell: (r) => (
         <div className={`preview-row${r.included ? '' : ' excluded'}`}>
           <label className="select-hit">
@@ -272,11 +266,8 @@ export function PreviewRowsTable({
   return (
     <Card className="stack-md">
       <div className="flex-between">
-        <div>
-          <span className="eyebrow">Step 4 · Transaction Preview</span>
-          <h3 className="card-title">Review, edit or exclude rows before import</h3>
-        </div>
-        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search merchant / narration..." aria-label="Search preview rows" />
+        <h3 className="card-title">Review, edit or exclude rows before import</h3>
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search merchant or narration" aria-label="Search preview rows" />
       </div>
       <SegmentedControl<RowFilter> label="Filter preview rows" options={options} value={filter} onChange={onFilterChange} />
       <div className="table-scroll">
@@ -314,27 +305,24 @@ export function CompletionSummaryCard({
   return (
     <Card className="stack-md">
       <div className="flex-between">
-        <div>
-          <span className="eyebrow">Step 7 · Import Complete</span>
-          <h3 className="card-title">Statement Successfully Integrated</h3>
-        </div>
+        <h3 className="card-title">Statement imported</h3>
         <StatusPill status={result.validationStatus} />
       </div>
       <div className="import-grid tabular">
-        <div className="card-sub"><div className="eyebrow">Confirmed Ledger</div><div className="strong text-positive">{result.importedConfirmed}</div></div>
-        <div className="card-sub"><div className="eyebrow">Flagged for Review</div><div className="strong">{result.importedReview}</div></div>
-        <div className="card-sub"><div className="eyebrow">Duplicates Skipped</div><div className="strong">{result.skippedDuplicates}</div></div>
-        <div className="card-sub"><div className="eyebrow">Excluded / Failed</div><div className="strong">{result.skippedExcluded} / {result.failedRows}</div></div>
+        <div className="card-sub"><div className="metric-label">Confirmed</div><div className="strong text-positive">{result.importedConfirmed}</div></div>
+        <div className="card-sub"><div className="metric-label">Flagged for review</div><div className="strong">{result.importedReview}</div></div>
+        <div className="card-sub"><div className="metric-label">Duplicates skipped</div><div className="strong">{result.skippedDuplicates}</div></div>
+        <div className="card-sub"><div className="metric-label">Excluded / failed</div><div className="strong">{result.skippedExcluded} / {result.failedRows}</div></div>
       </div>
       <div className="inline-actions">
-        <Button onClick={() => onNavigate('/transactions?tab=ledger')}>View Transactions</Button>
+        <Button onClick={() => onNavigate('/transactions?tab=ledger')}>View transactions</Button>
         {result.importedReview > 0 ? (
-          <Button variant="secondary" onClick={() => onNavigate('/transactions?tab=review')}>Review Flagged ({result.importedReview})</Button>
+          <Button variant="secondary" onClick={() => onNavigate('/transactions?tab=review')}>Review flagged ({result.importedReview})</Button>
         ) : null}
-        <Button variant="secondary" onClick={() => onNavigate('/wealth')}>Accounts & Cards</Button>
-        <Button variant="secondary" onClick={() => onNavigate('/insights')}>Financial Insights</Button>
-        <Button variant="secondary" onClick={onAskAi}>Ask AI About This Statement</Button>
-        <Button variant="secondary" onClick={onReset}>Import Another Statement</Button>
+        <Button variant="secondary" onClick={() => onNavigate('/wealth')}>Accounts and cards</Button>
+        <Button variant="secondary" onClick={() => onNavigate('/insights')}>Insights</Button>
+        <Button variant="secondary" onClick={onAskAi}>Ask AI about this statement</Button>
+        <Button variant="secondary" onClick={onReset}>Import another statement</Button>
       </div>
     </Card>
   );

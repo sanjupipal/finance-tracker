@@ -166,7 +166,7 @@ describe('Transactions tabs', () => {
 
     expect(tabLabels(mounted.container)).toEqual(['Transactions', 'Review']);
     expect(hasText(mounted.container, 'Import & sources')).toBe(false);
-    expect(hasText(mounted.container, 'Step 1 · Multi-Format Statement Engine')).toBe(false);
+    expect(hasText(mounted.container, 'Upload a statement')).toBe(false);
     const selected = mounted.container.querySelector('[role="tab"][aria-selected="true"]');
     expect(selected?.textContent?.trim()).toBe('Transactions');
     expect(backend.adminOnly()).toEqual([]);
@@ -192,7 +192,7 @@ describe('Transactions tabs', () => {
       'Import & sources',
     ]);
     await clickButton(mounted.container, 'Import & sources');
-    await waitFor(() => hasText(mounted.container, 'Step 1 · Multi-Format Statement Engine'), 'sources tab');
+    await waitFor(() => hasText(mounted.container, 'Upload a statement'), 'sources tab');
     await settle(backend);
     expect(backend.find('/api/v1/mailbox/status').length).toBeGreaterThan(0);
     expect(backend.find('/api/v1/import/batches').length).toBeGreaterThan(0);
@@ -201,7 +201,7 @@ describe('Transactions tabs', () => {
   it('ADMIN opening ?tab=sources directly lands on the sources tab', async () => {
     const backend = installBackend({ me: 'ADMIN' });
     const mounted = await renderWithProviders(<TransactionsPage />, { path: '/transactions?tab=sources' });
-    await waitFor(() => hasText(mounted.container, 'Step 1 · Multi-Format Statement Engine'), 'sources tab');
+    await waitFor(() => hasText(mounted.container, 'Upload a statement'), 'sources tab');
     await settle(backend);
   });
 });

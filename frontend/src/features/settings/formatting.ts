@@ -1,12 +1,12 @@
-import { formatUserDate } from '../../utils/format';
+import { formatShortDate } from '../../lib/format/date';
 
-/** Date + local time in the user's chosen date format; "—" when absent or unparseable. */
+/** "19 Dec, 4:27 am": local time, date ordered by the preference; "—" when absent or unparseable. */
 export function formatTimestamp(value: string | null | undefined): string {
   if (!value) return '—';
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return '—';
-  const time = parsed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  return `${formatUserDate(parsed)} ${time}`;
+  const time = parsed.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  return `${formatShortDate(parsed)}, ${time}`;
 }
 
 export function humanize(code: string): string {

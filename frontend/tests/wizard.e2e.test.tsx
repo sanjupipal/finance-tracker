@@ -229,7 +229,7 @@ describe('StatementWizard end-to-end UI flow', () => {
       fileInput.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
-    const parseBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Parse & Preview'))!;
+    const parseBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Preview statement'))!;
     await act(async () => {
       parseBtn.click();
     });
@@ -237,7 +237,7 @@ describe('StatementWizard end-to-end UI flow', () => {
 
     // Password modal should open for 422 PDF_PASSWORD_REQUIRED
     const dialog = container.querySelector('[role="dialog"]');
-    expect(dialog?.textContent).toContain('Unlock Encrypted PDF Statement');
+    expect(dialog?.textContent).toContain('Unlock the PDF');
 
     const pwInput = container.querySelector('input[aria-label="PDF statement password"]') as HTMLInputElement;
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!;
@@ -246,19 +246,19 @@ describe('StatementWizard end-to-end UI flow', () => {
       pwInput.dispatchEvent(new Event('input', { bubbles: true }));
       pwInput.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    const unlockBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Unlock & Preview'))!;
+    const unlockBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Unlock and preview'))!;
     await act(async () => {
       unlockBtn.click();
     });
     await flushUi();
 
     // Failed validationStatus must disable Confirm button until mismatch checkbox or fix clears FAILED
-    expect(container.textContent).toContain('Validation Status: Failed');
-    let confirmBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Confirm & Import')) as HTMLButtonElement;
+    expect(container.textContent).toContain('Checks: Failed');
+    let confirmBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Import 2 rows')) as HTMLButtonElement;
     expect(confirmBtn.disabled).toBe(true);
 
     // Override bank -> backend returns PASSED -> Confirm enables & succeeds
-    const bankSelect = container.querySelector('select[aria-label="Override Bank"]') as HTMLSelectElement;
+    const bankSelect = container.querySelector('select[aria-label="Override bank"]') as HTMLSelectElement;
     await act(async () => {
       bankSelect.value = 'ICICI Bank';
       bankSelect.dispatchEvent(new Event('change', { bubbles: true }));
@@ -272,7 +272,7 @@ describe('StatementWizard end-to-end UI flow', () => {
     });
     expect(container.querySelectorAll('tbody tr').length).toBe(1);
 
-    confirmBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Confirm & Import')) as HTMLButtonElement;
+    confirmBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Import 2 rows')) as HTMLButtonElement;
     expect(confirmBtn.disabled).toBe(false);
     await act(async () => {
       confirmBtn.click();
@@ -280,7 +280,7 @@ describe('StatementWizard end-to-end UI flow', () => {
     await flushUi();
 
     expect(onImported).toHaveBeenCalledTimes(1);
-    expect(container.textContent).toContain('Statement Successfully Integrated');
-    expect(container.textContent).toContain('Ask AI About This Statement');
+    expect(container.textContent).toContain('Statement imported');
+    expect(container.textContent).toContain('Ask AI about this statement');
   });
 });

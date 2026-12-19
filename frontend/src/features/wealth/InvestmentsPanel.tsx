@@ -17,7 +17,7 @@ import { DateText } from '../../components/ui/DateText';
 import { ConfirmDialog, Drawer } from '../../components/ui/Dialog';
 import { EmptyState, ErrorState, LoadingState, WidgetError } from '../../components/ui/Feedback';
 import { Field, Input, MoneyInput, Select } from '../../components/ui/Form';
-import { FinancialSummaryCard, MetricCard } from '../../components/ui/MetricCard';
+import { MetricCard } from '../../components/ui/MetricCard';
 import { Badge, labelFor } from '../../components/ui/StatusPill';
 import { Toast } from '../../components/ui/Toast';
 import { zodResolver } from '../../components/ui/zodResolver';
@@ -212,11 +212,11 @@ export function InvestmentsPanel() {
 
       <div className="stat-grid">
         <MetricCard
-          label="Total Invested Principal"
+          label="Total invested principal"
           value={sumMoney(rows.map((r) => r.contributionAmount))}
           context="At cost. No market value or returns are shown."
         />
-        <FinancialSummaryCard eyebrow="Recorded contributions" value={String(rows.length)} />
+        <MetricCard label="Recorded contributions" display={rows.length} />
       </div>
 
       <Card className="stack-md">

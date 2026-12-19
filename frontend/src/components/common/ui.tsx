@@ -9,7 +9,6 @@ import { StatusPill as UiStatusPill } from '../ui/StatusPill';
 
 export { Card, PageTitle } from '../ui/Card';
 export { EmptyState, ErrorState, LoadingState } from '../ui/Feedback';
-export { FinancialSummaryCard } from '../ui/MetricCard';
 export { Badge } from '../ui/StatusPill';
 export { Tabs as TabStrip } from '../ui/Tabs';
 export { Toast } from '../ui/Toast';

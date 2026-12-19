@@ -74,7 +74,7 @@ export function PasswordChangeCard({ onNotify }: Props) {
   };
 
   return (
-    <SectionCard title="Change Password" subtitle="Choose a strong password you do not use anywhere else.">
+    <SectionCard title="Change password" subtitle="Choose a strong password you do not use anywhere else.">
       <form
         noValidate
         onSubmit={(e) => {
@@ -83,27 +83,27 @@ export function PasswordChangeCard({ onNotify }: Props) {
         }}
       >
         <div className="form-grid">
-          <FormField label="Current Password" error={fieldError('currentPassword')}>
+          <FormField label="Current password" error={fieldError('currentPassword')}>
             <Input
-              aria-label="Current Password"
+              aria-label="Current password"
               type="password"
               autoComplete="current-password"
               value={form.currentPassword}
               onChange={(e) => update('currentPassword', e.target.value)}
             />
           </FormField>
-          <FormField label="New Password" error={fieldError('newPassword')}>
+          <FormField label="New password" error={fieldError('newPassword')}>
             <Input
-              aria-label="New Password"
+              aria-label="New password"
               type="password"
               autoComplete="new-password"
               value={form.newPassword}
               onChange={(e) => update('newPassword', e.target.value)}
             />
           </FormField>
-          <FormField label="Confirm New Password" error={fieldError('confirmPassword')}>
+          <FormField label="Confirm new password" error={fieldError('confirmPassword')}>
             <Input
-              aria-label="Confirm New Password"
+              aria-label="Confirm new password"
               type="password"
               autoComplete="new-password"
               value={form.confirmPassword}
@@ -118,7 +118,7 @@ export function PasswordChangeCard({ onNotify }: Props) {
         {success ? <p role="status" className="settings-note strong text-success">{SUCCESS_MESSAGE}</p> : null}
         <div className="inline-actions settings-actions">
           <Button type="submit" disabled={!valid || mutation.isPending}>
-            {mutation.isPending ? 'Changing...' : 'Change Password'}
+            {mutation.isPending ? 'Changing...' : 'Change password'}
           </Button>
         </div>
       </form>

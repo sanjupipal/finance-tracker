@@ -19,7 +19,7 @@ import { DateText } from '../../components/ui/DateText';
 import { ConfirmDialog, Drawer } from '../../components/ui/Dialog';
 import { EmptyState, ErrorState, LoadingState, WidgetError } from '../../components/ui/Feedback';
 import { Checkbox, Field, Input, MoneyInput, Select } from '../../components/ui/Form';
-import { FinancialSummaryCard, MetricCard } from '../../components/ui/MetricCard';
+import { MetricCard } from '../../components/ui/MetricCard';
 import { ScopeChip } from '../../components/ui/PeriodSelector';
 import { StatusPill, labelFor } from '../../components/ui/StatusPill';
 import { Toast } from '../../components/ui/Toast';
@@ -373,14 +373,14 @@ export function BillsPanel() {
       </div>
 
       <div className="stat-grid">
-        <FinancialSummaryCard eyebrow="Active Tracked Bills" value={String(bills.length)} subtitle="Deducted from Safe to spend" />
+        <MetricCard label="Active tracked bills" display={bills.length} context="Deducted from Safe to spend" />
         <MetricCard
           label="Pending and overdue"
           value={sumMoney(pendingBills.map((b) => b.amount))}
           context={`${pendingBills.filter((b) => b.daysUntilDue < 0).length} overdue`}
         />
-        <FinancialSummaryCard eyebrow="Detected subscriptions" value={String(patterns.length)} subtitle="Repeating merchants" />
-        <FinancialSummaryCard eyebrow="Not yet tracked" value={String(patterns.filter((p) => !p.trackedAsBill).length)} />
+        <MetricCard label="Detected subscriptions" display={patterns.length} context="Repeating merchants" />
+        <MetricCard label="Not yet tracked" display={patterns.filter((p) => !p.trackedAsBill).length} />
       </div>
 
       <Card className="stack-md">

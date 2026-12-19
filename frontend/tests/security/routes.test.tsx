@@ -22,14 +22,14 @@ const MARKERS = {
   overview: 'Safe to spend · next',
   ledger: 'Search & Filter Ledger',
   review: 'Duplicate Candidates (0)',
-  sources: 'Step 1 · Multi-Format Statement Engine',
+  sources: 'Upload a statement',
   budgets: 'Budget Period',
-  bills: 'Active Tracked Bills',
+  bills: 'Active tracked bills',
   goals: 'Create Savings Goal',
   accounts: 'Valuation note fixture',
-  investments: 'Total Invested Principal',
+  investments: 'Total invested principal',
   cards: 'Track card statement dues',
-  insights: 'Period Spend',
+  insights: 'Month-end forecast',
   settings: 'Transaction Automation',
   assistant: 'Suggested Questions',
 } as const;
@@ -116,7 +116,7 @@ describe('USER personal settings (/settings is open to every signed-in role)', (
 
     const legacy = installBackend({ me: 'USER' });
     const mounted = await renderApp('/settings?section=appearance');
-    await waitFor(() => hasText(mounted.container, 'Appearance & Accessibility'), 'preferences via legacy key');
+    await waitFor(() => hasText(mounted.container, 'Appearance and accessibility'), 'preferences via legacy key');
     await settle(legacy);
     expect(legacy.adminOnly()).toEqual([]);
     expect(backend.adminOnly()).toEqual([]);

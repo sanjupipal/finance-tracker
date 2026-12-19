@@ -23,7 +23,6 @@
 @import './components/menu.css';
 @import './components/filter-bar.css';
 @import './components/chat.css';
-@import './components/legacy-features.css';
 
 @import './features/dashboard.css';
 @import './features/insights.css';

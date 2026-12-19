@@ -19,6 +19,11 @@
     align-content: start;
   }
 
+  /* Spacing inside a card comes from its grid gap, not from paragraph margins. */
+  .dash-card p {
+    margin: 0;
+  }
+
   .dash-card-head {
     display: flex;
     flex-wrap: wrap;
@@ -168,8 +173,6 @@
   }
 
   .pay-sign {
-    display: inline-block;
-    width: var(--space-4);
     color: var(--muted);
   }
 

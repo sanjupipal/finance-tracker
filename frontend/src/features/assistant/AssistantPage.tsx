@@ -16,13 +16,14 @@ import { InlineAlert } from '../../components/ui/Feedback';
 import { labelFor } from '../../components/ui/StatusPill';
 import { useToast } from '../../hooks';
 import type { RagAppliedScope, RagChartData, RagCitations, RagMetricItem } from '../../types/domain';
-import { formatINR, formatUserDate } from '../../utils/format';
+import { formatAmount } from '../../lib/format/amount';
+import { formatShortDate } from '../../lib/format/date';
 import { periodLabel } from '../dashboard/periodText';
 
 /** The API sends money as strings; anything that is not a number is shown as received. */
 function rupees(value: string): string {
   const amount = Number(value);
-  return value.trim() !== '' && Number.isFinite(amount) ? formatINR(amount) : `₹${value}`;
+  return value.trim() !== '' && Number.isFinite(amount) ? formatAmount(amount, { precision: 'paise' }) : `₹${value}`;
 }
 
 const ledgerLink = (transactions: RagCitations['transactions']) =>
@@ -207,7 +208,7 @@ export function AssistantPage() {
                           <div className="bar-track" aria-hidden="true">
                             <div className="bar-fill" style={{ width: `${(pt.value / max) * 100}%` }} />
                           </div>
-                          <strong>{formatINR(pt.value)}</strong>
+                          <strong>{formatAmount(pt.value, { precision: 'paise' })}</strong>
                         </div>
                       ));
                     })()}
@@ -284,7 +285,7 @@ export function AssistantPage() {
                         <strong>{rupees(tx.amount)}</strong>
                       </div>
                       <div className="muted">
-                        {formatUserDate(tx.txDate)} · {labelFor(tx.type)} · {tx.categoryName || 'Uncategorized'}
+                        {formatShortDate(tx.txDate)} · {labelFor(tx.type)} · {tx.categoryName || 'Uncategorized'}
                       </div>
                     </button>
                   ))}

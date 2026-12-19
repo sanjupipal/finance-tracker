@@ -112,9 +112,52 @@
     margin: var(--space-3) 0;
   }
 
+  .statement-drop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-4);
+    border: 1px dashed var(--field-border);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    text-align: center;
+  }
+
   .statement-drop.drag-over {
-    background: var(--surface-hover);
+    background: var(--surface-subtle);
+    border-color: var(--primary);
     outline: 2px dashed var(--primary);
+  }
+
+  .statement-drop .file-button {
+    position: relative;
+  }
+
+  .statement-drop .file-button:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .statement-drop p {
+    margin: 0;
+    font-size: var(--text-small-size);
+    color: var(--ink-2);
+  }
+
+  .statement-drop .statement-formats {
+    color: var(--muted);
+    font-size: var(--text-caption-size);
+  }
+
+  .statement-files {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-small-size);
+    font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
+    max-width: 100%;
   }
 
   .modal:has(.wizard-preview) {
@@ -168,9 +211,35 @@
   .advanced-panel > summary {
     display: flex;
     align-items: center;
+    gap: var(--space-2);
     min-height: var(--control-touch);
     cursor: pointer;
     font-weight: var(--weight-semibold);
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    list-style: none;
+  }
+
+  .advanced-panel > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .advanced-panel > summary .icon,
+  .advanced-panel > summary svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    transform: rotate(-90deg);
+  }
+
+  .advanced-panel[open] > summary {
+    margin-bottom: var(--space-4);
+  }
+
+  .advanced-panel[open] > summary svg {
+    transform: none;
   }
 
   .tx-link {

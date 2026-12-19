@@ -74,6 +74,21 @@
 - **Backend tests:** `@MockBean` deprecation in `DashboardServiceTest` remains (ISS-005).
 
 
-## ISS-010: Six Backend Tests Fail in the Full Suite *(Open, 2026-12-18)*
-- Full run: 239 tests, 6 failures (`DashboardServiceTest`, `ExportServiceTest`, `InvestmentGoalServiceTest`, `PageReadServicesTest` x2, `TransactionServiceTest`). Same six on two consecutive runs.
+## ISS-011: Default Admin Password in the Public Repository *(Open, Critical, 2026-12-19)*
+- `application.yml` `app.bootstrap-admin` has a default email, a non-empty default password and `reset` defaulting to
+  `true`; pushed to the public remote. Regresses ISS-002. Without `APP_BOOTSTRAP_ADMIN_*` overrides every start
+  creates or resets an admin with it. Value deliberately not recorded here.
+- Fix: override or disable on every deployment, rotate wherever used, then remove the defaults.
+
+---
+
+## ISS-012: Open Items After the UI Redesign *(Open, 2026-12-19)*
+- Restore writes transactions only; unchecked account ids in `BillService` and `CreditCardService`; other items in
+  `.claude/reports/releases/ui-redesign-2026-12-19.md`.
+
+---
+
+## ISS-010: Six Backend Tests Fail in the Full Suite *(Resolved 2026-12-18; 254/254 pass on 2026-12-19)*
+- Cause: test properties picked up the default bootstrap admin, which claimed the fixtures.
+- Original report: 239 tests, 6 failures (`DashboardServiceTest`, `ExportServiceTest`, `InvestmentGoalServiceTest`, `PageReadServicesTest` x2, `TransactionServiceTest`). Same six on two consecutive runs.
 - The five classes run on their own: 20/20 pass. Likely (not proven) cause: state shared through the single Testcontainers database in `PostgreSQLTestSupport`.

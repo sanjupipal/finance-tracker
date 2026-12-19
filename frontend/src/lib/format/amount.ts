@@ -3,7 +3,10 @@ import { formatINR, getFormatPreferences } from '../../utils/format';
 /** How a money value is presented (DESIGN_SYSTEM.md section 1, semantic money rules). */
 export type AmountKind = 'inflow' | 'outflow' | 'neutral' | 'liability';
 
-/** `auto` is whole rupees (summaries); `paise` is the user's decimal precision (ledger and forms). */
+/**
+ * `auto` is whole rupees (summaries). `paise` is exact (ledger, tables and forms): the user's decimal
+ * precision, left off when the value has no paise (DESIGN_SYSTEM.md section 1).
+ */
 export type AmountPrecision = 'auto' | 'paise';
 
 export interface AmountOptions {
@@ -38,8 +41,9 @@ function compactNumber(abs: number): string {
 export function formatAmount(value: number | null | undefined, options: AmountOptions = {}): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '\u2014';
   const { kind, precision = 'auto', compact = false } = options;
-  const digits = precision === 'paise' ? (getFormatPreferences().decimalPrecision ?? 2) : 0;
   const abs = Math.abs(value);
+  const exact = precision === 'paise' ? (getFormatPreferences().decimalPrecision ?? 2) : 0;
+  const digits = Number(abs.toFixed(exact)) % 1 === 0 ? 0 : exact;
   const text = compact ? compactNumber(abs) : formatINR(abs, digits);
   if (Number(abs.toFixed(compact ? 0 : digits)) === 0) return text;
   if (kind === 'inflow') return `+${NBSP}${text}`;

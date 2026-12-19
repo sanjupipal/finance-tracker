@@ -3,21 +3,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getFormatPreferences } from '../../src/utils/format';
 import { FORBIDDEN_EVENT, UNAUTHORIZED_EVENT } from '../../src/services/http/client';
-import {
-  FORBIDDEN_TEXT,
-  cleanup,
-  clickButton,
-  field,
-  hasText,
-  renderApp,
-  settle,
-  sleep,
-  textOf,
-  typeInto,
-  waitFor,
-  type Mounted,
-  openAccountMenu,
-} from '../security/helpers';
+import { FORBIDDEN_TEXT, cleanup, clickButton, field, hasText, renderApp, settle, sleep, textOf, typeInto, waitFor, type Mounted, openAccountMenu, readOnlyValue } from '../security/helpers';
 import {
   DEFAULT_PREFERENCES,
   chooseOption,
@@ -114,9 +100,9 @@ describe('user A -> logout -> user B', () => {
     });
     expect(getFormatPreferences()).toMatchObject({ currency: 'USD', decimalPrecision: 0, dateFormat: 'YYYY-MM-DD' });
     await clickSidebar(mounted.container, 'Profile');
-    await waitFor(() => hasText(mounted.container, 'Display Name'), 'A profile');
+    await waitFor(() => hasText(mounted.container, 'Display name'), 'A profile');
     await settle(backend);
-    expect(field(mounted.container, 'Display Name').value).toBe('Uma User');
+    expect(field(mounted.container, 'Display name').value).toBe('Uma User');
     expect(mounted.client.getQueryData(['me', 'profile'])).toBeDefined();
 
     await openAccountMenu(mounted.container);
@@ -135,17 +121,17 @@ describe('user A -> logout -> user B', () => {
     const mark = backend.requests.length;
     await signInAsBob(mounted);
     // Sign-in returns to where A signed out (Profile): B's own profile, never A's.
-    await waitFor(() => hasText(mounted.container, 'Display Name'), 'B profile');
-    expect(field(mounted.container, 'Display Name').value).toBe('Bob Other');
+    await waitFor(() => hasText(mounted.container, 'Display name'), 'B profile');
+    expect(field(mounted.container, 'Display name').value).toBe('Bob Other');
     await clickSidebar(mounted.container, 'Preferences');
     await waitFor(() => selectOrNull(mounted.container, 'Theme'), 'B preferences form');
     await settle(backend);
     watch.stop();
 
     expect(select(mounted.container, 'Theme').value).toBe('light');
-    expect(select(mounted.container, 'Default Currency').value).toBe('EUR');
-    expect(select(mounted.container, 'Date Format').value).toBe('MM/DD/YYYY');
-    expect(select(mounted.container, 'Layout Density').value).toBe('comfortable');
+    expect(select(mounted.container, 'Default currency').value).toBe('EUR');
+    expect(select(mounted.container, 'Date format').value).toBe('MM/DD/YYYY');
+    expect(select(mounted.container, 'Layout density').value).toBe('comfortable');
     expect(documentLook()).toEqual({
       'data-theme': 'light',
       'data-density': 'comfortable',
@@ -166,7 +152,7 @@ describe('user A -> logout -> user B', () => {
   it('B opens Profile and Notifications and gets fresh requests with B data only', async () => {
     const { backend } = twoUserBackend();
     const mounted = await renderApp('/settings?section=profile');
-    await waitFor(() => hasText(mounted.container, 'Display Name'), 'A profile');
+    await waitFor(() => hasText(mounted.container, 'Display name'), 'A profile');
     await clickSidebar(mounted.container, 'Notifications');
     await waitFor(() => hasText(mounted.container, 'A:Budget threshold'), 'A notifications');
     await settle(backend);
@@ -184,10 +170,10 @@ describe('user A -> logout -> user B', () => {
     expect(backend.find('/api/v1/me/notification-preferences', 'GET')).toHaveLength(2);
 
     await clickSidebar(mounted.container, 'Profile');
-    await waitFor(() => hasText(mounted.container, 'Display Name'), 'B profile');
+    await waitFor(() => hasText(mounted.container, 'Display name'), 'B profile');
     await settle(backend);
-    expect(field(mounted.container, 'Display Name').value).toBe('Bob Other');
-    expect(field(mounted.container, 'Email Address').value).toBe('bob@example.test');
+    expect(field(mounted.container, 'Display name').value).toBe('Bob Other');
+    expect(readOnlyValue(mounted.container, 'Email address')).toBe('bob@example.test');
     expect(backend.find('/api/v1/me/profile', 'GET')).toHaveLength(2);
     expect(hasText(mounted.container, 'uma@example.test')).toBe(false);
     expect(backend.adminOnly()).toEqual([]);
@@ -206,8 +192,8 @@ describe('user A -> logout -> user B', () => {
     const mounted = await renderApp('/settings?section=preferences');
     await waitFor(() => selectOrNull(mounted.container, 'Theme'), 'A form');
     await settle(backend);
-    await chooseOption(select(mounted.container, 'Default Currency'), 'GBP');
-    await clickButton(mounted.container, 'Save Preferences'); // PATCH now hangs
+    await chooseOption(select(mounted.container, 'Default currency'), 'GBP');
+    await clickButton(mounted.container, 'Save preferences'); // PATCH now hangs
 
     await openAccountMenu(mounted.container);
     await openAccountMenu(mounted.container);
@@ -224,7 +210,7 @@ describe('user A -> logout -> user B', () => {
     await signInAsBob(mounted);
     await waitFor(() => selectOrNull(mounted.container, 'Theme'), 'B form');
     await settle(backend);
-    expect(select(mounted.container, 'Default Currency').value).toBe('EUR');
+    expect(select(mounted.container, 'Default currency').value).toBe('EUR');
     expect(getFormatPreferences().currency).toBe('EUR');
   });
 
@@ -297,7 +283,7 @@ describe('role changes via session refresh', () => {
   it('USER -> ADMIN: the Administration group appears after the re-sync', async () => {
     const backend = installMeBackend({ me: ['USER', 'ADMIN'] }).backend;
     const mounted = await renderApp('/settings');
-    await waitFor(() => hasText(mounted.container, 'Display Name'), 'settings');
+    await waitFor(() => hasText(mounted.container, 'Display name'), 'settings');
     await settle(backend);
     expect(sidebarEntries(mounted.container, 'Administration')).toEqual([]);
 
@@ -317,8 +303,8 @@ describe('refresh restores the same user', () => {
     await waitFor(() => selectOrNull(first.container, 'Theme'), 'form');
     await settle(backend);
     await chooseOption(select(first.container, 'Theme'), 'dark');
-    await chooseOption(select(first.container, 'Default Currency'), 'USD');
-    await clickButton(first.container, 'Save Preferences');
+    await chooseOption(select(first.container, 'Default currency'), 'USD');
+    await clickButton(first.container, 'Save preferences');
     await waitFor(() => toastText(first.container), 'saved');
     await settle(backend);
     expect(state.preferences.theme).toBe('dark');
@@ -335,7 +321,7 @@ describe('refresh restores the same user', () => {
 
     expect(backend.find('/api/v1/me/preferences', 'GET')).toHaveLength(2);
     expect(select(second.container, 'Theme').value).toBe('dark');
-    expect(select(second.container, 'Default Currency').value).toBe('USD');
+    expect(select(second.container, 'Default currency').value).toBe('USD');
     expect(documentLook()['data-theme']).toBe('dark');
     expect(getFormatPreferences().currency).toBe('USD');
     expect(second.container.querySelector('.toast')).toBeNull();
@@ -344,16 +330,16 @@ describe('refresh restores the same user', () => {
   it('reload restores profile edits and keeps the same identity in the shell', async () => {
     const { backend } = installMeBackend({ role: 'USER' });
     const first = await renderApp('/settings?section=profile');
-    await waitFor(() => hasText(first.container, 'Display Name'), 'form');
-    await typeInto(field(first.container, 'Display Name'), 'Uma Renamed');
-    await clickButton(first.container, 'Save Profile');
+    await waitFor(() => hasText(first.container, 'Display name'), 'form');
+    await typeInto(field(first.container, 'Display name'), 'Uma Renamed');
+    await clickButton(first.container, 'Save profile');
     await waitFor(() => toastText(first.container), 'saved');
     await settle(backend);
     await first.unmount();
 
     const second = await renderApp('/settings?section=profile');
-    await waitFor(() => hasText(second.container, 'Display Name'), 'form after reload');
+    await waitFor(() => hasText(second.container, 'Display name'), 'form after reload');
     await settle(backend);
-    expect(field(second.container, 'Display Name').value).toBe('Uma Renamed');
+    expect(field(second.container, 'Display name').value).toBe('Uma Renamed');
   });
 });

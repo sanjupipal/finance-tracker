@@ -9,10 +9,10 @@ export default async function run(t) {
   await check('import', 'SMS paste and parse', async () => {
     await sources();
     await page.getByLabel('Messages to import').fill('Rs.321.00 debited from A/c XX0000 on 16-12-26 to VPA qapaste@upi. Ref 930000000001');
-    const r = await call(page, 'POST', /\/import\/paste/, () => page.getByRole('button', { name: 'Import Pasted Messages' }).click());
+    const r = await call(page, 'POST', /\/import\/paste/, () => page.getByRole('button', { name: 'Import messages' }).click());
     ok(r, 'paste');
     assert(r.body.total === 1, JSON.stringify(r.body));
-    await page.getByRole('heading', { name: 'Latest Import Summary' }).waitFor();
+    await page.getByRole('heading', { name: 'Latest import' }).waitFor();
     assert((await list()).some((x) => x.amount === 321), 'not persisted');
     return `confirmed=${r.body.confirmed} review=${r.body.review}`;
   });
@@ -20,7 +20,7 @@ export default async function run(t) {
   await check('import', 'Reprocess raw messages', async () => {
     await sources();
     const before = (await list()).length;
-    const r = await call(page, 'POST', /\/import\/resync/, () => page.getByRole('button', { name: 'Reprocess Raw Messages' }).click());
+    const r = await call(page, 'POST', /\/import\/resync/, () => page.getByRole('button', { name: 'Reprocess saved messages' }).click());
     ok(r, 'resync');
     await toast(page, /Resync complete/);
     assert((await list()).length === before, `transaction count changed ${before} -> ${(await list()).length}`);
@@ -29,8 +29,8 @@ export default async function run(t) {
 
   const upload = async (file) => {
     await sources();
-    await page.getByLabel('Upload statement files').setInputFiles(`${FIX}/${file}`);
-    return call(page, 'POST', /\/statements\/upload/, () => page.getByRole('button', { name: /^Parse & Preview \(1 file\)/ }).click());
+    await page.getByLabel('Choose statement files').setInputFiles(`${FIX}/${file}`);
+    return call(page, 'POST', /\/statements\/upload/, () => page.getByRole('button', { name: 'Preview statement' }).click());
   };
   const preview = () => page.getByRole('dialog', { name: 'Review statement' });
   const detail = (id) => api('GET', `/api/v1/statements/${id}`);
@@ -60,7 +60,7 @@ export default async function run(t) {
   });
 
   await check('import', 'Override target account in preview', async () => {
-    const select = preview().getByLabel('Target Account');
+    const select = preview().getByLabel('Target account');
     const current = await select.inputValue();
     const values = await select.locator('option').evaluateAll((o) => o.map((x) => x.value));
     const next = values.find((v) => v && v !== current);
@@ -81,19 +81,19 @@ export default async function run(t) {
   });
 
   await check('import', 'Discard preview asks first, then deletes it', async () => {
-    await preview().getByRole('button', { name: 'Discard Preview' }).click();
+    await preview().getByRole('button', { name: 'Discard preview' }).click();
     await confirm(page, 'Cancel');
     assert((await statements()).some((s) => s.id === csvId), 'discarded on cancel');
-    await preview().getByRole('button', { name: 'Discard Preview' }).click();
+    await preview().getByRole('button', { name: 'Discard preview' }).click();
     ok(await call(page, 'DELETE', /\/statements\//, () => confirm(page, 'Discard')), 'delete');
     assert(!(await statements()).some((s) => s.id === csvId && s.status === 'PREVIEW_READY'), 'still staged');
   });
 
   const importPreview = async () => {
     const d = preview();
-    const ack = d.getByRole('checkbox', { name: /Acknowledge balance/ });
+    const ack = d.getByRole('checkbox', { name: /balances do not match/ });
     if (await ack.count()) await ack.check();
-    const r = await call(page, 'POST', /\/statements\/[^/]+\/confirm/, () => d.getByRole('button', { name: /^Confirm & Import/ }).click());
+    const r = await call(page, 'POST', /\/statements\/[^/]+\/confirm/, () => d.getByRole('button', { name: /^Import \d+ rows?$/ }).click());
     ok(r, 'confirm');
     return r;
   };
@@ -110,7 +110,7 @@ export default async function run(t) {
     const all = await list();
     assert(all.some((x) => x.merchant === 'QA CSV IMPORTED'), 'edited row missing');
     assert(!all.some((x) => /FLORIST/i.test(x.merchant ?? '')), 'excluded row imported');
-    await page.getByRole('button', { name: 'View Transactions' }).waitFor();
+    await page.getByRole('button', { name: 'View transactions' }).waitFor();
     return `confirmed=${r.body.importedConfirmed} review=${r.body.importedReview}`;
   });
 
@@ -126,15 +126,15 @@ export default async function run(t) {
   await check('import', 'Password-protected PDF: prompt, wrong password, right password, import', async () => {
     const r = await upload('statement-locked.pdf');
     assert(r.status === 422, `status ${r.status}`);
-    const d = page.getByRole('dialog', { name: 'Unlock Encrypted PDF Statement' });
+    const d = page.getByRole('dialog', { name: 'Unlock the PDF' });
     const field = d.getByLabel('PDF statement password');
     assert(await field.evaluate((e) => e === document.activeElement), 'password field not focused');
     await field.fill('wrong-password');
-    const bad = await call(page, 'POST', /\/statements\/upload/, () => d.getByRole('button', { name: 'Unlock & Preview' }).click());
+    const bad = await call(page, 'POST', /\/statements\/upload/, () => d.getByRole('button', { name: 'Unlock and preview' }).click());
     assert(bad.status === 422, `wrong password -> ${bad.status}`);
     assert((await field.inputValue()) === '', 'password not cleared after failure');
     await field.fill('fixture123');
-    const good = await call(page, 'POST', /\/statements\/upload/, () => d.getByRole('button', { name: 'Unlock & Preview' }).click());
+    const good = await call(page, 'POST', /\/statements\/upload/, () => d.getByRole('button', { name: 'Unlock and preview' }).click());
     ok(good, 'unlock');
     await preview().waitFor();
     await importPreview();
@@ -148,8 +148,8 @@ export default async function run(t) {
     await page.getByRole('button', { name: item, exact: true }).click();
   };
   const demo = async () => {
-    await page.getByRole('button', { name: 'Demo Mailbox (Local Testing)' }).click();
-    ok(await call(page, 'POST', /\/mailbox\/connect/, () => page.getByRole('button', { name: 'Enable Demo Mailbox' }).click()), 'connect');
+    await page.getByRole('button', { name: 'Try a demo mailbox' }).click();
+    ok(await call(page, 'POST', /\/mailbox\/connect/, () => page.getByRole('button', { name: 'Enable demo mailbox' }).click()), 'connect');
     assert((await gmail()).status === 'CONNECTED_DEMO', 'not connected');
   };
 
@@ -165,7 +165,7 @@ export default async function run(t) {
   await check('import', 'Gmail demo connect', async () => { await sources(); await demo(); });
   await check('import', 'Gmail Sync Now (demo)', async () => {
     await sources();
-    ok(await call(page, 'POST', /\/mailbox\/sync/, () => page.getByRole('button', { name: 'Sync Now' }).click()), 'sync');
+    ok(await call(page, 'POST', /\/mailbox\/sync/, () => page.getByRole('button', { name: 'Sync now' }).click()), 'sync');
     await toast(page, /Gmail sync \(/);
   });
   await check('import', 'Gmail pause and resume (demo)', async () => {
@@ -173,7 +173,7 @@ export default async function run(t) {
     ok(await call(page, 'POST', /\/mailbox\/pause/, actions('Pause automatic sync')), 'pause');
     assert((await gmail()).syncPaused === true, 'not paused');
     await page.getByText(/· Paused/).waitFor();
-    assert(await page.getByRole('button', { name: 'Sync Now' }).isDisabled(), 'Sync Now enabled while paused');
+    assert(await page.getByRole('button', { name: 'Sync now' }).isDisabled(), 'Sync Now enabled while paused');
     ok(await call(page, 'POST', /\/mailbox\/pause/, actions('Resume automatic sync')), 'resume');
     assert((await gmail()).syncPaused === false, 'still paused');
   });
@@ -190,19 +190,19 @@ export default async function run(t) {
   });
   await check('import', 'Gmail telemetry under Advanced (admin)', async () => {
     await sources();
-    await page.getByText('Advanced: sync telemetry and indexed documents').click();
-    await page.getByRole('heading', { name: 'Message Sync Telemetry' }).waitFor();
-    await page.getByRole('heading', { name: /^Indexed Source Documents \([1-9]/ }).waitFor();
+    await page.getByText('Sync details and indexed documents').click();
+    await page.getByRole('heading', { name: 'Message sync' }).waitFor();
+    await page.getByRole('heading', { name: /^Indexed documents \([1-9]/ }).waitFor();
     await page.screenshot({ path: 'mailbox-advanced.png', fullPage: true });
   });
   await check('import', 'PDF password vault: save, list masked, rotate keys', async () => {
     await go(page, '/settings?section=integrations');
     await page.getByLabel(/^PDF (Statement )?Password/).fill('fixture-vault-1');
-    ok(await call(page, 'POST', /\/settings\/bank-passwords$/, () => page.getByRole('button', { name: 'Save Encrypted Password' }).click()), 'save');
+    ok(await call(page, 'POST', /\/settings\/bank-passwords$/, () => page.getByRole('button', { name: 'Save encrypted password' }).click()), 'save');
     const rules = await api('GET', '/api/v1/settings/bank-passwords');
     assert(rules.length === 1 && !JSON.stringify(rules).includes('fixture-vault-1'), 'rule missing or secret echoed');
     assert((await page.getByLabel(/^PDF (Statement )?Password/).inputValue()) === '', 'secret left in the form');
-    ok(await call(page, 'POST', /\/bank-passwords.*rotate/, () => page.getByRole('button', { name: 'Rotate Keys' }).click()), 'rotate');
+    ok(await call(page, 'POST', /\/bank-passwords.*rotate/, () => page.getByRole('button', { name: 'Rotate keys' }).click()), 'rotate');
   });
   await check('import', 'PDF password vault: delete asks first', async () => {
     await go(page, '/settings?section=integrations');
@@ -215,11 +215,11 @@ export default async function run(t) {
   });
   await check('import', 'Settings integrations: Sync Now, pause, save Gmail policy (demo)', async () => {
     await go(page, '/settings?section=integrations');
-    ok(await call(page, 'POST', /\/mailbox\/sync/, () => page.getByRole('button', { name: 'Sync Now' }).click()), 'sync');
+    ok(await call(page, 'POST', /\/mailbox\/sync/, () => page.getByRole('button', { name: 'Sync now' }).click()), 'sync');
     ok(await call(page, 'POST', /\/mailbox\/pause/, () => page.getByRole('button', { name: /^Pause/ }).click()), 'pause');
     ok(await call(page, 'POST', /\/mailbox\/pause/, () => page.getByRole('button', { name: /^Resume/ }).click()), 'resume');
-    await page.getByLabel('Sync Cadence').selectOption({ index: 0 });
-    ok(await call(page, 'PUT', /\/household-preferences/, () => page.getByRole('button', { name: 'Save Gmail Policy' }).click()), 'policy');
+    await page.getByLabel('Sync cadence').selectOption({ index: 0 });
+    ok(await call(page, 'PUT', /\/household-preferences/, () => page.getByRole('button', { name: 'Save Gmail policy' }).click()), 'policy');
   });
   await check('import', 'Gmail disconnect keeps documents', async () => {
     await sources();
@@ -233,10 +233,10 @@ export default async function run(t) {
   await check('import', 'Gmail purge synced data removes documents', async () => {
     await sources();
     await demo();
-    ok(await call(page, 'POST', /\/mailbox\/sync/, () => page.getByRole('button', { name: 'Sync Now' }).first().click()), 'sync');
+    ok(await call(page, 'POST', /\/mailbox\/sync/, () => page.getByRole('button', { name: 'Sync now' }).first().click()), 'sync');
     const before = (await api('GET', '/api/v1/mailbox/documents')).length;
     await actions('Purge synced data')();
-    const r = await call(page, 'POST', /\/mailbox\/disconnect/, () => confirm(page, 'Disconnect & Purge'));
+    const r = await call(page, 'POST', /\/mailbox\/disconnect/, () => confirm(page, 'Disconnect and purge'));
     ok(r, 'purge');
     const after = (await api('GET', '/api/v1/mailbox/documents')).length;
     assert((await gmail()).status === 'DISCONNECTED' && after < before, `status/docs ${before} -> ${after}`);

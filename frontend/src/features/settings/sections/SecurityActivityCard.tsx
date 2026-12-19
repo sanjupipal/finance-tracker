@@ -12,7 +12,7 @@ export function SecurityActivityCard() {
   const query = useQuery({ queryKey: ACTIVITY_QUERY_KEY, queryFn: () => getSecurityActivity(ACTIVITY_LIMIT) });
 
   return (
-    <SectionCard title="Recent Security Activity" subtitle="Sign-ins, password changes and session events on your account">
+    <SectionCard title="Recent security activity" subtitle="Sign-ins, password changes and session events on your account">
       {query.isLoading ? (
         <LoadingState label="Loading activity..." />
       ) : query.isError || !query.data ? (

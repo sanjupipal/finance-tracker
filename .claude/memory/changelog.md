@@ -1,3 +1,10 @@
+## UI/UX redesign implemented, phases 4-10 (2026-12-19)
+
+Status: implemented; committed and pushed by the owner except the last polish pass and source-map setting. **Not
+production ready** (ISS-011, ISS-012). Report: `.claude/reports/releases/ui-redesign-2026-12-19.md`; checkpoint:
+`docs/ui-ux/PROGRESS.md`. Verified: backend 254 tests + checkstyle PASS, Vitest 636/636, lint, build, Compose config
+PASS, e2e 14/14 (before the source-map change).
+
 ## Centralized UI Access Guards + User-Owned Personal Settings (2026-12-18)
 
 Status: implemented in the working tree, **not committed or pushed** (no authorization given). Design contract: `docs/security/PERSONAL_SETTINGS_DESIGN.md`; matrix: `docs/security/FRONTEND_ACCESS_MATRIX.md`.

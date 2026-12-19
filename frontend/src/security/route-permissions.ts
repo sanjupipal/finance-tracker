@@ -186,6 +186,13 @@ export function matchNav(pathname: string, search: string): NavMatch | null {
   }
 }
 
+/** Pages listed inside More that also belong to a destination in the bar, per their tab strip. */
+const NAV_PARENTS: Partial<Record<NavMatch, NavId>> = { bills: 'budget', goals: 'budget', accounts: 'credit-cards' };
+
+export function navParent(match: NavMatch | null): NavId | null {
+  return (match && NAV_PARENTS[match]) ?? null;
+}
+
 // ── Resolution helpers ────────────────────────────────────────────────────────
 
 function normalizePath(pathname: string): string {

@@ -75,7 +75,7 @@ export function AiSection({ onNotify }: Props) {
         <div className="form-grid">
           <FormField label="Search result limit">
             <Input
-              aria-label="RAG Result Limit"
+              aria-label="RAG result limit"
               type="number"
               min={1}
               max={20}
@@ -85,7 +85,7 @@ export function AiSection({ onNotify }: Props) {
           </FormField>
           <FormField label="Minimum match score">
             <Input
-              aria-label="Min Similarity Score"
+              aria-label="Min similarity score"
               type="number"
               step="0.05"
               min={0}
@@ -94,9 +94,9 @@ export function AiSection({ onNotify }: Props) {
               onChange={(e) => setDraft({ ...draft, ragMinSimilarity: Number(e.target.value) })}
             />
           </FormField>
-          <FormField label="AI Request Timeout (sec)">
+          <FormField label="AI request timeout (sec)">
             <Input
-              aria-label="AI Request Timeout"
+              aria-label="AI request timeout"
               type="number"
               min={5}
               max={120}
@@ -106,7 +106,7 @@ export function AiSection({ onNotify }: Props) {
           </FormField>
           <FormField label="Maximum answer length">
             <Select
-              aria-label="Max Response Tokens"
+              aria-label="Max response tokens"
               value={String(draft.aiMaxResponseTokens)}
               onChange={(e) => setDraft({ ...draft, aiMaxResponseTokens: Number(e.target.value) })}
             >

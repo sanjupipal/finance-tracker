@@ -17,7 +17,7 @@ export function NetWorthCard({
 }) {
   const { can } = useAuthorization();
   return (
-    <WidgetCard area="kpis" className="dash-networth" title="Net worth" scope={scope}>
+    <WidgetCard area="net" className="dash-networth" title="Net worth" scope={scope}>
       <WidgetBody query={overview} what="net worth">
         {({ netWorth }) =>
           netWorth ? (

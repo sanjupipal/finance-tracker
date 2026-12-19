@@ -52,7 +52,7 @@ const attachmentColumns: Array<Column<TrackedAttachmentView>> = [
         {needsPassword(a) ? (
           <>
             {' · '}
-            <Link to={VAULT_PATH}>Set Password</Link>
+            <Link to={VAULT_PATH}>Set password</Link>
           </>
         ) : null}
       </span>
@@ -63,17 +63,17 @@ const attachmentColumns: Array<Column<TrackedAttachmentView>> = [
 const emailColumns: Array<Column<TrackedEmailView>> = [
   {
     id: 'subject',
-    header: 'Subject / Sender',
+    header: 'Subject and sender',
     cell: (e) => (
       <span className="tx-merchant">
-        <strong>{e.subject || '(No Subject)'}</strong>
+        <strong>{e.subject || '(No subject)'}</strong>
         <span className="tx-meta">{e.senderDomain || e.senderAddress || '—'}</span>
       </span>
     ),
   },
   { id: 'notification', header: 'Notification', cell: (e) => <Badge>{codeLabel(e.notificationType)}</Badge> },
   { id: 'direction', header: 'Direction', cell: (e) => codeLabel(e.flowDirection) },
-  { id: 'class', header: 'Economic Class', cell: (e) => codeLabel(e.economicClass) },
+  { id: 'class', header: 'Economic class', cell: (e) => codeLabel(e.economicClass) },
   { id: 'amount', header: 'Amount', align: 'end', cell: (e) => <Amount value={e.extractedAmount} precision="paise" /> },
   { id: 'confidence', header: 'Confidence', cell: (e) => codeLabel(e.confidenceTier) },
   { id: 'status', header: 'Status', cell: (e) => status(e.processingStatus) },
@@ -94,12 +94,12 @@ export function GmailTelemetryCard({ jobs, emails, attachments }: Props) {
     <Card className="stack-md">
       <div className="flex-between">
         <div>
-          <h2 className="card-title">Gmail Sync and Attachment Activity</h2>
+          <h2 className="card-title">Gmail activity</h2>
           <p className="muted">Sync runs, statement PDF unlocks and how each email was classified.</p>
         </div>
         {passwordBlockedCount > 0 ? (
           <Link to={VAULT_PATH} className="btn btn-primary">
-            Configure {passwordBlockedCount} PDF Password(s) →
+            {passwordBlockedCount === 1 ? 'Add 1 PDF password' : `Add ${passwordBlockedCount} PDF passwords`}
           </Link>
         ) : null}
       </div>
@@ -110,9 +110,9 @@ export function GmailTelemetryCard({ jobs, emails, attachments }: Props) {
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: 'jobs', label: `Sync Jobs (${jobs.length})` },
+          { id: 'jobs', label: `Sync jobs (${jobs.length})` },
           { id: 'attachments', label: `Attachments (${attachments.length})` },
-          { id: 'emails', label: `Classified Emails (${emails.length})` },
+          { id: 'emails', label: `Classified emails (${emails.length})` },
         ]}
       />
 

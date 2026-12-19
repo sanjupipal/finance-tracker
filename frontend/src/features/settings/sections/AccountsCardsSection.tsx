@@ -55,7 +55,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
   return (
     <div className="stack-md">
       <SectionCard
-        title="Accounts Preferences"
+        title="Account preferences"
         subtitle="Add accounts and update balances under Accounts & net worth; set how each one is counted and synced here."
         right={<Link className="btn btn-ghost btn-sm" to="/wealth?tab=accounts">Accounts & net worth →</Link>}
       >
@@ -68,9 +68,9 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                 <tr>
                   <th>Account</th>
                   <th>Group</th>
-                  <th>Default Category</th>
-                  <th>Sync Mode</th>
-                  <th>Scope Flags</th>
+                  <th>Default category</th>
+                  <th>Sync mode</th>
+                  <th>Scope flags</th>
                 </tr>
               </thead>
               <tbody>
@@ -93,7 +93,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                         <option value="CASH">Cash</option>
                       </select>
                     </td>
-                    <td data-label="Default Category">
+                    <td data-label="Default category">
                       <select
                         className="field"
                         aria-label={`Default category for ${a.displayName || a.name}`}
@@ -106,7 +106,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                         ))}
                       </select>
                     </td>
-                    <td data-label="Sync Mode">
+                    <td data-label="Sync mode">
                       <select
                         className="field"
                         aria-label={`Sync mode for ${a.displayName || a.name}`}
@@ -114,11 +114,11 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                         onChange={(e) => acctMut.mutate({ id: a.id, payload: { syncPreference: e.target.value } })}
                       >
                         <option value="MANUAL_AND_AUTO">Auto + Manual</option>
-                        <option value="STATEMENT_ONLY">Statement Only</option>
+                        <option value="STATEMENT_ONLY">Statement only</option>
                         <option value="PAUSED">Paused</option>
                       </select>
                     </td>
-                    <td data-label="Scope Flags">
+                    <td data-label="Scope flags">
                       <div className="inline-actions">
                         <label className="chip-check">
                           <input
@@ -126,7 +126,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                             checked={a.includeInNetWorth}
                             onChange={(e) => acctMut.mutate({ id: a.id, payload: { includeInNetWorth: e.target.checked } })}
                           />
-                          <span>Net Worth</span>
+                          <span>Net worth</span>
                         </label>
                         <label className="chip-check">
                           <input
@@ -134,7 +134,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                             checked={a.includeInCashFlow}
                             onChange={(e) => acctMut.mutate({ id: a.id, payload: { includeInCashFlow: e.target.checked } })}
                           />
-                          <span>Cash Flow</span>
+                          <span>Cash flow</span>
                         </label>
                         <label className="chip-check">
                           <input
@@ -155,7 +155,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
       </SectionCard>
 
       <SectionCard
-        title="Credit Card Cycles, Payment Accounts & Utilization Thresholds"
+        title="Card cycles, payment accounts and utilization limits"
         subtitle="Configure due-date reminders without inventing balances"
       >
         {cards.length === 0 ? (
@@ -166,10 +166,10 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
               <thead>
                 <tr>
                   <th>Card</th>
-                  <th>Cycle Day</th>
-                  <th>Due Day</th>
-                  <th>Utilization Warn %</th>
-                  <th>Payment Account</th>
+                  <th>Cycle day</th>
+                  <th>Due day</th>
+                  <th>Utilization warn %</th>
+                  <th>Payment account</th>
                 </tr>
               </thead>
               <tbody>
@@ -179,7 +179,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                       <div className="strong">{c.cardName}</div>
                       <div className="muted">{c.bankName} · ••{c.last4} <Badge>{c.cardNetwork}</Badge></div>
                     </td>
-                    <td data-label="Cycle Day">
+                    <td data-label="Cycle day">
                       <input
                         className="field settings-day-input"
                         type="number"
@@ -194,7 +194,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                         }}
                       />
                     </td>
-                    <td data-label="Due Day">
+                    <td data-label="Due day">
                       <input
                         className="field settings-day-input"
                         type="number"
@@ -209,7 +209,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                         }}
                       />
                     </td>
-                    <td data-label="Utilization Warn %">
+                    <td data-label="Utilization warn %">
                       <input
                         className="field settings-day-input"
                         type="number"
@@ -224,7 +224,7 @@ export function AccountsCardsSection({ categories, onNotify }: Props) {
                         }}
                       />
                     </td>
-                    <td data-label="Payment Account">
+                    <td data-label="Payment account">
                       <select
                         className="field"
                         aria-label={`Payment account for ${c.cardName}`}

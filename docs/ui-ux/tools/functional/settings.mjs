@@ -17,18 +17,18 @@ export default async function run(t) {
     await d.getByLabel('Normalized merchant').fill('QA Rule Shop');
     await d.getByLabel('Rule category').selectOption({ label: 'Groceries' });
     await d.getByLabel('Rule priority').fill('7');
-    const test = await call(page, 'POST', /\/rules\/test/, () => d.getByRole('button', { name: 'Test Rule Impact' }).click());
+    const test = await call(page, 'POST', /\/rules\/test/, () => d.getByRole('button', { name: 'Test rule impact' }).click());
     ok(test, 'test');
     assert(test.body.totalMatched === 1, `matched ${test.body.totalMatched}`);
     await d.getByText(/Matched 1 ledger transaction/).waitFor();
-    ok(await call(page, 'POST', /\/settings-center\/rules$/, () => d.getByRole('button', { name: 'Save Rule' }).click()), 'create');
+    ok(await call(page, 'POST', /\/settings-center\/rules$/, () => d.getByRole('button', { name: 'Save rule' }).click()), 'create');
     assert((await rule())?.priority === 7, 'priority not persisted');
   });
   await check('settings', 'Rule: edit', async () => {
     await section('rules');
     await ruleMenu('Edit');
     await dialog(page).getByLabel('Rule priority').fill('9');
-    ok(await call(page, 'PUT', /\/settings-center\/rules\//, () => dialog(page).getByRole('button', { name: 'Update Rule' }).click()), 'update');
+    ok(await call(page, 'PUT', /\/settings-center\/rules\//, () => dialog(page).getByRole('button', { name: 'Update rule' }).click()), 'update');
     assert((await rule()).priority === 9, 'not persisted');
   });
   await check('settings', 'Rule: pause and enable', async () => {
@@ -66,7 +66,7 @@ export default async function run(t) {
     await section('household');
     await page.getByLabel('Member full name').fill('QA Member');
     await page.getByLabel('Member configured income').fill('10000');
-    ok(await call(page, 'POST', /\/members$/, () => page.getByRole('button', { name: 'Add Member' }).click()), 'add');
+    ok(await call(page, 'POST', /\/members$/, () => page.getByRole('button', { name: 'Add member' }).click()), 'add');
     const m = () => members().then((l) => l.find((x) => /QA Member/.test(x.name)));
     assert(await m(), 'not persisted');
     await row(page, 'QA Member').getByRole('button', { name: 'Edit' }).click();
@@ -77,14 +77,14 @@ export default async function run(t) {
   });
   await check('settings', 'Profile: update display name', async () => {
     await section('profile');
-    await page.getByLabel('Display Name').fill('Fixture Admin QA');
-    ok(await call(page, 'PATCH', /\/me\/profile/, () => page.getByRole('button', { name: 'Save Profile' }).click()), 'save');
+    await page.getByLabel('Display name').fill('Fixture Admin QA');
+    ok(await call(page, 'PATCH', /\/me\/profile/, () => page.getByRole('button', { name: 'Save profile' }).click()), 'save');
     assert((await api('GET', '/api/v1/me/profile')).name === 'Fixture Admin QA', 'not persisted');
   });
   await check('settings', 'Preferences: theme Dark saves, applies and survives reload without a flash', async () => {
     await section('preferences');
     await page.getByLabel('Theme', { exact: true }).selectOption('dark');
-    ok(await call(page, 'PATCH', /\/me\/preferences/, () => page.getByRole('button', { name: 'Save Preferences' }).click()), 'save');
+    ok(await call(page, 'PATCH', /\/me\/preferences/, () => page.getByRole('button', { name: 'Save preferences' }).click()), 'save');
     assert((await page.locator('html').getAttribute('data-theme')) === 'dark', 'not applied');
     await page.reload({ waitUntil: 'domcontentloaded' });
     assert((await page.locator('html').getAttribute('data-theme')) === 'dark', 'light at DOMContentLoaded (flash)');
@@ -164,7 +164,7 @@ export default async function run(t) {
   await check('settings', 'Diagnostics: report downloads and holds no secrets', async () => {
     await section('diagnostics');
     await page.getByText('Database Healthy', { exact: false }).first().waitFor();
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Diagnostics' }).click()]);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download diagnostics' }).click()]);
     await download.saveAs('diagnostics.json');
     const text = t.readFileSync('diagnostics.json', 'utf8');
     assert(!text.includes(process.env.ADMIN_PW) && !/"(password|secret|token)"\s*:\s*"[^"]+"/i.test(text), 'secret-like value');

@@ -49,10 +49,16 @@ function budgetStatus(percentage: number): string {
 function planningIncomeContext(zb: ZeroBaseResponse): string {
   const received = formatAmount(zb.totalIncome);
   if (zb.configuredIncome === undefined) return `Received this month ${received}`;
+  if (zb.configuredIncome === 0) return 'Received this month. No household income is configured.';
   if ((zb.planningIncome ?? zb.totalIncome) > zb.configuredIncome) {
-    return `Income received this month, above the configured ${formatAmount(zb.configuredIncome)}`;
+    return `Received this month, which is more than the configured ${formatAmount(zb.configuredIncome)}`;
   }
   return `Configured household income · received this month ${received}`;
+}
+
+/** Goal contributions are set aside from the surplus alongside bills, but are not part of this figure. */
+function goalContext(targets: number): string {
+  return targets > 0 ? `Goals set aside a further ${formatAmount(targets)}` : 'No goal contributions set aside';
 }
 
 function BudgetDrawer({
@@ -228,7 +234,7 @@ export function BudgetsPanel() {
           {...summary}
           label="Committed bills"
           value={zb ? (zb.committedBills ?? 0) : null}
-          context={zb ? `Goal targets ${formatAmount(zb.goalTargets ?? 0)}` : undefined}
+          context={zb ? goalContext(zb.goalTargets ?? 0) : undefined}
           scope="Household-wide"
         />
         <MetricCard
@@ -273,7 +279,7 @@ export function BudgetsPanel() {
                 <div className="inline-actions">
                   <Link
                     to={`/transactions?category=${encodeURIComponent(b.categoryId)}&from=${yearMonth}-01&to=${monthEnd}`}
-                    className="cite-pill"
+                    className="btn btn-secondary"
                   >
                     View transactions
                   </Link>
@@ -281,7 +287,7 @@ export function BudgetsPanel() {
                     <PermissionGuard permission="assistant.access">
                       <button
                         type="button"
-                        className="cite-pill"
+                        className="btn btn-quiet"
                         onClick={() =>
                           openAssistantWithPrompt(
                             `Why did ${b.categoryName} reach ${b.percentage.toFixed(0)}% of its ${monthLabel} budget?`,

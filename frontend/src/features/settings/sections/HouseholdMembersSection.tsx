@@ -16,7 +16,7 @@ import { ConfirmDialog } from '../../../components/ui/Dialog';
 import { StatusPill } from '../../../components/ui/StatusPill';
 import { FormField, Input, Select } from '../../../components/common/FormInput';
 import { SectionCard } from '../components/SectionCard';
-import { formatINR } from '../../../utils/format';
+import { formatAmount } from '../../../lib/format/amount';
 import { humanize } from '../formatting';
 
 interface Props {
@@ -129,11 +129,11 @@ export function HouseholdMembersSection({ onNotify }: Props) {
   return (
     <div className="stack-md">
       <SectionCard
-        title="Household Members & Expected Income"
+        title="Household members and expected income"
         subtitle="Configured income informs budget planning separately from actual imported salary credits. Archived members retain all historical transactions."
         right={
           <>
-            <Badge>Monthly Baseline: {formatINR(totalNormalizedMonthly)}</Badge>
+            <Badge>Monthly baseline: {formatAmount(totalNormalizedMonthly, { precision: 'paise' })}</Badge>
             <label className="chip-check">
               <input
                 type="checkbox"
@@ -146,7 +146,7 @@ export function HouseholdMembersSection({ onNotify }: Props) {
         }
       >
         <form onSubmit={handleSubmit} className="form-grid settings-card-head">
-          <FormField label="Full Name">
+          <FormField label="Full name">
             <Input
               aria-label="Member full name"
               value={form.name}
@@ -155,7 +155,7 @@ export function HouseholdMembersSection({ onNotify }: Props) {
               required
             />
           </FormField>
-          <FormField label="Configured Amount (₹)">
+          <FormField label="Configured amount (₹)">
             <Input
               aria-label="Member configured income"
               type="number"
@@ -177,15 +177,15 @@ export function HouseholdMembersSection({ onNotify }: Props) {
               <option value="QUARTERLY">Quarterly (/ 3)</option>
             </Select>
           </FormField>
-          <FormField label="Income Type">
+          <FormField label="Income type">
             <Select
               aria-label="Income type"
               value={form.incomeType}
               onChange={(e) => setForm({ ...form, incomeType: e.target.value })}
             >
-              <option value="SALARIED">Fixed Salary</option>
-              <option value="VARIABLE">Variable Income</option>
-              <option value="BUSINESS">Business Income</option>
+              <option value="SALARIED">Fixed salary</option>
+              <option value="VARIABLE">Variable income</option>
+              <option value="BUSINESS">Business income</option>
               <option value="FREELANCE">Freelance</option>
               <option value="IRREGULAR">Irregular</option>
               <option value="NONE">Dependent / None</option>
@@ -197,11 +197,11 @@ export function HouseholdMembersSection({ onNotify }: Props) {
               value={form.relationship || 'MEMBER'}
               onChange={(e) => setForm({ ...form, relationship: e.target.value })}
             >
-              <option value="PRIMARY">Primary Earner</option>
+              <option value="PRIMARY">Primary earner</option>
               <option value="SPOUSE">Spouse / Partner</option>
               <option value="CHILD">Child</option>
               <option value="PARENT">Parent</option>
-              <option value="MEMBER">Household Member</option>
+              <option value="MEMBER">Household member</option>
             </Select>
           </FormField>
           <FormField label="Contribution %">
@@ -224,7 +224,7 @@ export function HouseholdMembersSection({ onNotify }: Props) {
           </FormField>
           <div className="inline-actions settings-align-end">
             <Button type="submit" disabled={saveMut.isPending}>
-              {editing ? 'Update Member' : 'Add Member'}
+              {editing ? 'Update member' : 'Add member'}
             </Button>
             {editing ? (
               <Button variant="secondary" onClick={() => { setEditing(null); setForm(EMPTY_FORM); }}>
@@ -242,10 +242,10 @@ export function HouseholdMembersSection({ onNotify }: Props) {
               <thead>
                 <tr>
                   <th>Member</th>
-                  <th>Income Config</th>
-                  <th>Normalized / Mo</th>
-                  <th>Linked Records</th>
-                  <th>Data Quality</th>
+                  <th>Income config</th>
+                  <th>Normalized / mo</th>
+                  <th>Linked records</th>
+                  <th>Data quality</th>
                   <th className="num">Actions</th>
                 </tr>
               </thead>
@@ -259,14 +259,14 @@ export function HouseholdMembersSection({ onNotify }: Props) {
                       </div>
                       <div className="muted">{humanize(m.relationship || 'MEMBER')} · {humanize(m.incomeType)}</div>
                     </td>
-                    <td data-label="Income Config">
-                      {formatINR(m.monthlyIncome)} <span className="muted">({humanize(m.incomeFrequency)})</span>
+                    <td data-label="Income config">
+                      {formatAmount(m.monthlyIncome, { precision: 'paise' })} <span className="muted">({humanize(m.incomeFrequency)})</span>
                     </td>
-                    <td data-label="Normalized / Mo" className="strong tabular">{formatINR(m.normalizedMonthlyIncome)}</td>
-                    <td data-label="Linked Records" className="muted">
+                    <td data-label="Normalized / mo" className="strong tabular">{formatAmount(m.normalizedMonthlyIncome, { precision: 'paise' })}</td>
+                    <td data-label="Linked records" className="muted">
                       {m.linkedTransactionCount} txns · {m.linkedAccountCount} accts
                     </td>
-                    <td data-label="Data Quality">
+                    <td data-label="Data quality">
                       {m.qualityWarnings?.length ? (
                         m.qualityWarnings.map((w, idx) => (
                           <div key={idx} className="settings-warning">

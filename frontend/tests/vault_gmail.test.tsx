@@ -83,7 +83,7 @@ describe('BankPasswordsCard & GmailTelemetryCard', () => {
     });
     await flushUi();
 
-    expect(container.textContent).toContain('Connected Banks · Statement Passwords');
+    expect(container.textContent).toContain('Connected banks · statement passwords');
     expect(container.textContent).toContain('•••• (8 chars)');
     expect(container.textContent).not.toContain('RAHU4123');
   });
@@ -143,7 +143,7 @@ describe('BankPasswordsCard & GmailTelemetryCard', () => {
       );
     });
 
-    expect(container.textContent).toContain('Configure 1 PDF Password');
+    expect(container.textContent).toContain('Add 1 PDF password');
     expect(container.textContent).toContain('Incremental');
   });
 });

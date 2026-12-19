@@ -50,46 +50,6 @@
     color: var(--info);
   }
 
-  .stat-card {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 126px;
-  }
-
-  .stat-value {
-    margin-top: var(--space-2);
-    font-size: var(--text-figure-size);
-    line-height: var(--text-figure-line);
-    font-weight: var(--weight-semibold);
-    letter-spacing: -0.01em;
-    color: var(--ink);
-    word-break: break-word;
-  }
-
-  .stat-value.positive {
-    color: var(--positive);
-  }
-
-  .stat-value.warning {
-    color: var(--warning);
-  }
-
-  .stat-value.danger {
-    color: var(--negative);
-  }
-
-  .stat-sub,
-  .stat-action {
-    margin-top: var(--space-2);
-  }
-
-  .stat-sub {
-    color: var(--muted);
-    font-size: var(--text-small-size);
-    line-height: var(--text-small-line);
-  }
-
   /* MetricCard (spec C3) */
   .metric-card {
     display: grid;
