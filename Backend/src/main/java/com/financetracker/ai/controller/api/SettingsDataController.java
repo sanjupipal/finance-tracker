@@ -1,8 +1,8 @@
 package com.financetracker.ai.controller.api;
 
 import com.financetracker.ai.domain.entity.SecurityAuditEvent;
-import com.financetracker.ai.repository.jpa.SecurityAuditEventRepository;
 import com.financetracker.ai.service.ExportService.ImportResult;
+import com.financetracker.ai.service.SecurityAuditService;
 import com.financetracker.ai.service.settings.BackupAndDiagnosticsService;
 import com.financetracker.ai.service.settings.BackupAndDiagnosticsService.RestorePreviewResult;
 import com.financetracker.ai.service.settings.SettingsOverviewService;
@@ -23,15 +23,15 @@ public class SettingsDataController {
 
     private final BackupAndDiagnosticsService backupDiag;
     private final SettingsOverviewService overviewService;
-    private final SecurityAuditEventRepository auditRepo;
+    private final SecurityAuditService auditService;
 
     public SettingsDataController(
             BackupAndDiagnosticsService backupDiag,
             SettingsOverviewService overviewService,
-            SecurityAuditEventRepository auditRepo) {
+            SecurityAuditService auditService) {
         this.backupDiag = backupDiag;
         this.overviewService = overviewService;
-        this.auditRepo = auditRepo;
+        this.auditService = auditService;
     }
 
     @GetMapping("/backup/export")
@@ -83,6 +83,6 @@ public class SettingsDataController {
 
     @GetMapping("/security-events")
     public ResponseEntity<List<SecurityAuditEvent>> securityEvents() {
-        return ResponseEntity.ok(auditRepo.findTop50ByOrderByCreatedAtDesc());
+        return ResponseEntity.ok(auditService.recentEvents());
     }
 }
