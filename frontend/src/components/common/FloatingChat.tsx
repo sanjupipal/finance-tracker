@@ -10,6 +10,7 @@ import {
 import { Drawer } from '../ui/Dialog';
 import { ChatIcon } from '../ui/icons';
 import type { RagAppliedScope, RagCitations, RagMetricItem } from '../../types/domain';
+import { periodLabel } from '../../features/dashboard/periodText';
 
 interface Message {
   id: string;
@@ -145,7 +146,7 @@ export function FloatingChat() {
             {messages.map((message) => (
               <div key={message.id} className={`chat-message ${message.sender}`}>
                 {message.appliedScope ? (
-                  <div className="muted chat-scope">{message.appliedScope.periodLabel}</div>
+                  <div className="muted chat-scope">{periodLabel({ label: message.appliedScope.periodLabel })}</div>
                 ) : null}
                 <div>{message.text}</div>
                 {message.metrics && message.metrics.length > 0 ? (

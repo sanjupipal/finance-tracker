@@ -88,7 +88,9 @@ export function buildPaymentRows({
       const statement = card.statementBalance ?? 0;
       const amount = statement > 0 ? statement : (card.minDue ?? 0);
       const due = nextOccurrence(card.dueDay, today);
-      if (amount <= 0 || localDateISO(due) > localDateISO(horizon)) continue;
+      // As on the server: a statement with no billing day is owed whenever it falls due.
+      const undatedStatement = statement > 0 && !card.billingCycleDay;
+      if (amount <= 0 || (!undatedStatement && localDateISO(due) > localDateISO(horizon))) continue;
       cardRows += 1;
       rows.push({
         key: `CARD:${card.id}`,

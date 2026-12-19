@@ -17,6 +17,7 @@ import { labelFor } from '../../components/ui/StatusPill';
 import { useToast } from '../../hooks';
 import type { RagAppliedScope, RagChartData, RagCitations, RagMetricItem } from '../../types/domain';
 import { formatINR, formatUserDate } from '../../utils/format';
+import { periodLabel } from '../dashboard/periodText';
 
 /** The API sends money as strings; anything that is not a number is shown as received. */
 function rupees(value: string): string {
@@ -176,7 +177,7 @@ export function AssistantPage() {
                   <strong>{item.role === 'USER' ? 'You' : 'Assistant'}</strong>
                   {item.appliedScope ? (
                     <Badge>
-                      {item.appliedScope.periodLabel}
+                      {periodLabel({ label: item.appliedScope.periodLabel })}
                       {item.degradedMode ? ' · Answered without AI' : ''}
                     </Badge>
                   ) : null}

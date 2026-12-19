@@ -16,5 +16,5 @@ No commits unless the user asks. Never run tests or captures against ports 3000/
 | Phase 6 dashboard | DONE | lint PASS, Vitest 597/597 PASS, build PASS (re-run); real-backend smoke for both roles PASS |
 | Phase 7 remaining modules | DONE | lint PASS, Vitest 616/616 PASS, build PASS (combined re-run); mocked-API smoke only |
 | Phase 8 responsive and accessibility | DONE (reviews pending) | lint PASS, Vitest 626/626, build PASS (re-run by orchestrator); e2e 14/14 PASS (agent run); axe and screen reader NOT TESTED |
-| Phase 9 visual regression and functional tests | FAIL, fixing frontend defects (see QA_RESULTS.md) | lint, build, Vitest 626/626, e2e 14/14, backend 253/253 PASS; functional 136/138; backup/restore High open |
-| Phase 10 production-readiness audit | pending | |
+| Phase 9 visual regression and functional tests | DONE for frontend; backend items D6, D8, D16, D17 and restore scope OPEN | lint, build, Vitest 634/634 PASS (re-run); e2e 14/14 PASS (agent run); backend 253/253 PASS |
+| Phase 10 production-readiness audit | IN PROGRESS (code and security review) | |

@@ -47,6 +47,35 @@ NOT TESTED.
 | D17 | Low | `POST /api/v1/import/paste` accepts a wrong body with 200 and total 0. | `ApiController.java:201-206` |
 | D18 | Low | axe moderate `page-has-heading-one`: the Insights error state drops the `h1`. | Insights |
 
+### Outcomes of the frontend fix pass (2026-12-19)
+
+The tables elsewhere in this file record the run before these fixes. Verified on the same throwaway stack (8180/5199)
+in Chrome. FIXED = seen working in the browser; OPEN = not changed.
+
+| # | Outcome | What changed and how it was checked |
+|---|---|---|
+| D1 | FIXED (copy and choices); restore scope OPEN | The export and restore cards, the preview and the confirmation say what is left out. The `Rules`/`Preferences` boxes that matched no key are gone, and the choices now ask for all 13 keys `ExportService` returns (the file lacked splits, tags, bills and the rest because the screen never asked for them). Downloaded the file, restored one deleted transaction. Restore still writes transactions only (backend). From source, not reproduced: a restored split transaction keeps `is_split` with no split lines. |
+| D2 | FIXED | Brand link, avatar button and "Mark paid" names contain the visible text. axe with `label-content-name-mismatch` enabled: no violation in the sweep. |
+| D3 | FIXED | Settings tables stack into one block per row when the card is under 768 px wide. No control off screen and no `.table-wrap` scrolling at 320 to 1440; the Chrome accessibility tree still has table, row and cell roles at 390. |
+| D4 | FIXED | Income and Spending fill the column. |
+| D5 | FIXED | The open tab is scrolled into view at 320, 360 and 390. |
+| D6 | OPEN | Backend and deployment configuration. |
+| D7 | FIXED | Route enum removed, month reads "Dec 2026", 12 px. The full-page Assistant badge uses the same formatter: NOT TESTED in the browser. |
+| D8 | OPEN | Backend. |
+| D9 | FIXED | "(Dec 2026, all members)". Source: both requests take only the current month and read the signed-in account's records. |
+| D10 | FIXED | Save is disabled, with a message, until every split has a category and an amount. |
+| D11 | FIXED | "Gmail: not connected"; the OAuth key status is also put in words. |
+| D12 | FIXED | Developer copy and variable names replaced. Server error messages shown in toasts were not reviewed. |
+| D13 | FIXED for tabs | Planning, Wealth and Transactions tabs use the heading words. The per-insight "Ask AI" action is kept (UX-08). |
+| D14 | FIXED | Phone ledger names wrap to two lines. |
+| D15 | FIXED | The three account actions share one row at 390. |
+| D16, D17 | OPEN | Backend. |
+| D18 | FIXED | Loading and error states keep the Insights `h1`. |
+| D19 | FIXED | (Low, added) A refused screen's `document.title` was the page name, not the 403 heading. |
+
+After the fixes: lint PASS, `npm test` 634/634 (37 files), build PASS, `test:e2e` 14/14. Backend gate NOT TESTED (no
+backend change). The updated `tools/functional` scripts were NOT TESTED.
+
 Harness note: `tools/seed.mjs` posts SMS with the wrong field name, so it imports no messages. It was left as is to
 keep the fixtures the same as the `before/` set.
 

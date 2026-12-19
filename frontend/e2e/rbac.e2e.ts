@@ -28,8 +28,8 @@ test.describe('USER role', () => {
     // The Import & Sources tab is not offered, and deep-linking to it falls back to the ledger.
     await page.goto('/transactions?tab=sources');
     // The ledger tab first: the tab list has rendered, so the absence below is meaningful.
-    await expect(page.getByRole('tab', { name: 'All Transactions' })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('tab', { name: 'Import & Sources' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Transactions' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Import & sources' })).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Transactions');
     await expect(page.getByText('Access denied (403)')).toHaveCount(0);
   });
@@ -81,7 +81,7 @@ test.describe('ADMIN role', () => {
 
     // The same locator the USER test expects to be empty does find the tab.
     await page.goto('/transactions?tab=sources');
-    await expect(page.getByRole('tab', { name: 'Import & Sources' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Import & sources' })).toHaveAttribute('aria-selected', 'true');
 
     await page.goto('/settings');
     await expect(page.getByText('Access denied (403)')).toHaveCount(0);

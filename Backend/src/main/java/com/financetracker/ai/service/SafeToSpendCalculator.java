@@ -108,13 +108,19 @@ public class SafeToSpendCalculator {
                 if (!"ACTIVE".equalsIgnoreCase(cc.getStatus())) continue;
                 if (cc.getAccountId() != null && billAccountIds.contains(cc.getAccountId())) continue;
                 if (!NetWorthService.matchesCardOwner(cc, accountById, allPersons, personId)) continue;
-                BigDecimal due = cc.getStatementBalance() != null
-                        && cc.getStatementBalance().compareTo(BigDecimal.ZERO) > 0
+                boolean hasStatement = cc.getStatementBalance() != null
+                        && cc.getStatementBalance().compareTo(BigDecimal.ZERO) > 0;
+                BigDecimal due = hasStatement
                         ? cc.getStatementBalance()
                         : (cc.getMinDue() != null ? cc.getMinDue() : BigDecimal.ZERO);
                 if (due.compareTo(BigDecimal.ZERO) > 0 && cc.getDueDay() != null) {
                     LocalDate dueDate = outstandingDueDate(today, cc.getBillingCycleDay(), cc.getDueDay());
-                    if (!dueDate.isAfter(cutoff)) {
+                    // Without a billing day the statement cannot be dated, so a missed one would
+                    // move to next month and leave the window. Payments reduce the balance, so
+                    // whatever is left is still owed.
+                    boolean undatedStatement = hasStatement
+                            && (cc.getBillingCycleDay() == null || cc.getBillingCycleDay() < 1);
+                    if (undatedStatement || !dueDate.isAfter(cutoff)) {
                         unpaidCardDues = unpaidCardDues.add(due);
                         if (dueDate.isBefore(today)) {
                             overdueItems.add(overdueDue("CARD", cc.getId(), cc.getCardName(), due, dueDate));
@@ -190,9 +196,9 @@ public class SafeToSpendCalculator {
     }
 
     /**
-     * Due date of the balance currently outstanding; a date before today means it was missed and is
-     * never rolled forward. With a billing day, this is the first due day after the latest statement.
-     * Without one, it is this month's due day.
+     * Due date of the balance currently outstanding; a date before today means it was missed. With a
+     * billing day, this is the first due day after the latest statement. Without one, it is this
+     * month's due day.
      */
     private static LocalDate outstandingDueDate(LocalDate today, Integer billingDay, int dueDay) {
         YearMonth month = YearMonth.from(today);

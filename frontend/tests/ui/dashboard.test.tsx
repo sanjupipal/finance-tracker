@@ -99,13 +99,23 @@ describe('payment rows', () => {
       bills: [{ ...bill('b', 'Card bill', 2), accountId: 'A9' }],
       cards: [
         card('1', 'Closed', 2, { status: 'CLOSED' }),
-        card('2', 'Later', 20),
+        card('2', 'Later', 20, { billingCycleDay: 1 }),
         card('3', 'Billed', 2, { accountId: 'A9' }),
         card('4', 'Nothing owed', 2, { statementBalance: 0, minDue: 0 }),
       ],
       memberFiltered: false,
     });
     expect(rows.map((row) => row.name)).toEqual(['Card bill', 'Credit card dues']);
+  });
+
+  it('keeps a statement with no billing day, however far off its next due day is', () => {
+    const rows = buildPaymentRows({
+      safeToSpend: base,
+      bills: [],
+      cards: [card('u', 'Undated', 20)],
+      memberFiltered: false,
+    });
+    expect(rows.map((row) => row.name)).toEqual(['Undated']);
   });
 
   it.each([

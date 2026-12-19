@@ -15,7 +15,7 @@ export function describePeriod(period: DashboardOverview['period'], today: strin
 }
 
 /** The server names a month `YYYY-MM`; people read "Dec 2026". Other labels are shown as sent. */
-export function periodLabel(period: DashboardOverview['period']): string {
+export function periodLabel(period: Pick<DashboardOverview['period'], 'label'>): string {
   const month = /^(\d{4})-(\d{2})$/.exec(period.label);
   return month ? `${monthName(Number(month[2]) - 1)} ${month[1]}` : period.label;
 }

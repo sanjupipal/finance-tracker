@@ -40,7 +40,7 @@ export default async function run(t) {
     }
     assert(!leaked.length, `not refused: ${leaked}`);
     await go(page, '/transactions?tab=sources');
-    assert((await page.getByRole('tab', { name: 'Import & Sources' })).count && (await page.getByRole('tab', { name: 'Import & Sources' }).count()) === 0, 'tab offered');
+    assert((await page.getByRole('tab', { name: 'Import & sources' })).count && (await page.getByRole('tab', { name: 'Import & sources' }).count()) === 0, 'tab offered');
     return `${3 + ADMIN_SECTIONS.length} URLs refused; sources tab falls back to the ledger`;
   });
   await check('access', 'USER: admin APIs return 403', async () => {

@@ -127,7 +127,7 @@ export default async function run(t) {
   });
   await check('settings', 'Backup: export downloads a checksummed file', async () => {
     await section('backup');
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download backup' }).click()]);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download export' }).click()]);
     await download.saveAs('backup.json');
     const json = JSON.parse(t.readFileSync('backup.json', 'utf8'));
     const keys = JSON.stringify(json).match(/"(passwordHash|accessToken|refreshToken|secretPassword)"/);
@@ -139,8 +139,8 @@ export default async function run(t) {
     const before = (await api('GET', '/api/v1/transactions?limit=200')).length;
     ok(await call(page, 'POST', /\/backup\/preview/, () => page.getByLabel('Restore JSON file').setInputFiles('backup.json')), 'preview');
     assert((await api('GET', '/api/v1/transactions?limit=200')).length === before, 'dry run changed data');
-    await page.getByRole('button', { name: 'Restore data' }).click();
-    const r = await call(page, 'POST', /\/settings\/import|restore/, () => confirm(page, 'Restore Data'));
+    await page.getByRole('button', { name: 'Restore transactions' }).click();
+    const r = await call(page, 'POST', /\/settings\/import|restore/, () => confirm(page, 'Restore transactions'));
     ok(r, 'restore');
     return JSON.stringify(r.body).slice(0, 140);
   });
@@ -151,8 +151,8 @@ export default async function run(t) {
     assert(!(await list()).some((x) => x.id === gone.id), 'not deleted');
     await section('backup');
     ok(await call(page, 'POST', /\/backup\/preview/, () => page.getByLabel('Restore JSON file').setInputFiles('backup.json')), 'preview');
-    await page.getByRole('button', { name: 'Restore data' }).click();
-    const r = await call(page, 'POST', /\/settings\/import|restore/, () => confirm(page, 'Restore Data'));
+    await page.getByRole('button', { name: 'Restore transactions' }).click();
+    const r = await call(page, 'POST', /\/settings\/import|restore/, () => confirm(page, 'Restore transactions'));
     ok(r, 'restore');
     assert((await list()).some((x) => x.id === gone.id), `still missing: ${JSON.stringify(r.body)}`);
   });

@@ -86,6 +86,14 @@ class SafeToSpendOverdueCardTest {
     }
 
     @Test
+    void undatedStatementStaysDeductedAfterTheMonthTurns() {
+        DashboardService.SafeToSpendResult result = compute(LocalDate.of(2026, 4, 2), null, 25);
+
+        assertDeducted(result);
+        assertThat(result.overdue()).isFalse();
+    }
+
+    @Test
     void statementBilledAfterTheDueDayIsNotYetDue() {
         DashboardService.SafeToSpendResult result = compute(TODAY, 16, 10);
 
